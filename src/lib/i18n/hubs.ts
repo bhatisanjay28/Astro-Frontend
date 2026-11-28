@@ -276,48 +276,123 @@ export const BLOG_HUB: Record<
   {
     title: string;
     description: string;
+    /** hero eyebrow (small caps line above the h1) */
+    eyebrow: string;
     h1: string;
-    ledePre: string;
-    rssLabel: string;
-    ledePost: string;
+    /** gold tagline under the h1 */
+    tagline: string;
+    /** hero paragraph */
+    lede: string;
     searchPh: string;
     searchAria: string;
-    searchBtn: string;
-    clear: string;
-    empty: string;
+    allHeading: string;
+    articlesSuffix: (n: number) => string;
   }
 > = {
   en: {
     title: "Blog — Vedic Astrology Articles | Vyotish",
     description:
       "Original astro-education articles: rashis, nakshatras, yogas, doshas, dasha, panchang and practical astrology guides from the Vyotish team.",
+    eyebrow: "Jyotish Knowledge Hub",
     h1: "Vyotish Blog",
-    ledePre:
-      "Original articles on Vedic astrology — how the system works, what the classics say and how Vyotish computes it. Also available as ",
-    rssLabel: "RSS",
-    ledePost: ".",
-    searchPh: "Search articles…",
+    tagline: "Explore the Wisdom of Vedic Astrology. Discover the Science Behind the Stars.",
+    lede: "Discover insightful articles on Vedic astrology, planetary movements, Nakshatras, Kundli, Panchang and much more. Explore the wisdom of classical Jyotish texts and understand the traditional principles and modern calculations behind Vyotish.",
+    searchPh: "Search by title, keyword, or topic...",
     searchAria: "Search articles",
-    searchBtn: "Search",
-    clear: "Show all articles",
-    empty:
-      'The first articles are being written and edited — check back shortly. Meanwhile, the <a href="/astrology/learn">Learn library</a> is open.',
+    allHeading: "All Published Articles",
+    articlesSuffix: (n) => `${n} ${n === 1 ? "article" : "articles"}`,
   },
   hi: {
     title: "ब्लॉग — वैदिक ज्योतिष लेख | Vyotish",
     description:
       "मौलिक ज्योतिष-शिक्षा लेख: राशियाँ, नक्षत्र, योग, दोष, दशा, पंचांग और व्यावहारिक ज्योतिष मार्गदर्शिकाएँ — व्योतिष टीम से।",
+    eyebrow: "ज्योतिष ज्ञान-केंद्र",
     h1: "व्योतिष ब्लॉग",
-    ledePre:
-      "वैदिक ज्योतिष पर मौलिक लेख — व्यवस्था कैसे काम करती है, शास्त्र क्या कहते हैं और व्योतिष उसे कैसे गणना करता है। ",
-    rssLabel: "RSS",
-    ledePost: " में भी उपलब्ध।",
-    searchPh: "लेख खोजें…",
+    tagline: "वैदिक ज्योतिष के ज्ञान को जानिए। सितारों के पीछे के विज्ञान को समझिए।",
+    lede: "वैदिक ज्योतिष, ग्रह-गतियों, नक्षत्रों, कुंडली और पंचांग पर गहन लेख खोजिए। शास्त्रीय ज्योतिष ग्रंथों के ज्ञान को समझिए और व्योतिष के पीछे के पारंपरिक सिद्धांतों तथा आधुनिक गणनाओं को जानिए।",
+    searchPh: "शीर्षक, कीवर्ड या विषय से खोजें…",
     searchAria: "लेख खोजें",
-    searchBtn: "खोजें",
-    clear: "सभी लेख दिखाएँ",
-    empty:
-      'पहले लेख लिखे और संपादित किए जा रहे हैं — थोड़ी देर बाद फिर देखें। इस बीच <a href="/hi/astrology/learn">अध्ययन-संग्रह</a> खुला है।',
+    allHeading: "सभी प्रकाशित लेख",
+    articlesSuffix: (n) => `${n} ${n === 1 ? "लेख" : "लेख"}`,
+  },
+};
+
+/** Blog redesign chrome (listing + article pages). Language switching and
+ * category links are computed per page from API data — never hardcoded. */
+export const BLOG_UI: Record<
+  Lang,
+  {
+    langLabel: string;
+    categoriesLabel: string;
+    allArticles: string;
+    featuredBadge: string;
+    readMore: string;
+    loadMore: string;
+    showing: (shown: number, total: number) => string;
+    emptyCategory: string;
+    unavailable: string;
+    exploreAll: string;
+    minRead: string;
+    publishedBy: string;
+    publishedOn: string;
+    onThisPage: string;
+    relatedHeading: string;
+    shareArticle: string;
+    copyLink: string;
+    linkCopied: string;
+    backToBlog: string;
+    articleIn: string;
+    alsoIn: string;
+  }
+> = {
+  en: {
+    langLabel: "Language",
+    categoriesLabel: "Categories",
+    allArticles: "All Articles",
+    featuredBadge: "Featured",
+    readMore: "Read More",
+    loadMore: "Load More Articles",
+    showing: (shown, total) => `Showing ${shown} of ${total} articles`,
+    emptyCategory:
+      "No articles published in this category yet. Explore other topics from Vyotish Blog.",
+    unavailable:
+      "Articles are temporarily unavailable — the content service could not be reached at build time. Please try again later.",
+    exploreAll: "Explore All Articles",
+    minRead: "min read",
+    publishedBy: "Published By",
+    publishedOn: "Published Date",
+    onThisPage: "On This Page",
+    relatedHeading: "Related Articles",
+    shareArticle: "Share this article",
+    copyLink: "Copy link",
+    linkCopied: "Link copied",
+    backToBlog: "Back to Blog",
+    articleIn: "This article is also available in",
+    alsoIn: "Also in",
+  },
+  hi: {
+    langLabel: "भाषा",
+    categoriesLabel: "श्रेणियाँ",
+    allArticles: "सभी लेख",
+    featuredBadge: "विशेष",
+    readMore: "और पढ़ें",
+    loadMore: "और लेख लोड करें",
+    showing: (shown, total) => `${total} में से ${shown} लेख दिखाए गए`,
+    emptyCategory: "इस श्रेणी में अभी कोई लेख प्रकाशित नहीं हुआ है। व्योतिष ब्लॉग के अन्य विषय देखें।",
+    unavailable:
+      "लेख अस्थायी रूप से उपलब्ध नहीं हैं — बिल्ड के समय सामग्री सेवा तक पहुँच नहीं बन पाई। कृपया बाद में पुनः प्रयास करें।",
+    exploreAll: "सभी लेख देखें",
+    minRead: "मिनट पढ़ें",
+    publishedBy: "प्रकाशक",
+    publishedOn: "प्रकाशन तिथि",
+    onThisPage: "इस पृष्ठ पर",
+    relatedHeading: "संबंधित लेख",
+    shareArticle: "यह लेख साझा करें",
+    copyLink: "लिंक कॉपी करें",
+    linkCopied: "लिंक कॉपी हो गया",
+    backToBlog: "ब्लॉग पर वापस",
+    articleIn: "यह लेख यहाँ भी उपलब्ध है",
+    alsoIn: "इसमें भी",
   },
 };
 

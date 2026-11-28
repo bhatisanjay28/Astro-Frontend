@@ -33,6 +33,11 @@ interface Props {
   ogType?: string;
   /** JSON-LD blocks (structured data, Epic 7.1) */
   jsonLd?: Array<Record<string, unknown>>;
+  /** Blog redesign: explicit language-switcher targets (both editions exist
+   * or one falls back to the blog hub). Overrides the mechanical i18n switch —
+   * blog EN/HI slugs differ (name vs slug_hi) and HI article twins only exist
+   * when the sibling is PUBLISHED, which only the page itself knows. */
+  langSwitch?: { en: string; hi: string };
 }
 
 const {
@@ -44,19 +49,27 @@ const {
   ogImage,
   ogType = "website",
   jsonLd = [],
+  langSwitch,
 } = Astro.props;
 const canonicalUrl = canonical ?? `https://vyotish.com${Astro.url.pathname}`;
 const themeLock = lockDark ? "dark" : null;
 
 // Language-switcher hrefs + hreflang alternates (S24): computed from the page
 // path itself — /hi twins exist site-wide, so the counterpart is mechanical.
-// Deep blog routes (no twin) emit no cross-language alternates.
+// Deep blog routes (no twin) emit no cross-language alternates. Blog pages
+// pass langSwitch explicitly (bilingual redesign) — alternates follow it.
 const pageLang = langFromPath(Astro.url.pathname);
 const chromeT = BASE_CHROME[pageLang];
-const sw = switcherHrefs(Astro.url.pathname);
-const enAlt = pageLang === "hi" ? sw.en : Astro.url.pathname;
-const hiAlt = pageLang === "hi" ? Astro.url.pathname : hiPathOf(Astro.url.pathname);
-const showAlternates = hasHiTwin(enAlt);
+const sw = langSwitch ?? switcherHrefs(Astro.url.pathname);
+// Explicit blog switches carry their true counterpart URLs (slugs differ
+// across languages); the mechanical path only works for same-slug twins.
+const enAlt = langSwitch ? sw.en : pageLang === "hi" ? sw.en : Astro.url.pathname;
+const hiAlt = langSwitch
+  ? sw.hi
+  : pageLang === "hi"
+    ? Astro.url.pathname
+    : hiPathOf(Astro.url.pathname);
+const showAlternates = langSwitch ? enAlt !== hiAlt : hasHiTwin(enAlt);
 ---
 
 <!doctype html>

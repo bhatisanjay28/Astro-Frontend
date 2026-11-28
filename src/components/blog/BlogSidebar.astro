@@ -1,0 +1,213 @@
+---
+/** Blog sidebar — bilingual redesign (Stitch "Vyotish Blog Redesign").
+ * Language tabs + the API category list (never hardcoded — owner brief).
+ * Desktop: sticky left column. Mobile: the compact bar in the page toggles
+ * this panel open (scripts/blog-listing.ts drives data-blog-side-toggle).
+ * Category links point at the edition's own URL key: EN slugs on /blog,
+ * Devanagari slug_hi on /hi/blog — names come straight from the API. */
+import type { BlogCategory } from "../../lib/content";
+import { categoryForLang } from "../../lib/content";
+import { BLOG_UI } from "../../lib/i18n/hubs";
+
+interface Props {
+  categories: BlogCategory[];
+  lang: "en" | "hi";
+  /** published-post count per category, keyed by the edition's own slug */
+  counts: Record<string, number>;
+  total: number;
+  /** slug of the active category, or "" on the All-Articles hub */
+  active: string;
+  /** language tab targets (computed by the page from real counterparts) */
+  langHrefs: { en: string; hi: string };
+}
+
+const { categories, lang, counts, total, active, langHrefs } = Astro.props;
+const t = BLOG_UI[lang];
+const base = lang === "hi" ? "/hi/blog" : "/blog";
+
+const catHref = (cat: BlogCategory): string => {
+  const cl = categoryForLang(cat, lang);
+  return lang === "hi" ? `/hi/blog/category/${cl.slug}` : `/blog/category/${cl.slug}`;
+};
+const catName = (cat: BlogCategory): string => categoryForLang(cat, lang).name;
+const catCount = (cat: BlogCategory): number => counts[categoryForLang(cat, lang).slug] ?? 0;
+---
+
+<aside class="b-side" id="blog-sidebar" data-blog-sidebar>
+  <div class="b-side-box">
+    <div class="b-side-lang">
+      <span class="b-side-label">{t.langLabel}</span>
+      <div class="b-lang-tabs">
+        <a
+          href={langHrefs.en}
+          class="b-lang-tab"
+          aria-current={lang === "en" ? "true" : undefined}
+          lang="en"
+        >
+          English
+        </a>
+        <a
+          href={langHrefs.hi}
+          class="b-lang-tab"
+          aria-current={lang === "hi" ? "true" : undefined}
+          lang="hi"
+        >
+          हिन्दी
+        </a>
+      </div>
+    </div>
+
+    <nav class="b-side-cats" aria-label={t.categoriesLabel}>
+      <div class="b-side-cats-head">
+        <span class="b-side-label">{t.categoriesLabel}</span>
+        <span class="b-side-count">{categories.length}</span>
+      </div>
+      <a class="b-cat" href={`${base}/`} aria-current={active === "" ? "page" : undefined}>
+        <span class="b-cat-main">
+          <span class="material-symbols-outlined b-cat-icon" aria-hidden="true">apps</span>
+          <span class="b-cat-name">{t.allArticles}</span>
+        </span>
+        <span class="b-side-count">{total}</span>
+      </a>
+      <span class="b-cat-list">
+        {
+          categories.map((cat) => (
+            <a
+              class="b-cat"
+              href={catHref(cat)}
+              aria-current={active === categoryForLang(cat, lang).slug ? "page" : undefined}
+            >
+              <span class="b-cat-main">
+                <span class="material-symbols-outlined b-cat-icon" aria-hidden="true">
+                  {cat.icon || "category"}
+                </span>
+                <span class="b-cat-name">{catName(cat)}</span>
+              </span>
+              <span class="b-side-count">{catCount(cat)}</span>
+            </a>
+          ))
+        }
+      </span>
+    </nav>
+  </div>
+</aside>
+
+<style>
+  .b-side {
+    display: none;
+  }
+  .b-side[data-open] {
+    display: block;
+    margin-bottom: var(--space-4);
+  }
+  .b-side-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    background: var(--bg-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    padding: var(--space-5);
+  }
+  .b-side-lang {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .b-side-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .b-lang-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-chip);
+    border: 1px solid var(--color-border);
+  }
+  .b-lang-tab {
+    display: block;
+    text-align: center;
+    padding: 6px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+    min-height: 32px;
+    line-height: 20px;
+    transition: background 120ms ease-out, color 120ms ease-out;
+  }
+  .b-lang-tab[aria-current="true"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .b-lang-tab:hover { color: var(--color-text); }
+
+  .b-side-cats {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .b-side-cats-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-2);
+  }
+  .b-side-count {
+    font-family: var(--font-data);
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .b-cat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 8px 10px;
+    border-radius: var(--radius-card);
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    transition: background 120ms ease-out, color 120ms ease-out;
+    min-height: var(--target-min);
+  }
+  .b-cat:hover { background: var(--surface-chip); }
+  .b-cat[aria-current="page"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .b-cat-main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .b-cat-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .b-cat[aria-current="page"] .b-side-count,
+  .b-cat[aria-current="page"] .b-cat-icon { color: var(--color-on-primary); }
+  .b-cat-name { overflow-wrap: anywhere; }
+
+  @media (min-width: 1024px) {
+    .b-side {
+      display: block;
+      position: sticky;
+      top: 88px;
+    }
+    .b-side[data-open] { margin-bottom: 0; }
+  }
+</style>

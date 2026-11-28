@@ -24,7 +24,8 @@ export interface TocEntry {
   level: 2 | 3;
 }
 
-/** ids survive sanitisation (rehype-slug relies on them for anchors). */
+/** ids survive sanitisation (rehype-slug relies on them for anchors).
+ * img gains `title` — the admin editor uses it as the figure caption. */
 const schema = {
   ...defaultSchema,
   attributes: {
@@ -35,8 +36,46 @@ const schema = {
     h4: ["id"],
     h5: ["id"],
     h6: ["id"],
+    img: [...(defaultSchema.attributes?.img ?? []), "title"],
   },
 };
+
+/** Standalone images become figures: `<p><img title="caption"></p>` wraps
+ * into `<figure><img><figcaption>caption</figcaption></figure>` so article
+ * images can carry a visible caption (bilingual redesign RTE). Images with
+ * surrounding inline text stay inline. */
+function wrapFigures(node: Element | Root): void {
+  for (let i = 0; i < node.children.length; i++) {
+    const child = node.children[i];
+    if (child.type !== "element") continue;
+    const first = child.children[0];
+    if (
+      child.tagName === "p" &&
+      child.children.length === 1 &&
+      first?.type === "element" &&
+      first.tagName === "img"
+    ) {
+      const fig: Element = {
+        type: "element",
+        tagName: "figure",
+        properties: {},
+        children: [first],
+      };
+      const title = first.properties?.title;
+      if (typeof title === "string" && title.trim()) {
+        fig.children.push({
+          type: "element",
+          tagName: "figcaption",
+          properties: {},
+          children: [{ type: "text", value: title.trim() }],
+        });
+      }
+      node.children[i] = fig;
+      continue;
+    }
+    wrapFigures(child);
+  }
+}
 
 /** Walk the hast tree collecting h2/h3 text + anchor ids (already slugged). */
 function collectToc(tree: Root): TocEntry[] {
@@ -87,6 +126,9 @@ export async function renderArticle(md: string): Promise<RenderedArticle> {
     .use(remarkGfm)
     .use(remarkRehype, { allowDangerousHtml: false })
     .use(rehypeSanitize, schema)
+    .use(() => (tree: Root) => {
+      wrapFigures(tree);
+    })
     .use(rehypeSlug)
     .use(() => (tree: Root) => {
       toc = collectToc(tree);

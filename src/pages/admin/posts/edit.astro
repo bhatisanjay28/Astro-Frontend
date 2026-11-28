@@ -2,7 +2,12 @@
 import DateField from "../../../components/DateField.astro";
 /** /admin/posts/edit — create/edit a blog post (Epic 6.4; phase 3 adds the
  * Markdown toolbar, sanitised live preview, 30s draft autosave, the lang
- * toggle (0017) and a media-library featured-image picker). */
+ * toggle (0017) and a media-library featured-image picker).
+ * Bilingual redesign (0021): author byline, intro, featured flag, reading-
+ * time override, H1/table/hr/image toolbar (caption via title attr), the
+ * EN↔HI translation panel (create-translation flow + sibling link), the HI
+ * publish guard (never publish an empty Hindi body) and an article-
+ * structure preview that mirrors the public article page. */
 import Admin from "../../../layouts/Admin.astro";
 ---
 
@@ -13,8 +18,12 @@ import Admin from "../../../layouts/Admin.astro";
       <div>
         <label for="title">Title *</label>
         <input id="title" required maxlength="200" />
-        <label for="slug">Slug (blank → from title)</label>
-        <input id="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+        <label for="slug">Slug (blank → from title; Devanagari allowed for Hindi editions)</label>
+        <input
+          id="slug"
+          title="Letters/numbers separated by single hyphens — Devanagari allowed"
+          placeholder="e.g. shani-gochar-meena-rashi"
+        />
         <label for="excerpt">Excerpt (≤500 chars)</label>
         <textarea id="excerpt" maxlength="500" style="min-height:70px"></textarea>
         <label for="category">Category</label>
@@ -32,27 +41,46 @@ import Admin from "../../../layouts/Admin.astro";
           <option value="published">Published</option>
           <option value="archived">Archived</option>
         </select>
+        <p id="hi-guard" class="sub" style="color:#e0a23c" hidden>
+          Hindi editions cannot publish with an empty body — write the article first.
+        </p>
         <DateField
           mode="datetime"
           id="publish_at"
           label="Publish at (schedule — draft + future time)"
           preset="free"
         />
+        <label for="author_name">Published by (author name shown on the article)</label>
+        <input id="author_name" maxlength="120" placeholder="Team Vyotish" />
+        <label for="intro_md">Intro (lead paragraph on the article page)</label>
+        <textarea id="intro_md" style="min-height:70px"></textarea>
+        <label style="display:flex; gap:8px; align-items:center">
+          <input type="checkbox" id="is_featured" style="width:auto" />
+          Featured article (headline spot on the blog hub / category)
+        </label>
+        <label for="reading_minutes_override">
+          Reading time override (minutes — blank = auto from word count)
+        </label>
+        <input id="reading_minutes_override" type="number" min="1" max="120" />
       </div>
       <div>
         <label for="content_md">Body (Markdown) *</label>
         <div class="md-toolbar" id="md-tools">
-          <button type="button" data-md="b" title="Bold">B</button>
-          <button type="button" data-md="i" title="Italic"><i>I</i></button>
+          <button type="button" data-md="h1" title="Title heading">H1</button>
           <button type="button" data-md="h2" title="Heading">H2</button>
           <button type="button" data-md="h3" title="Subheading">H3</button>
+          <button type="button" data-md="b" title="Bold">B</button>
+          <button type="button" data-md="i" title="Italic"><i>I</i></button>
           <button type="button" data-md="link" title="Link">Link</button>
           <button type="button" data-md="ul" title="Bullet list">• List</button>
           <button type="button" data-md="quote" title="Quote">❝</button>
           <button type="button" data-md="code" title="Inline code">&lt;/&gt;</button>
+          <button type="button" data-md="table" title="Table">Table</button>
+          <button type="button" data-md="hr" title="Divider">— Divider</button>
+          <button type="button" data-md="image" title="Image (caption = text in quotes)">Image</button>
         </div>
         <textarea id="content_md" required style="min-height:280px"></textarea>
-        <label>Preview (rendered + sanitised exactly like the public page)</label>
+        <label>Preview (rendered + sanitised exactly like the public article page)</label>
         <div id="preview" class="preview"><span class="sub">Start typing to preview.</span></div>
         <label for="featured_image_url">Featured image URL</label>
         <p style="display:flex; gap:8px">
@@ -74,10 +102,17 @@ import Admin from "../../../layouts/Admin.astro";
     <p style="margin-top:18px; display:flex; gap:10px; align-items:center;">
       <button type="submit" class="btn" id="save">Save post</button>
       <a class="btn ghost" href="/admin/posts">Back</a>
+      <a class="btn ghost" id="public-link" target="_blank" rel="noopener" hidden>View public page ↗</a>
       <span id="save-state" class="pill"></span>
       <span id="autosave-state" class="autosave"></span>
     </p>
   </form>
+
+  <section class="card" id="xlate-panel" style="margin-top:18px" hidden>
+    <h2 style="margin-top:0">Translation (English ↔ हिन्दी)</h2>
+    <p id="xlate-status" class="sub"></p>
+    <p id="xlate-actions" style="margin-bottom:0"></p>
+  </section>
 
   <dialog id="pick-dlg" style="background:#1d1710; color:#ece5d8; border:1px solid #3a2f1f; border-radius:14px; padding:22px; max-width:680px; width:92vw">
     <h2 style="margin-top:0">Pick a featured image</h2>
@@ -85,6 +120,112 @@ import Admin from "../../../layouts/Admin.astro";
     <p style="margin-bottom:0"><button type="button" class="btn ghost" id="pick-close">Close</button></p>
   </dialog>
 </Admin>
+
+<style is:global>
+  /* article-structure preview (client-rendered into #preview — scoped styles
+     would never match) — mirrors the public article page's hierarchy */
+  .pv-article {
+    background: var(--bg-card, #241c12);
+    border: 1px solid var(--border, #3a2f1f);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .pv-cat {
+    color: var(--a-gold, #d8a04a);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0 0 6px;
+  }
+  .pv-title {
+    font-size: 24px;
+    line-height: 1.25;
+    margin: 0 0 6px;
+  }
+  .pv-meta {
+    color: var(--tx-dim, #9b8f78);
+    font-size: 12px;
+    margin: 0 0 14px;
+  }
+  .pv-hero {
+    width: 100%;
+    max-height: 260px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin: 0 0 14px;
+  }
+  .pv-intro {
+    border-left: 3px solid var(--a-gold, #d8a04a);
+    padding-left: 12px;
+    font-size: 14px;
+    color: var(--tx-dim, #c9bfa9);
+    margin: 0 0 16px;
+  }
+  .pv-body h1,
+  .pv-body h2 {
+    font-size: 18px;
+    margin: 18px 0 8px;
+  }
+  .pv-body h3 {
+    font-size: 15px;
+    margin: 14px 0 6px;
+  }
+  .pv-body p,
+  .pv-body li {
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  .pv-body blockquote {
+    border-left: 3px solid var(--border, #3a2f1f);
+    margin: 10px 0;
+    padding: 2px 12px;
+    color: var(--tx-dim, #9b8f78);
+  }
+  .pv-body figure {
+    margin: 14px 0;
+  }
+  .pv-body img {
+    max-width: 100%;
+    border-radius: 8px;
+  }
+  .pv-body figcaption {
+    font-size: 12px;
+    color: var(--tx-dim, #9b8f78);
+    margin-top: 6px;
+  }
+  .pv-body table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12.5px;
+    overflow-x: auto;
+    display: block;
+  }
+  .pv-body th,
+  .pv-body td {
+    border: 1px solid var(--border, #3a2f1f);
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .pv-body hr {
+    border: none;
+    border-top: 1px solid var(--border, #3a2f1f);
+    margin: 16px 0;
+  }
+  .pv-toc {
+    margin-top: 16px;
+    border: 1px dashed var(--border, #3a2f1f);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+  }
+  .pv-toc ol {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+  .pv-toc-3 {
+    margin-left: 14px;
+  }
+</style>
 
 <script>
   import { api, el, esc, requireSession, toast, logout } from "../../../scripts/admin/api";
@@ -94,8 +235,39 @@ import Admin from "../../../layouts/Admin.astro";
   const id = new URLSearchParams(location.search).get("id");
   el<HTMLHeadingElement>("#heading")!.textContent = id ? "Edit post" : "New post";
 
+  interface Sibling {
+    id: string;
+    slug: string;
+    lang: string | null;
+    status: string;
+  }
+  interface LoadedPost {
+    title?: string;
+    slug?: string;
+    content_md?: string;
+    excerpt?: string | null;
+    lang?: string | null;
+    status?: string;
+    publish_at?: string | null;
+    featured_image_url?: string | null;
+    alt_text?: string | null;
+    author_name?: string | null;
+    intro_md?: string | null;
+    is_featured?: boolean | null;
+    reading_minutes_override?: number | null;
+    seo_title?: string | null;
+    seo_description?: string | null;
+    canonical_url?: string | null;
+    og_image_url?: string | null;
+    category?: { slug?: string } | null;
+    tags?: string[];
+    sibling?: Sibling | null;
+  }
+
   async function loadTaxonomy(): Promise<void> {
-    const cats = await api<{ data?: { categories?: Array<{ slug: string; name: string }> } }>("/api/v1/admin/categories");
+    const cats = await api<{ data?: { categories?: Array<{ slug: string; name: string }> } }>(
+      "/api/v1/admin/categories",
+    );
     const sel = el<HTMLSelectElement>("#category");
     if (cats.ok && sel) {
       for (const c of cats.body.data?.categories ?? []) {
@@ -109,7 +281,7 @@ import Admin from "../../../layouts/Admin.astro";
 
   async function load(): Promise<void> {
     if (!id) return;
-    const res = await api<{ data?: Record<string, unknown> }>(`/api/v1/admin/posts/${id}`);
+    const res = await api<{ data?: LoadedPost }>(`/api/v1/admin/posts/${id}`);
     if (!res.ok) {
       toast(res.body.error?.message ?? "Post not found", true);
       return;
@@ -126,6 +298,13 @@ import Admin from "../../../layouts/Admin.astro";
     set("#lang", typeof p.lang === "string" && p.lang ? p.lang : "en");
     set("#featured_image_url", p.featured_image_url);
     set("#alt_text", p.alt_text);
+    set("#author_name", p.author_name);
+    set("#intro_md", p.intro_md);
+    (el<HTMLInputElement>("#is_featured")!).checked = p.is_featured === true;
+    set(
+      "#reading_minutes_override",
+      p.reading_minutes_override == null ? "" : String(p.reading_minutes_override),
+    );
     set("#seo_title", p.seo_title);
     set("#seo_description", p.seo_description);
     set("#canonical_url", p.canonical_url);
@@ -142,20 +321,23 @@ import Admin from "../../../layouts/Admin.astro";
       window.vyDateTime?.set(document.getElementById("publish_at")!, pub);
     }
     await loadTaxonomy();
-    const tags = (p as { tags?: string[] }).tags ?? [];
+    const tags = p.tags ?? [];
     set("#tags", tags.join(", "));
     const catSel = el<HTMLSelectElement>("#category");
-    if (catSel && typeof p.category === "object" && p.category !== null && "slug" in p.category) {
-      catSel.value = String((p.category as { slug: string }).slug);
-    }
+    if (catSel && p.category?.slug) catSel.value = p.category.slug;
+    updateHiGuard();
+    updatePublicLink();
+    updateXlatePanel(p.sibling ?? null);
     markSnapshot();
     void renderPreview();
   }
 
   // ---- payload ------------------------------------------------------------
   function currentBody(): Record<string, unknown> {
-    const val = (sel: string) => el<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(sel)?.value.trim() ?? "";
+    const val = (sel: string) =>
+      el<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(sel)?.value.trim() ?? "";
     const publishAt = val("#publish_at");
+    const override = val("#reading_minutes_override");
     return {
       title: val("#title"),
       content_md: val("#content_md"),
@@ -170,6 +352,10 @@ import Admin from "../../../layouts/Admin.astro";
       status: val("#status") || "draft",
       // null clears the schedule — same explicit-clear semantics as ""
       publish_at: publishAt ? new Date(publishAt).toISOString() : null,
+      author_name: val("#author_name"),
+      intro_md: val("#intro_md"),
+      is_featured: (el<HTMLInputElement>("#is_featured")!).checked,
+      reading_minutes_override: override ? Number(override) : null,
       featured_image_url: val("#featured_image_url"),
       alt_text: val("#alt_text"),
       seo_title: val("#seo_title"),
@@ -179,8 +365,26 @@ import Admin from "../../../layouts/Admin.astro";
     };
   }
 
+  // ---- HI publish guard (client-side echo of the backend 422) -------------
+  const hiBlocked = (): boolean => {
+    const lang = (el<HTMLSelectElement>("#lang")!).value;
+    const status = (el<HTMLSelectElement>("#status")!).value;
+    const body = (el<HTMLTextAreaElement>("#content_md")!).value.trim();
+    return lang === "hi" && status === "published" && body.length === 0;
+  };
+  function updateHiGuard(): void {
+    (el<HTMLElement>("#hi-guard")!).hidden = !hiBlocked();
+  }
+  el<HTMLSelectElement>("#lang")!.addEventListener("change", updateHiGuard);
+  el<HTMLSelectElement>("#status")!.addEventListener("change", updateHiGuard);
+  el<HTMLTextAreaElement>("#content_md")!.addEventListener("input", updateHiGuard);
+
   el<HTMLFormElement>("#form")!.addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    if (hiBlocked()) {
+      toast("Hindi editions cannot publish with an empty body — add the article text first.", true);
+      return;
+    }
     const res = await api<{ data?: { id?: string } }>(`/api/v1/admin/posts${id ? `/${id}` : ""}`, {
       method: id ? "PUT" : "POST",
       body: JSON.stringify(currentBody()),
@@ -188,20 +392,99 @@ import Admin from "../../../layouts/Admin.astro";
     if (res.ok) {
       toast("Saved.");
       markSnapshot();
+      updatePublicLink();
       if (!id && res.body.data?.id) {
         location.href = `/admin/posts/edit?id=${res.body.data.id}`;
+      } else if (id) {
+        // re-read so the translation panel reflects a fresh pairing
+        void (async () => {
+          const again = await api<{ data?: LoadedPost }>(`/api/v1/admin/posts/${id}`);
+          if (again.ok) updateXlatePanel(again.body.data?.sibling ?? null);
+        })();
       }
     } else {
-      const details = res.body.error?.details;
+      const err = res.body.error;
+      if (err?.code === "hindi_body_required") {
+        toast("Hindi editions cannot publish with an empty body — add the article text first.", true);
+        return;
+      }
+      const details = err?.details;
       const msg =
         Array.isArray(details) && details.length > 0
-          ? (details as Array<{ field: string; message: string }>).map((d) => `${d.field}: ${d.message}`).join(" · ")
-          : res.body.error?.message ?? "Save failed";
+          ? (details as Array<{ field: string; message: string }>)
+              .map((d) => `${d.field}: ${d.message}`)
+              .join(" · ")
+          : err?.message ?? "Save failed";
       toast(msg, true);
     }
   });
 
-  // ---- Markdown toolbar + sanitised preview -------------------------------
+  // ---- public page link ----------------------------------------------------
+  function updatePublicLink(): void {
+    const link = el<HTMLAnchorElement>("#public-link")!;
+    const slug = (el<HTMLInputElement>("#slug")!).value.trim();
+    const status = (el<HTMLSelectElement>("#status")!).value;
+    if (!slug || status !== "published") {
+      link.hidden = true;
+      return;
+    }
+    link.hidden = false;
+    link.href = `${(el<HTMLSelectElement>("#lang")!).value === "hi" ? "/hi/blog" : "/blog"}/${slug}`;
+  }
+
+  // ---- translation panel (EN ↔ HI) ------------------------------------------
+  const xlatePanel = el<HTMLElement>("#xlate-panel")!;
+  function updateXlatePanel(sibling: Sibling | null): void {
+    if (!id) {
+      xlatePanel.hidden = true;
+      return;
+    }
+    xlatePanel.hidden = false;
+    const status = el<HTMLElement>("#xlate-status")!;
+    const actions = el<HTMLElement>("#xlate-actions")!;
+    if (sibling) {
+      const langName = sibling.lang === "hi" ? "हिन्दी" : "English";
+      const live =
+        sibling.status === "published"
+          ? ` · <a href="${sibling.lang === "hi" ? "/hi/blog" : "/blog"}/${esc(sibling.slug)}" target="_blank" rel="noopener">public page ↗</a>`
+          : "";
+      status.innerHTML = `${langName} edition exists — <a href="/admin/posts/edit?id=${esc(sibling.id)}">open it</a> (${esc(sibling.status)}${live}).`;
+      actions.innerHTML = "";
+      return;
+    }
+    const myLang = (el<HTMLSelectElement>("#lang")!).value || "en";
+    const target = myLang === "hi" ? "English" : "हिन्दी";
+    status.textContent =
+      "No paired edition yet. Creating one copies title, image, author and category into an empty draft — the translation itself is written by hand (never auto-translated).";
+    actions.innerHTML = `<button type="button" class="btn ghost" id="xlate-create">Create ${target} edition</button>`;
+  }
+  xlatePanel.addEventListener("click", async (ev) => {
+    const btn = (ev.target as HTMLElement).closest("#xlate-create") as HTMLElement | null;
+    if (!btn || !id) return;
+    btn.setAttribute("disabled", "");
+    const res = await api(`/api/v1/admin/posts/${id}/create-translation`, { method: "POST" });
+    if (res.ok) {
+      const createdId = (res.body.data as { id?: string } | undefined)?.id;
+      if (createdId) {
+        toast("Translation draft created — write the article, then publish it.");
+        location.href = `/admin/posts/edit?id=${createdId}`;
+      }
+      return;
+    }
+    const err = res.body.error;
+    if (err?.code === "conflict") {
+      // the 409 body embeds the existing sibling beyond the typed envelope
+      const sib = (err as unknown as { sibling?: { id?: string } } | undefined)?.sibling;
+      toast("The sibling-language edition already exists.", true);
+      if (sib?.id) location.href = `/admin/posts/edit?id=${sib.id}`;
+      else void load();
+      return;
+    }
+    toast(err?.message ?? "Translation create failed", true);
+    btn.removeAttribute("disabled");
+  });
+
+  // ---- Markdown toolbar + sanitised article preview -------------------------
   function mdEdit(kind: string): void {
     const ta = el<HTMLTextAreaElement>("#content_md")!;
     const s = ta.selectionStart;
@@ -211,8 +494,19 @@ import Admin from "../../../layouts/Admin.astro";
     else if (kind === "i") ta.setRangeText(`*${sel || "italic"}*`, s, e, "end");
     else if (kind === "code") ta.setRangeText(`\`${sel || "code"}\``, s, e, "end");
     else if (kind === "link") ta.setRangeText(`[${sel || "link text"}](https://vyotish.com/)`, s, e, "end");
-    else if (kind === "h2" || kind === "h3" || kind === "quote" || kind === "ul") {
-      const prefix = kind === "h2" ? "## " : kind === "h3" ? "### " : kind === "quote" ? "> " : "- ";
+    else if (kind === "image")
+      ta.setRangeText(`![${sel || "alt text"}](https:// "caption")`, s, e, "end");
+    else if (kind === "hr") ta.setRangeText(`\n\n---\n\n`, s, e, "end");
+    else if (kind === "table")
+      ta.setRangeText(
+        `\n| Column | Column | Column |\n| --- | --- | --- |\n| Cell | Cell | Cell |\n| Cell | Cell | Cell |\n`,
+        s,
+        e,
+        "end",
+      );
+    else if (kind === "h1" || kind === "h2" || kind === "h3" || kind === "quote" || kind === "ul") {
+      const prefix =
+        kind === "h1" ? "# " : kind === "h2" ? "## " : kind === "h3" ? "### " : kind === "quote" ? "> " : "- ";
       const lineStart = ta.value.lastIndexOf("\n", s - 1) + 1;
       ta.setRangeText(prefix, lineStart, lineStart, "end");
     }
@@ -225,16 +519,47 @@ import Admin from "../../../layouts/Admin.astro";
   });
 
   let pvTimer: ReturnType<typeof setTimeout> | undefined;
+  /** ~200 wpm — mirrors backend readingMinutes() for the preview meta line. */
+  const autoMinutes = (md: string): number => {
+    const words = md.trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.ceil(words / 200));
+  };
   async function renderPreview(): Promise<void> {
-    const md = el<HTMLTextAreaElement>("#content_md")!.value;
+    const body = el<HTMLTextAreaElement>("#content_md")!.value;
+    const intro = (el<HTMLTextAreaElement>("#intro_md")!).value;
     const box = el<HTMLDivElement>("#preview")!;
-    if (!md.trim()) {
+    if (!body.trim() && !intro.trim()) {
       box.innerHTML = '<span class="sub">Start typing to preview.</span>';
       return;
     }
     try {
-      const { html } = await renderArticle(md);
-      box.innerHTML = html; // rehype-sanitised by the same pipeline as production
+      const [{ html, toc }, introHtml] = await Promise.all([
+        renderArticle(body),
+        intro.trim() ? renderArticle(intro) : Promise.resolve(""),
+      ]);
+      const title = (el<HTMLInputElement>("#title")!).value.trim() || "Untitled";
+      const author = (el<HTMLInputElement>("#author_name")!).value.trim() || "Team Vyotish";
+      const catSel = el<HTMLSelectElement>("#category")!;
+      const cat = catSel.selectedOptions[0]?.textContent ?? "";
+      const pubRaw = (el<HTMLInputElement>("#publish_at")!).value.trim();
+      const date = pubRaw
+        ? new Date(pubRaw).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+        : "Draft";
+      const override = Number((el<HTMLInputElement>("#reading_minutes_override")!).value) || 0;
+      const minutes = override || autoMinutes(body);
+      const img = (el<HTMLInputElement>("#featured_image_url")!).value.trim();
+      const alt = (el<HTMLInputElement>("#alt_text")!).value.trim();
+      box.innerHTML = `<article class="pv-article">
+        ${cat ? `<p class="pv-cat">${esc(cat)}</p>` : ""}
+        <h3 class="pv-title">${esc(title)}</h3>
+        <p class="pv-meta">By ${esc(author)} · ${esc(date)} · ${minutes} min read</p>
+        ${img ? `<img class="pv-hero" src="${esc(img)}" alt="${esc(alt)}" />` : ""}
+        ${introHtml ? `<div class="pv-intro">${introHtml}</div>` : ""}
+        <div class="pv-body">${html.trim() || `<p class="sub">(empty body)</p>`}</div>
+        ${toc.length > 0 ? `<details class="pv-toc"><summary>On this page (${toc.length} headings)</summary><ol>${toc
+          .map((t) => `<li class="pv-toc-${t.level}">${esc(t.text)}</li>`)
+          .join("")}</ol></details>` : ""}
+      </article>`;
     } catch {
       box.innerHTML = '<span class="sub">Preview unavailable.</span>';
     }
@@ -243,6 +568,13 @@ import Admin from "../../../layouts/Admin.astro";
     if (pvTimer !== undefined) clearTimeout(pvTimer);
     pvTimer = setTimeout(() => void renderPreview(), 400);
   });
+  // the meta/structure parts of the preview also react to their fields
+  for (const sel of ["#title", "#author_name", "#category", "#publish_at", "#intro_md", "#featured_image_url", "#alt_text", "#reading_minutes_override"]) {
+    el<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(sel)!.addEventListener("change", () => {
+      if (pvTimer !== undefined) clearTimeout(pvTimer);
+      pvTimer = setTimeout(() => void renderPreview(), 200);
+    });
+  }
 
   // ---- autosave: 30s, existing drafts only, only when dirty ---------------
   let snapshot = "";
@@ -352,6 +684,7 @@ import Admin from "../../../layouts/Admin.astro";
     if (!alt.value.trim()) alt.value = item.dataset.alt ?? "";
     (el<HTMLDialogElement>("#pick-dlg")!).close();
     toast("Featured image set.");
+    void renderPreview();
   });
   el<HTMLButtonElement>("#pick-close")!.addEventListener("click", () =>
     (el<HTMLDialogElement>("#pick-dlg")!).close(),

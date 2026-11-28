@@ -1,0 +1,32 @@
+---
+import CategoryPage from "../../../../components/blog/CategoryPage.astro";
+import { fetchBlogEdition, postsOfCategory } from "../../../../lib/blog-agg";
+
+/** /hi/blog/category/{slug_hi} — Hindi twin category pages (bilingual
+ * redesign). URL key = the category's Devanagari slug_hi; posts filtered to
+ * the Hindi edition. Categories without slug_hi (API degradation) get no
+ * page — never a fabricated URL. */
+export async function getStaticPaths() {
+  const edition = await fetchBlogEdition("hi");
+  const categories = edition?.categories ?? [];
+  return categories.flatMap((category) => {
+    const slugHi = category.slug_hi;
+    if (!slugHi) return [];
+    return [
+      {
+        params: { slug_hi: slugHi },
+        props: {
+          category,
+          categories,
+          counts: edition?.counts ?? {},
+          posts: edition ? postsOfCategory(edition, category.id) : [],
+          total: edition?.total ?? 0,
+          catNames: edition?.catNames ?? {},
+        },
+      },
+    ];
+  });
+}
+---
+
+<CategoryPage {...Astro.props} />

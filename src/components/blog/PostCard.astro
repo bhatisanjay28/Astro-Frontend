@@ -1,16 +1,22 @@
 ---
-/** Blog listing card (Epic 6.3). Data comes from GET /api/v1/blog/posts.
- * S24: card chrome (date locale + "min read") follows the page language;
- * article titles/excerpts stay in their original language (DB content). */
+/** Blog listing card — bilingual redesign (Stitch "Vyotish Blog Redesign").
+ * Data comes from GET /api/v1/blog/posts; the identical markup is mirrored
+ * by scripts/blog-listing.ts for search results + load-more, so keep the
+ * class names in sync. Card chrome (date locale + "min read") follows the
+ * page language; article titles/excerpts stay in their original language.
+ * `catName` is optional — the hub passes the API category name, tag pages
+ * render without it. */
 import type { BlogPostSummary } from "../../lib/content";
 import { langFromPath } from "../../lib/i18n";
 import { BLOG_CARD } from "../../lib/i18n/hubs";
 
 interface Props {
   post: BlogPostSummary;
+  catName?: string | null;
+  hrefOverride?: string;
 }
 
-const { post } = Astro.props;
+const { post, catName = null, hrefOverride } = Astro.props;
 
 const lang = langFromPath(Astro.url.pathname);
 const hi = lang === "hi";
@@ -23,35 +29,123 @@ const dateFmt = new Intl.DateTimeFormat(t.locale, {
 });
 const date = post.publish_at ? dateFmt.format(new Date(post.publish_at)) : null;
 const img = post.featured_image_url;
+const href = hrefOverride ?? (hi ? `/hi/blog/${post.slug}` : `/blog/${post.slug}`);
+const minutes = post.reading_minutes ?? null;
 ---
 
-<a class="card" href={`/blog/${post.slug}`}>
-  {
-    img && (
-      <img class="thumb" src={img} alt={post.alt_text ?? post.title} loading="lazy" width="640" height="360" />
-    )
-  }
-  <span class="title">{post.title}</span>
-  {post.excerpt && <span class="excerpt">{post.excerpt}</span>}
-  <span class="meta">
-    {date && <span class={hi ? "hi-text" : ""}>{date}</span>}
-    {post.reading_minutes && <span class={hi ? "hi-text" : ""}>{post.reading_minutes}{t.readSuf}</span>}
+<a class="b-card" href={href}>
+  <span class="b-card-media">
+    {
+      img ? (
+        <img
+          src={img}
+          alt={post.alt_text ?? post.title}
+          loading="lazy"
+          width="640"
+          height="360"
+          onerror="this.style.display='none'"
+        />
+      ) : (
+        <span class="b-card-media-fallback material-symbols-outlined" aria-hidden="true">
+          auto_stories
+        </span>
+      )
+    }
+  </span>
+  <span class="b-card-body">
+    {catName && <span class="b-card-cat">{catName}</span>}
+    <span class="b-card-title">{post.title}</span>
+    {post.excerpt && <span class="b-card-excerpt">{post.excerpt}</span>}
+    <span class="b-card-meta">
+      {date && <time datetime={post.publish_at ?? undefined}>{date}</time>}
+      {minutes !== null && <span>{minutes}{" "}{t.readSuf}</span>}
+    </span>
   </span>
 </a>
 
-<style>
-  .card {
-    display: flex; flex-direction: column; gap: 6px;
+<style is:global>
+  /* Global by design: scripts/blog-listing.ts mirrors this exact markup for
+     client-side search results + load-more cards, and Astro scoped selectors
+     would never match runtime-generated DOM. Namespaced .b-card classes. */
+  .b-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     background: var(--bg-raised);
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-card);
     overflow: hidden;
-    padding: var(--space-4);
     text-decoration: none;
+    transition: border-color 120ms ease-out, box-shadow 220ms cubic-bezier(0.2, 0, 0, 1);
   }
-  .card:hover { border-color: var(--border-gold-soft); }
-  .thumb { width: 100%; height: auto; border-radius: var(--radius-card); border: 1px solid var(--color-border); }
-  .title { color: var(--ivory); font-weight: 500; font-size: 16px; line-height: 1.4; }
-  .excerpt { color: var(--text-dim); font-size: 13px; line-height: 1.6; }
-  .meta { display: flex; gap: var(--space-3); color: var(--gold); font-size: 12px; margin-top: var(--space-1); }
+  .b-card:hover,
+  .b-card:focus-visible {
+    border-color: var(--color-primary);
+    box-shadow: var(--gold-shadow);
+  }
+  .b-card-media {
+    display: block;
+    aspect-ratio: 16 / 9;
+    background: var(--color-cosmic-navy);
+    overflow: hidden;
+  }
+  .b-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .b-card-media-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 34px;
+    color: var(--color-celestial-gold);
+  }
+  .b-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-4);
+    flex: 1;
+  }
+  .b-card-cat {
+    color: var(--color-primary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .b-card-title {
+    color: var(--ivory);
+    font-family: var(--font-headline);
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  .b-card:hover .b-card-title { color: var(--color-primary); }
+  .b-card-excerpt {
+    color: var(--text-dim);
+    font-size: 13.5px;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .b-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    color: var(--text-dim);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+  .b-card-meta time,
+  .b-card-meta span { font-family: var(--font-data); }
 </style>

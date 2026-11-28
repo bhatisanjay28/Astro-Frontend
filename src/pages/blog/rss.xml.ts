@@ -17,7 +17,8 @@ function esc(s: string): string {
 }
 
 export async function GET() {
-  const result = await fetchBlogPosts({ page: 1, perPage: 50 });
+  // EN edition feed (bilingual redesign) — Hindi articles surface on /hi/blog
+  const result = await fetchBlogPosts({ page: 1, perPage: 50, lang: "en" });
   const posts = result?.posts ?? [];
   const items = posts
     .map((p) => {

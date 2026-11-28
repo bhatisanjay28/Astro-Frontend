@@ -64,6 +64,15 @@
   --color-dark-outline: #978e86;
   --color-dark-outline-variant: #4c4640;
 
+  /* ---- Blog redesign (Stitch "Vyotish Blog Redesign") — theme-INDEPENDENT
+     night-sky surfaces for the blog hero/featured imagery. Fixed values, not
+     theme-switching tokens, so they live in @theme by design. ---- */
+  --color-cosmic-navy: #0b1026;
+  --color-cosmic-surface: #141b38;
+  --color-celestial-gold: #dda03e;
+  --color-on-cosmic: #f4f6fa;
+  --color-on-cosmic-muted: #c4cce0;
+
   /* ---- Fonts (design config, verbatim) ---- */
   --font-display: "Cinzel", sans-serif;
   --font-headline: "Cinzel", sans-serif;

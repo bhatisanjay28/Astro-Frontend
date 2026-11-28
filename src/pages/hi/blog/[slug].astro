@@ -1,0 +1,27 @@
+---
+import ArticlePage from "../../../components/blog/ArticlePage.astro";
+import { type BlogPost, fetchBlogPost, fetchBlogPosts } from "../../../lib/content";
+
+/** /hi/blog/{slug} — Hindi article pages (bilingual redesign). Devanagari
+ * slug = URL key; built ONLY for PUBLISHED Hindi posts — the owner adds
+ * Hindi content later via admin, and drafts must never render or index. */
+
+export async function getStaticPaths() {
+  const paths: Array<{ params: { slug: string }; props: { post: BlogPost } }> = [];
+  const perPage = 50;
+  for (let page = 1; page <= 40; page += 1) {
+    const result = await fetchBlogPosts({ page, perPage, lang: "hi" });
+    if (!result || result.posts.length === 0) break;
+    for (const summary of result.posts) {
+      const post = await fetchBlogPost(summary.slug);
+      if (post) paths.push({ params: { slug: post.slug }, props: { post } });
+    }
+    if (result.posts.length < perPage) break;
+  }
+  return paths;
+}
+
+const { post } = Astro.props as { post: BlogPost };
+---
+
+<ArticlePage post={post} />

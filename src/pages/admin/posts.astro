@@ -74,6 +74,7 @@ import Admin from "../../layouts/Admin.astro";
     title: string;
     status: string;
     lang?: string | null;
+    is_featured?: boolean | null;
     publish_at?: string | null;
     updated_at?: string;
     category?: { name: string; slug: string } | null;
@@ -146,6 +147,7 @@ import Admin from "../../layouts/Admin.astro";
   const row = (p: Post): string => {
     const lang =
       p.lang === "hi" ? '<span class="badge">हि</span>' : p.lang === "en" ? '<span class="badge">EN</span>' : "";
+    const feat = p.is_featured ? '<span class="badge feat" title="Featured article">★</span>' : "";
     const cat = p.category
       ? `${esc(p.category.name)}<span class="sub">${esc(p.category.slug)}</span>`
       : "—";
@@ -154,11 +156,12 @@ import Admin from "../../layouts/Admin.astro";
       ? `<button class="btn ghost" data-act="restore" data-id="${p.id}">Restore</button>
          ${caps.has("posts.purge") ? `<button class="btn danger" data-act="purge" data-id="${p.id}" data-slug="${esc(p.slug)}" data-title="${esc(p.title)}">Delete forever</button>` : ""}`
       : `<button class="btn ghost" data-act="${p.status === "published" ? "unpublish" : "publish"}" data-id="${p.id}">${p.status === "published" ? "Unpublish" : "Publish"}</button>
+         <button class="btn ghost" data-act="translate" data-id="${p.id}" data-lang="${esc(p.lang ?? "en")}">Translate</button>
          <button class="btn danger" data-act="trash" data-id="${p.id}" data-title="${esc(p.title)}">Trash</button>`;
     return `<tr data-id="${p.id}">
       ${state.deleted ? "" : `<td><input type="checkbox" class="chk row-chk" data-id="${p.id}" aria-label="Select ${esc(p.title)}" /></td>`}
       <td><a href="/admin/posts/edit?id=${p.id}" style="color:var(--a-gold)">${esc(p.title)}</a><span class="sub">${esc(p.slug)}</span></td>
-      <td>${pill(p)} ${lang}</td>
+      <td>${pill(p)} ${lang} ${feat}</td>
       <td>${cat}${author}</td>
       <td>${fmtDate(p.publish_at)}</td>
       <td>${fmtDate(p.updated_at)}</td>
@@ -308,6 +311,28 @@ import Admin from "../../layouts/Admin.astro";
       const res = await api(`/api/v1/admin/posts/${id}/restore`, { method: "POST" });
       toast(res.ok ? "Restored as a draft." : res.body.error?.message ?? "Restore failed", !res.ok);
       await load();
+      return;
+    }
+    if (act === "translate") {
+      // create-translation copies title/image/author/category into an empty
+      // sibling-language draft; 409 means the pair already exists — jump to it
+      const res = await api(`/api/v1/admin/posts/${id}/create-translation`, { method: "POST" });
+      if (res.ok) {
+        const createdId = (res.body.data as { id?: string } | undefined)?.id;
+        if (createdId) {
+          toast("Translation draft created.");
+          location.href = `/admin/posts/edit?id=${createdId}`;
+        }
+        return;
+      }
+      const err = res.body.error;
+      // the 409 body embeds the existing sibling beyond the typed envelope
+      const sib = (err as unknown as { sibling?: { id?: string } } | undefined)?.sibling;
+      if (err?.code === "conflict" && sib?.id) {
+        location.href = `/admin/posts/edit?id=${sib.id}`;
+        return;
+      }
+      toast(err?.message ?? "Translation create failed", true);
       return;
     }
     if (act === "publish" || act === "unpublish") {

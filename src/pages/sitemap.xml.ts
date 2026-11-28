@@ -7,14 +7,16 @@
  * S24 — bilingual coverage: every EN route with a prerendered /hi twin is
  * listed beside it with en/hi/x-default xhtml alternates (matching the
  * per-page hreflang tags Base.astro emits, driven by the same i18n helpers).
- * Blog articles, learn articles, category/tag/pagination routes and
- * /coming-soon stay EN-only — no fabricated twins (owner requirement #5).
+ * Learn articles, tag routes and /coming-soon stay EN-only — no fabricated
+ * twins. Blog articles/categories ARE bilingual (redesign 2026-11-28):
+ * pairs are matched by translation_group_id and category slug_hi; an
+ * unpublished HI draft never appears. /blog/page/N is gone (load-more).
  */
 import { getCollection } from "astro:content";
 import {
+  fetchAllBlogPosts,
   fetchAstrologers,
   fetchBlogCategories,
-  fetchBlogPosts,
   fetchBlogTags,
   fetchPanchangCities,
   fetchPujas,
@@ -98,9 +100,10 @@ interface Entry {
 }
 
 export async function GET() {
-  const [cities, posts, categories, tags, astrologers, pujas] = await Promise.all([
+  const [cities, posts, hiPosts, categories, tags, astrologers, pujas] = await Promise.all([
     fetchPanchangCities(),
-    fetchBlogPosts({ perPage: 50 }),
+    fetchAllBlogPosts("en"),
+    fetchAllBlogPosts("hi"),
     fetchBlogCategories(),
     fetchBlogTags(),
     fetchAstrologers(),
@@ -128,13 +131,49 @@ export async function GET() {
   // EN-only surfaces: learn articles (original-language scholarship, same
   // policy as blog) and all deep blog routes.
   for (const a of learn) entries.push({ loc: `/astrology/learn/${a.id}` });
-  for (const p of posts?.posts ?? []) {
-    entries.push({ loc: `/blog/${p.slug}`, lastmod: p.publish_at ?? undefined });
+  // Blog redesign: articles + categories are bilingual. An article pair
+  // (matched by translation_group_id) lists BOTH editions with reciprocal
+  // alternates; a single-language article lists EN-only (never a fabricated
+  // twin for an unpublished HI draft). Categories always twin — slug_hi is
+  // part of the category record itself.
+  const hiByGroup = new Map<string, string>();
+  for (const p of hiPosts?.posts ?? []) {
+    if (p.translation_group_id) hiByGroup.set(p.translation_group_id, p.slug);
   }
-  for (const c of categories ?? []) entries.push({ loc: `/blog/category/${c.slug}` });
+  for (const p of posts?.posts ?? []) {
+    const hiSlug = p.translation_group_id ? hiByGroup.get(p.translation_group_id) : undefined;
+    if (hiSlug) {
+      entries.push({
+        loc: `/blog/${p.slug}`,
+        hi: `/hi/blog/${hiSlug}`,
+        lastmod: p.publish_at ?? undefined,
+      });
+      entries.push({
+        loc: `/hi/blog/${hiSlug}`,
+        en: `/blog/${p.slug}`,
+        lastmod: p.publish_at ?? undefined,
+      });
+    } else {
+      entries.push({ loc: `/blog/${p.slug}`, lastmod: p.publish_at ?? undefined });
+    }
+  }
+  for (const p of hiPosts?.posts ?? []) {
+    const paired =
+      !!p.translation_group_id &&
+      (posts?.posts ?? []).some((e) => e.translation_group_id === p.translation_group_id);
+    if (!paired && p.publish_at) {
+      entries.push({ loc: `/hi/blog/${p.slug}`, lastmod: p.publish_at });
+    }
+  }
+  for (const c of categories ?? []) {
+    if (c.slug_hi) {
+      entries.push({ loc: `/blog/category/${c.slug}`, hi: `/hi/blog/category/${c.slug_hi}` });
+      entries.push({ loc: `/hi/blog/category/${c.slug_hi}`, en: `/blog/category/${c.slug}` });
+    } else {
+      entries.push({ loc: `/blog/category/${c.slug}` });
+    }
+  }
   for (const t of tags ?? []) entries.push({ loc: `/blog/tag/${t.slug}` });
-  const totalPages = Math.max(1, Math.ceil((posts?.total ?? 0) / 10));
-  for (let i = 2; i <= totalPages; i += 1) entries.push({ loc: `/blog/page/${i}` });
 
   const altLink = (lang: string, href: string): string =>
     `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`;

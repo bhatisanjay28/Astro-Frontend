@@ -200,7 +200,7 @@ export function parseOffers(raw: unknown, audience: "consultation" | "puja"): Ap
 }
 
 /* ------------------------------------------------------------------ */
-/* Blog (Epic 6.3 — GET /api/v1/blog/*)                                */
+/* Blog (Epic 6.3 — GET /api/v1/blog/*) — bilingual redesign           */
 /* ------------------------------------------------------------------ */
 
 /** Listing-card shape (no content_md — see backend blog.ts). */
@@ -212,6 +212,14 @@ export interface BlogPostSummary {
   alt_text: string | null;
   publish_at: string | null;
   reading_minutes: number | null;
+  /** edition language of the post ("en" | "hi") */
+  lang?: string;
+  author_name?: string | null;
+  is_featured?: boolean;
+  /** groups an EN article with its HI twin (sitemap alternates) */
+  translation_group_id?: string | null;
+  /** category uuid (listing rows carry the id; pages map it to the API name) */
+  category_id?: string | null;
 }
 
 export interface BlogTag {
@@ -219,12 +227,40 @@ export interface BlogTag {
   name: string;
 }
 
+/** Blog category row (bilingual redesign 0021) — one category, two editions:
+ * EN slug/name plus admin-authored Hindi name + Devanagari slug (URL key of
+ * the /hi twin page). display_order drives listing/sidebar order. */
+export interface BlogCategory {
+  id?: string;
+  slug: string;
+  name: string;
+  name_hi?: string | null;
+  slug_hi?: string | null;
+  icon?: string | null;
+  description?: string | null;
+  display_order?: number | null;
+  is_active?: boolean;
+}
+
+/** The language-specific name/slug of a category for a page edition. */
+export function categoryForLang(
+  cat: BlogCategory,
+  lang: "en" | "hi",
+): { name: string; slug: string } {
+  if (lang === "hi" && cat.name_hi && cat.slug_hi) return { name: cat.name_hi, slug: cat.slug_hi };
+  return { name: cat.name, slug: cat.slug };
+}
+
 export interface BlogPost extends BlogPostSummary {
   content_md: string;
   author: { name: string };
-  category: BlogTag | null;
+  category: (BlogTag & { name_hi?: string | null; slug_hi?: string | null }) | null;
   tags: BlogTag[];
   related: Array<{ slug: string; title: string; excerpt: string | null }>;
+  /** intro paragraph (bilingual redesign 0021) — lead text above the body */
+  intro_md?: string | null;
+  /** published sibling in the other language (empty when none/draft) */
+  translations?: Array<{ slug: string; lang: string }>;
   seo_title: string | null;
   seo_description: string | null;
   canonical_url: string | null;
@@ -234,7 +270,15 @@ export interface BlogPost extends BlogPostSummary {
 }
 
 export async function fetchBlogPosts(
-  opts: { page?: number; perPage?: number; category?: string; tag?: string; q?: string } = {},
+  opts: {
+    page?: number;
+    perPage?: number;
+    category?: string;
+    tag?: string;
+    q?: string;
+    /** edition language filter ("en" | "hi") — omitted returns all languages */
+    lang?: string;
+  } = {},
 ): Promise<{ posts: BlogPostSummary[]; total: number } | null> {
   const p = new URLSearchParams();
   if (opts.page) p.set("page", String(opts.page));
@@ -242,10 +286,30 @@ export async function fetchBlogPosts(
   if (opts.category) p.set("category", opts.category);
   if (opts.tag) p.set("tag", opts.tag);
   if (opts.q) p.set("q", opts.q);
+  if (opts.lang === "en" || opts.lang === "hi") p.set("lang", opts.lang);
   const body = await getJson<{ data: { posts: BlogPostSummary[] }; meta: { total: number } }>(
     `${API_BASE}/api/v1/blog/posts?${p.toString()}`,
   );
   return body ? { posts: body.data.posts, total: body.meta.total } : null;
+}
+
+/** All published posts of an edition, paged through. The sitemap must not
+ * silently cap at one page while the article routes walk every page —
+ * beyond one page, posts would build but never be listed (review [R-P2-6]). */
+export async function fetchAllBlogPosts(
+  lang: "en" | "hi",
+  perPage = 50,
+): Promise<{ posts: BlogPostSummary[]; total: number } | null> {
+  const first = await fetchBlogPosts({ page: 1, perPage, lang });
+  if (!first) return null;
+  const posts = [...first.posts];
+  const pages = Math.ceil(first.total / perPage);
+  for (let page = 2; page <= pages; page++) {
+    const next = await fetchBlogPosts({ page, perPage, lang });
+    if (!next) break;
+    posts.push(...next.posts);
+  }
+  return { posts, total: first.total };
 }
 
 export async function fetchBlogPost(slug: string): Promise<BlogPost | null> {
@@ -255,8 +319,8 @@ export async function fetchBlogPost(slug: string): Promise<BlogPost | null> {
   return body?.data ?? null;
 }
 
-export async function fetchBlogCategories(): Promise<BlogTag[] | null> {
-  const body = await getJson<{ data: { categories: BlogTag[] } }>(
+export async function fetchBlogCategories(): Promise<BlogCategory[] | null> {
+  const body = await getJson<{ data: { categories: BlogCategory[] } }>(
     `${API_BASE}/api/v1/blog/categories`,
   );
   return body?.data.categories ?? null;

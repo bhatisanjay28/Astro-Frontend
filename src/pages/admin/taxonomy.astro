@@ -2,7 +2,11 @@
 /** /admin/taxonomy — categories + tags (phase 3). Categories gain Hindi
  * name/description/display order with edit + API-409 delete guard; tags gain
  * rename, delete and a PK-safe merge into another tag. Backend is the gate
- * (tags.merge is admin+; the API just says 403 if the role lacks it). */
+ * (tags.merge is admin+; the API just says 403 if the role lacks it).
+ * Bilingual redesign (0021): categories also carry a Devanagari slug_hi
+ * (the /hi URL key), a Material Symbols icon rendered by the public sidebar,
+ * an is_active switch (inactive categories stop building pages) and
+ * swap-based reordering. */
 import Admin from "../../layouts/Admin.astro";
 ---
 
@@ -18,15 +22,28 @@ import Admin from "../../layouts/Admin.astro";
         <input id="cat-name-hi" maxlength="120" />
         <label for="cat-slug">Slug (blank → from name; provide one for Hindi names)</label>
         <input id="cat-slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+        <label for="cat-slug-hi">Slug हिन्दी (the /hi URL key — Devanagari, e.g. वैदिक-ज्योतिष)</label>
+        <input id="cat-slug-hi" title="Letters/numbers separated by single hyphens — Devanagari allowed" />
+        <label for="cat-icon">Icon (Material Symbols name, shown in the blog sidebar)</label>
+        <p style="display:flex; gap:8px; align-items:center">
+          <input id="cat-icon" maxlength="64" placeholder="e.g. auto_stories" />
+          <span class="material-symbols-outlined" id="cat-icon-view" aria-hidden="true" style="font-size:22px; color:var(--a-gold)"></span>
+        </p>
         <label for="cat-desc">Description</label>
         <textarea id="cat-desc" maxlength="500" style="min-height:54px"></textarea>
         <label for="cat-order">Display order (lower shows first)</label>
         <input id="cat-order" type="number" min="0" max="10000" value="0" />
+        <label style="display:flex; gap:8px; align-items:center">
+          <input type="checkbox" id="cat-active" checked style="width:auto" />
+          Active (inactive categories disappear from the public blog)
+        </label>
         <p><button type="submit" class="btn">Create category</button></p>
       </form>
       <table style="margin-top:14px">
-        <thead><tr><th>Name</th><th>Slug</th><th>Order</th><th>Posts</th><th></th></tr></thead>
-        <tbody id="cat-rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+        <thead>
+          <tr><th>Icon</th><th>Name</th><th>Slugs (EN / हि)</th><th>Order</th><th>Posts</th><th>Active</th><th></th></tr>
+        </thead>
+        <tbody id="cat-rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
       </table>
     </div>
     <div>
@@ -38,7 +55,7 @@ import Admin from "../../layouts/Admin.astro";
     </div>
   </div>
 
-  <dialog id="cat-dlg" style="background:#1d1710; color:#ece5d8; border:1px solid #3a2f1f; border-radius:14px; padding:22px; max-width:480px; width:92vw">
+  <dialog id="cat-dlg" style="background:#1d1710; color:#ece5d8; border:1px solid #3a2f1f; border-radius:14px; padding:22px; max-width:520px; width:92vw">
     <h2 style="margin-top:0">Edit category</h2>
     <label for="ec-name">Name</label>
     <input id="ec-name" maxlength="80" />
@@ -46,10 +63,17 @@ import Admin from "../../layouts/Admin.astro";
     <input id="ec-name-hi" maxlength="120" />
     <label for="ec-slug">Slug</label>
     <input id="ec-slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+    <label for="ec-slug-hi">Slug हिन्दी (the /hi URL key)</label>
+    <input id="ec-slug-hi" title="Letters/numbers separated by single hyphens — Devanagari allowed" />
+    <label for="ec-icon">Icon (Material Symbols name)</label>
+    <input id="ec-icon" maxlength="64" />
     <label for="ec-desc">Description</label>
     <textarea id="ec-desc" maxlength="500" style="min-height:54px"></textarea>
     <label for="ec-order">Display order</label>
     <input id="ec-order" type="number" min="0" max="10000" />
+    <label style="display:flex; gap:8px; align-items:center">
+      <input type="checkbox" id="ec-active" style="width:auto" /> Active
+    </label>
     <p style="display:flex; gap:10px; margin-bottom:0">
       <button type="button" class="btn" id="ec-save">Save</button>
       <button type="button" class="btn ghost" id="ec-close">Close</button>
@@ -85,8 +109,11 @@ import Admin from "../../layouts/Admin.astro";
     slug: string;
     name: string;
     name_hi?: string | null;
+    slug_hi?: string | null;
+    icon?: string | null;
     description?: string | null;
     display_order?: number | null;
+    is_active?: boolean | null;
     posts?: number;
   }
   interface Tag {
@@ -109,20 +136,31 @@ import Admin from "../../layouts/Admin.astro";
     tbody.innerHTML =
       cats.length > 0
         ? cats
-            .map(
-              (cat) => `<tr>
+            .map((cat, idx) => {
+              const icon = cat.icon
+                ? `<span class="material-symbols-outlined" aria-hidden="true" style="font-size:20px; color:var(--a-gold)">${esc(cat.icon)}</span>`
+                : '<span class="sub">—</span>';
+              const active =
+                cat.is_active === false
+                  ? '<span class="pill arch">inactive</span>'
+                  : '<span class="pill pub">active</span>';
+              return `<tr data-cat-row="${cat.id}">
+        <td>${icon}</td>
         <td>${esc(cat.name)}${cat.name_hi ? `<span class="sub">${esc(cat.name_hi)}</span>` : ""}</td>
-        <td>${esc(cat.slug)}</td>
+        <td>${esc(cat.slug)}${cat.slug_hi ? `<span class="sub">${esc(cat.slug_hi)}</span>` : '<span class="sub">no हि slug — no /hi page</span>'}</td>
         <td>${cat.display_order ?? 0}</td>
         <td>${cat.posts ?? 0}</td>
+        <td>${active}</td>
         <td class="row-actions">
+          <button class="btn ghost" data-cat-up="${idx}" title="Move up" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button class="btn ghost" data-cat-down="${idx}" title="Move down" ${idx === cats.length - 1 ? "disabled" : ""}>↓</button>
           <button class="btn ghost" data-cat-edit="${cat.id}">Edit</button>
           <button class="btn danger" data-cat-del="${cat.id}">Delete</button>
         </td>
-      </tr>`,
-            )
+      </tr>`;
+            })
             .join("")
-        : '<tr><td colspan="5" class="empty">No categories yet.</td></tr>';
+        : '<tr><td colspan="7" class="empty">No categories yet.</td></tr>';
     const tbtn = el<HTMLTableSectionElement>("#tag-rows")!;
     tbtn.innerHTML =
       tags.length > 0
@@ -145,6 +183,12 @@ import Admin from "../../layouts/Admin.astro";
 
   const errText = (m: string, fallback: string): string => m || fallback;
 
+  // live icon preview on the create form
+  el<HTMLInputElement>("#cat-icon")!.addEventListener("input", () => {
+    const v = el<HTMLInputElement>("#cat-icon")!.value.trim();
+    (el<HTMLElement>("#cat-icon-view")!).textContent = v;
+  });
+
   // ---- create category ------------------------------------------------------
   el<HTMLFormElement>("#cat-form")!.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -153,16 +197,21 @@ import Admin from "../../layouts/Admin.astro";
       name: val("#cat-name"),
       name_hi: val("#cat-name-hi") || undefined,
       slug: val("#cat-slug") || undefined,
+      slug_hi: val("#cat-slug-hi") || undefined,
+      icon: val("#cat-icon") || undefined,
       description: val("#cat-desc") || undefined,
       display_order: Number(val("#cat-order") || "0") || 0,
+      is_active: (el<HTMLInputElement>("#cat-active")!).checked,
     };
     const res = await api("/api/v1/admin/categories", { method: "POST", body: JSON.stringify(body) });
     toast(res.ok ? "Category created." : errText(res.body.error?.message ?? "", "Create failed"), !res.ok);
     if (res.ok) {
-      for (const s of ["#cat-name", "#cat-name-hi", "#cat-slug", "#cat-desc"]) {
+      for (const s of ["#cat-name", "#cat-name-hi", "#cat-slug", "#cat-slug-hi", "#cat-icon", "#cat-desc"]) {
         (el<HTMLInputElement | HTMLTextAreaElement>(s)!).value = "";
       }
+      (el<HTMLElement>("#cat-icon-view")!).textContent = "";
       (el<HTMLInputElement>("#cat-order")!).value = "0";
+      (el<HTMLInputElement>("#cat-active")!).checked = true;
       await load();
     }
   });
@@ -178,8 +227,11 @@ import Admin from "../../layouts/Admin.astro";
     (el<HTMLInputElement>("#ec-name")!).value = editingCat.name;
     (el<HTMLInputElement>("#ec-name-hi")!).value = editingCat.name_hi ?? "";
     (el<HTMLInputElement>("#ec-slug")!).value = editingCat.slug;
+    (el<HTMLInputElement>("#ec-slug-hi")!).value = editingCat.slug_hi ?? "";
+    (el<HTMLInputElement>("#ec-icon")!).value = editingCat.icon ?? "";
     (el<HTMLTextAreaElement>("#ec-desc")!).value = editingCat.description ?? "";
     (el<HTMLInputElement>("#ec-order")!).value = String(editingCat.display_order ?? 0);
+    (el<HTMLInputElement>("#ec-active")!).checked = editingCat.is_active !== false;
     catDlg.showModal();
   });
   el<HTMLButtonElement>("#ec-close")!.addEventListener("click", () => catDlg.close());
@@ -188,12 +240,16 @@ import Admin from "../../layouts/Admin.astro";
     const val = (sel: string) => el<HTMLInputElement | HTMLTextAreaElement>(sel)?.value.trim() ?? "";
     const body: Record<string, unknown> = {
       name: val("#ec-name"),
-      // UPDATE sends the RAW values: the backend clears name_hi/description
-      // on "" (review P2-5) — `|| undefined` would silently keep stale text.
+      // UPDATE sends the RAW values: the backend clears name_hi/description/
+      // slug_hi/icon on "" (review P2-5) — `|| undefined` would silently keep
+      // stale text.
       name_hi: val("#ec-name-hi"),
       slug: val("#ec-slug"),
+      slug_hi: val("#ec-slug-hi"),
+      icon: val("#ec-icon"),
       description: val("#ec-desc"),
       display_order: Number(val("#ec-order") || "0") || 0,
+      is_active: (el<HTMLInputElement>("#ec-active")!).checked,
     };
     const res = await api(`/api/v1/admin/categories/${editingCat.id}`, {
       method: "PUT",
@@ -204,6 +260,35 @@ import Admin from "../../layouts/Admin.astro";
       catDlg.close();
       await load();
     }
+  });
+
+  // ---- reorder: swap display_order with the adjacent row --------------------
+  document.addEventListener("click", async (ev) => {
+    const up = (ev.target as HTMLElement).closest("button[data-cat-up]") as HTMLElement | null;
+    const down = (ev.target as HTMLElement).closest("button[data-cat-down]") as HTMLElement | null;
+    if (!up && !down) return;
+    const idx = Number((up ?? down)!.dataset.catUp ?? (up ?? down)!.dataset.catDown ?? "-1");
+    const swapWith = up ? idx - 1 : idx + 1;
+    const a = cats[idx];
+    const b = cats[swapWith];
+    if (!a || !b) return;
+    const orderOf = (c: Cat): number => c.display_order ?? 0;
+    const results = await Promise.all([
+      api(`/api/v1/admin/categories/${a.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ display_order: orderOf(b) }),
+      }),
+      api(`/api/v1/admin/categories/${b.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ display_order: orderOf(a) }),
+      }),
+    ]);
+    const failed = results.find((r) => !r.ok);
+    toast(
+      failed ? errText(failed.body.error?.message ?? "", "Reorder failed") : "Order updated.",
+      !!failed,
+    );
+    if (!failed) await load();
   });
 
   // ---- delete category (API 409s when posts still use it) -------------------
