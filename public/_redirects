@@ -1,8 +1,14 @@
 # Cloudflare Pages redirects — blog redesign 2026-11-28.
 # Category renames (migration 0021, in-place — article IDs/URLs unchanged)
 # and the /blog/page/N pagination removal (replaced by load-more).
-/blog/category/basics                /blog/category/vedic-astrology-basics      301
-/blog/category/kundli-science        /blog/category/kundli-birth-chart          301
-/blog/category/panchang-guides       /blog/category/panchang-hindu-calendar     301
-/blog/category/muhurat-shastra       /blog/category/muhurat-auspicious-timing   301
-/blog/page/*                         /blog/                                     301
+# Pages matches rules EXACTLY — the old site's canonical URLs carried
+# trailing slashes (directory output), so every rule needs both forms.
+/blog/category/basics                 /blog/category/vedic-astrology-basics      301
+/blog/category/basics/                /blog/category/vedic-astrology-basics/     301
+/blog/category/kundli-science         /blog/category/kundli-birth-chart          301
+/blog/category/kundli-science/        /blog/category/kundli-birth-chart/         301
+/blog/category/panchang-guides        /blog/category/panchang-hindu-calendar     301
+/blog/category/panchang-guides/       /blog/category/panchang-hindu-calendar/    301
+/blog/category/muhurat-shastra        /blog/category/muhurat-auspicious-timing   301
+/blog/category/muhurat-shastra/       /blog/category/muhurat-auspicious-timing/  301
+/blog/page/*                          /blog/                                     301
