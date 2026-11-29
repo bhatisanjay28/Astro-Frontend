@@ -13,7 +13,7 @@
  *    translations array; drafts fall back to the /hi/blog hub honestly. */
 import PostCard from "../../components/blog/PostCard.astro";
 import Base from "../../layouts/Base.astro";
-import { type BlogPost, fetchBlogPost } from "../../lib/content";
+import { type BlogPost, categoryForLang, fetchBlogPost } from "../../lib/content";
 import { langFromPath } from "../../lib/i18n";
 import { BLOG_CARD, BLOG_UI } from "../../lib/i18n/hubs";
 import { renderArticle } from "../../lib/markdown";
@@ -92,6 +92,11 @@ const catUrl = post.category
     : `/blog/category/${post.category.slug}`
   : null;
 
+// category DISPLAY name follows the page edition (hi pages show name_hi —
+// the listing cards already do via categoryForLang; only the article page
+// hardcoded the EN name). The LINK above still targets the slug_hi twin.
+const categoryName = post.category ? categoryForLang(post.category, lang).name : null;
+
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -102,7 +107,7 @@ const jsonLd = [
     datePublished: post.publish_at ?? post.created_at,
     dateModified: post.updated_at,
     inLanguage: lang,
-    ...(post.category ? { articleSection: post.category.name } : {}),
+    ...(post.category ? { articleSection: categoryName } : {}),
     author: { "@type": "Organization", name: post.author.name, url: "https://vyotish.com" },
     publisher: { "@type": "Organization", name: "Vyotish", url: "https://vyotish.com" },
     mainEntityOfPage: canonical,
@@ -128,7 +133,7 @@ const jsonLd = [
             {
               "@type": "ListItem",
               position: 3,
-              name: post.category.name,
+              name: categoryName,
               item: `https://vyotish.com${catUrl}`,
             },
           ]
@@ -157,7 +162,7 @@ const jsonLd = [
     <header class="art-head">
       <nav class="crumbs" aria-label="Breadcrumb">
         <a href={`${baseHref}/`}>{hi ? "ब्लॉग" : "Blog"}</a>
-        {post.category && catUrl && <a href={catUrl}>{post.category.name}</a>}
+        {post.category && catUrl && <a href={catUrl}>{categoryName}</a>}
         <span aria-current="page">{post.title}</span>
       </nav>
       <h1>{post.title}</h1>
