@@ -213,7 +213,10 @@ import Admin from "../../layouts/Admin.astro";
   let qTimer: ReturnType<typeof setTimeout> | undefined;
   el<HTMLInputElement>("#f-q")!.addEventListener("input", () => {
     if (qTimer !== undefined) clearTimeout(qTimer);
-    qTimer = setTimeout(() => refresh(), 350);
+    // the debounce MUST carry the typed value — refresh()'s default only
+    // resets the page, so state.q never changed and the list never filtered
+    // (S25 bug 2)
+    qTimer = setTimeout(() => refresh({ q: (el<HTMLInputElement>("#f-q")!).value.trim() }), 350);
   });
   el<HTMLFormElement>("#filters")!.addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -306,6 +309,12 @@ import Admin from "../../layouts/Admin.astro";
         danger: true,
       });
       if (!okGo) return;
+      // soft delete (Trash) — the no-purge DELETE sets deleted_at server-side;
+      // the confirm alone never trashed anything (S25 bug 1)
+      const res = await api(`/api/v1/admin/posts/${id}`, { method: "DELETE" });
+      toast(res.ok ? "Moved to trash." : res.body.error?.message ?? "Trash failed", !res.ok);
+      await load();
+      return;
     }
     if (act === "restore") {
       const res = await api(`/api/v1/admin/posts/${id}/restore`, { method: "POST" });
