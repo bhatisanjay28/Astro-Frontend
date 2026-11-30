@@ -47,5 +47,7 @@ src/
 
 - **Cloudflare pipeline (current):** auto-builds on push to `main`. Build command
   `bun install && bun run build`, output `dist/`.
-- **Docker (local parity only):** `docker build -t astro-frontend . && docker run -p 8080:80 astro-frontend`
-  — not yet build-tested on this workstation (placeholder register P19).
+- **Built preview:** `bun run build` then `bun run preview` serves the Pages output,
+  including the request-time horoscope pages. Without Node.js it uses Astro dev.
+  Set `PREVIEW_PORT` to change the port.
+- **Docker (local parity only):** `docker build -t astro-frontend . && docker run -p 8080:80 astro-frontend`.

@@ -10,18 +10,14 @@ import {
   PERIOD_TITLE,
   WEEKDAYS,
 } from "../../lib/horoscope-l10n";
+import { HOROSCOPE_PERIODS, HOROSCOPE_SIGNS, type HoroscopeSign } from "../../lib/horoscope-routes";
 /**
  * Shared body of /horoscope/{sign}/{period} and its Hindi twin
  * /hi/horoscope/{sign}/{period} (S22).
  *
  * Horoscope Upgrade Step 4 (spec §1, §5, §6) + S22 i18n:
- * - Build-time SSR: the resolve-current API is fetched once per page at build
- *   (Astro static output) IN THE PAGE LANGUAGE and the payload renders
- *   server-side by HoroscopeDetail + HoroscopeSidebar — zero client fetch.
- * - Freshness: the backend cron pings the CF Pages deploy hook after
- *   generation, so dated rows are re-baked daily by a rebuild.
- * - Fail-soft ladder (all baked, never faked):
- *     generated payload → legacy five-text-column row → honest unavailable line.
+ * - The backend resolves the current IST window at request time. Astro
+ *   renders the complete reading and date together in the HTML.
  * - Fixed page strings (disclaimer, disclosure, rating labels, lucky why) come
  *   from content_blocks horoscope.* via the API (D12); page furniture (h1,
  *   chips, crumbs, dates, picker) is frontend chrome translated per lang.
@@ -30,36 +26,20 @@ import {
 import HoroscopeDetail from "../HoroscopeDetail.astro";
 import HoroscopeSidebar from "../HoroscopeSidebar.astro";
 
-export interface SignDef {
-  slug: string;
-  symbol: string;
-  hi: string;
-  /** Transliteration shown in EN headings ("Simha (Leo)"). */
-  en: string;
-  /** Short zodiac name for the picker chips ("Leo") — S22 item 3. */
-  zodiac: string;
-  lord: string;
-}
-export interface PeriodDef {
-  slug: string;
-  label: string;
-}
 export interface Props {
   lang: HoroLang;
-  sign: SignDef;
-  period: PeriodDef;
-  signs: SignDef[];
-  periods: PeriodDef[];
+  sign: HoroscopeSign;
+  period: string;
 }
 
-const { lang, sign, period, signs, periods } = Astro.props;
+const { lang, sign, period } = Astro.props;
 const hi = lang === "hi";
 const R = hi ? "राशिफल" : "Rashiphal";
-const title = PERIOD_TITLE[lang][period.slug] ?? "";
+const title = PERIOD_TITLE[lang][period] ?? "";
 const hubHref = hi ? "/hi/horoscope/" : "/horoscope/";
 
-// Build-time resolve-current fetch — fail-soft null when the API is unreachable.
-const page = await fetchHoroscopePage(period.slug, sign.slug, lang);
+// The API serves the current IST window or a labelled fallback.
+const page = await fetchHoroscopePage(period, sign.slug, lang);
 const row = page?.row ?? null;
 const blocks = page?.blocks ?? {};
 
@@ -75,24 +55,24 @@ const fmtShort = (key: string): string => {
   return `${d} ${MONTHS_SHORT[lang][(m ?? 1) - 1]}`;
 };
 
-/** Hero meta line baked from the resolved date_key / range. The pre-migration
+/** Hero meta line rendered from the resolved date_key / range. The pre-migration
  * API lacks date_key — guard so a legacy response simply skips the line. */
 const metaLine = (() => {
-  if (!page?.date_key) return null;
+  if (!page?.date_key || !row) return null;
   // Sample (seeded) rows must not wear a dated frame — honesty of the ladder.
   if (row?.is_sample)
     return hi
       ? "नमूना रीडिंग — लाइव रीडिंग तैयार हो रही हैं"
       : "Sample reading — live readings are being prepared";
-  if (period.slug === "yearly")
+  if (period === "yearly")
     return hi ? `वर्ष ${page.date_key} के लिए` : `Reading for ${page.date_key}`;
-  if (period.slug === "monthly") {
+  if (period === "monthly") {
     const [y, m] = page.date_key.split("-").map(Number);
     return hi
       ? `${MONTHS_FULL.hi[(m ?? 1) - 1]} ${y} के लिए`
       : `Reading for ${MONTHS_FULL.en[(m ?? 1) - 1]} ${y}`;
   }
-  if (period.slug === "weekly") {
+  if (period === "weekly") {
     const r = page.range;
     return r ? `${fmtShort(r.start)} – ${fmtShort(r.end)}` : null;
   }
@@ -104,7 +84,7 @@ const lede = hi
   ? `चंद्र राशि आधारित वैदिक राशिफल · ${lordLabel} · ${metaLine ?? "रीडिंग तैयार हो रही है"}`
   : `Moon-sign based Vedic horoscope · ${lordLabel} · ${metaLine ?? "Reading being prepared"}`;
 
-/** S23 honesty label — the requested window's rows were missing at bake time,
+/** S23 honesty label — the requested window's rows were unavailable at request time,
  * so this page serves the latest EARLIER reading (its real date is in the
  * meta line). The note says so plainly instead of showing a wrong date. */
 const staleNote = page?.stale
@@ -139,13 +119,13 @@ const descTag = hi
 
     <nav class="periods" aria-label={hi ? "अवधि" : "Period"}>
       {
-        periods.map((p) => (
+        HOROSCOPE_PERIODS.map((p) => (
           <a
-            class={`chip ${p.slug === period.slug ? "active" : ""}`}
-            href={`${hubHref}${sign.slug}/${p.slug}`}
-            aria-current={p.slug === period.slug ? "page" : undefined}
+            class={`chip ${p === period ? "active" : ""}`}
+            href={`${hubHref}${sign.slug}/${p}`}
+            aria-current={p === period ? "page" : undefined}
           >
-            {PERIOD_LABEL[lang][p.slug] ?? p.label}
+            {PERIOD_LABEL[lang][p]}
           </a>
         ))
       }
@@ -154,7 +134,7 @@ const descTag = hi
     <div class="layout">
       <div class="main">
         <HoroscopeDetail
-          period={period.slug}
+          period={period}
           signEn={sign.en}
           signHi={sign.hi}
           lang={lang}
@@ -164,7 +144,7 @@ const descTag = hi
         />
       </div>
       <HoroscopeSidebar
-        period={period.slug}
+        period={period}
         signSlug={sign.slug}
         lang={lang}
         lucky={row?.payload?.lucky ?? null}
@@ -186,10 +166,10 @@ const descTag = hi
       <h2>{hi ? "सभी 12 राशियाँ" : "All 12 Signs"}</h2>
       <div class="grid">
         {
-          signs.map((s) => (
+          HOROSCOPE_SIGNS.map((s) => (
             <a
               class={`sign ${s.slug === sign.slug ? "current" : ""}`}
-              href={`${hubHref}${s.slug}/${period.slug}`}
+              href={`${hubHref}${s.slug}/${period}`}
               hreflang={lang}
               aria-current={s.slug === sign.slug ? "page" : undefined}
             >
@@ -217,7 +197,7 @@ const descTag = hi
   .hz:not(.hz-hi) .hi-text { color: var(--text-dim); font-size: 0.7em; font-family: "Noto Sans Devanagari", var(--font-display); }
   .hz-hi .hi-text { color: var(--text-dim); font-size: 0.7em; }
   .lede { color: var(--text-muted); font-size: 14px; margin-top: var(--space-2); }
-  /* S23: honesty note when the newest window's content is missing at bake time */
+  /* S23: honesty note when the newest window's content is unavailable at request time */
   .stale-note {
     color: var(--color-warning);
     font-size: 13px;

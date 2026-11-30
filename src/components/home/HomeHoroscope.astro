@@ -55,6 +55,9 @@ const LOADING_LINE = hi ? "आज का राशिफल लाया जा 
 const UNAVAILABLE_LINE = hi
   ? "राशिफल अभी उपलब्ध नहीं है — कृपया थोड़ी देर बाद दोबारा करें।"
   : "Rashiphal unavailable right now — please refresh shortly.";
+const STALE_LINE = hi
+  ? "चुनी हुई अवधि का राशिफल अभी उपलब्ध नहीं है। सबसे हाल की रीडिंग दिखाई जा रही है।"
+  : "The selected period’s reading is pending. Showing the latest available reading.";
 ---
 
 <section id="horoscope" class:list={["py-12 px-4 sm:px-8 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/30 bg-light-surface-variant dark:bg-dark-surface-variant", { "hz-home-hi": hi }]}>
@@ -97,6 +100,8 @@ const UNAVAILABLE_LINE = hi
       </div>
     </div>
 
+    <p class="mt-3 text-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" role="status" data-horoscope-stale hidden>{STALE_LINE}</p>
+
     <!-- 12 Signs Grid (English + Hindi names & Symbols); hrefs carry the
          selected period — synced by the script on load and tab clicks -->
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5" data-signs>
@@ -122,7 +127,9 @@ const UNAVAILABLE_LINE = hi
     var root = document.querySelector("#horoscope");
     if (!root) return;
     var tabs = root.querySelectorAll("[data-period]");
-    var state = "daily";
+    var state = "today";
+    var request;
+    var staleNote = root.querySelector("[data-horoscope-stale]");
     // Home tab slug → sign-page period slug (today→daily, others 1:1).
     var PAGE_SLUG = { yesterday: "yesterday", today: "daily", tomorrow: "tomorrow", weekly: "weekly", monthly: "monthly", yearly: "yearly" };
 
@@ -135,6 +142,7 @@ const UNAVAILABLE_LINE = hi
     }
 
     function apply(data) {
+      if (staleNote) staleNote.hidden = !data?.stale;
       var bySign = {};
       (data && data.signs ? data.signs : []).forEach(function (s) { bySign[s.sign] = s; });
       root.querySelectorAll("[data-sign]").forEach(function (card) {
@@ -147,10 +155,16 @@ const UNAVAILABLE_LINE = hi
     }
 
     function load() {
-      fetch(API + "/api/v1/horoscope?period=" + state + "&lang=" + lang)
+      request?.abort();
+      var current = new AbortController();
+      request = current;
+      fetch(API + "/api/v1/horoscope?period=" + PAGE_SLUG[state] + "&lang=" + lang, {
+        cache: "no-store",
+        signal: current.signal,
+      })
         .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("http " + r.status)); })
-        .then(function (body) { apply(body.data); })
-        .catch(function () { apply(null); });
+        .then(function (body) { if (!current.signal.aborted) apply(body.data); })
+        .catch(function () { if (!current.signal.aborted) apply(null); });
     }
 
     tabs.forEach(function (tab) {

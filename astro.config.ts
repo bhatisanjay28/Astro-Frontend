@@ -5,10 +5,9 @@ import { defineConfig } from "astro/config";
 // https://astro.build/config
 export default defineConfig({
   site: "https://vyotish.com",
-  // Fully prerendered for the Coming-Soon phase; switches to "server" when the
-  // first SSR pages land (Epic 2 — DECISIONS.md D1).
+  // Prerender by default. Horoscope detail routes opt into request-time rendering.
   output: "static",
-  adapter: cloudflare({ imageService: "compile" }),
+  adapter: cloudflare({ imageService: "passthrough" }),
   server: { host: "127.0.0.1", port: 4321 },
   vite: {
     plugins: [tailwindcss()],

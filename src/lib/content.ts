@@ -3,7 +3,7 @@
  * served only through backend APIs — the frontend is a thin renderer and
  * carries NO baked content).
  *
- * These fetches run at build time (static output) so home/panchang pages
+ * Most fetches run at build time (static output) so home/panchang pages
  * render server data into HTML. Every helper fails SOFT: on any failure it
  * returns null/[] and the caller renders an honest empty state — never
  * fake or seed data.
@@ -426,7 +426,7 @@ export interface HoroscopePage {
   row: HoroscopeSignRow | null;
 }
 
-/** Build-time resolve-current fetch for one (period, sign); fail-soft → null. */
+/** Request-time resolve-current fetch for one (period, sign); fail-soft → null. */
 export async function fetchHoroscopePage(
   period: string,
   sign: string,
