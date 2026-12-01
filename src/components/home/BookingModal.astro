@@ -25,7 +25,8 @@ const hi = lang === "hi";
 const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 ---
 
-<div id="booking-modal" class="chrome-reset fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+<!-- Keep the active booking form above the cookie notice in Base.astro. -->
+<div id="booking-modal" class="chrome-reset fixed inset-0 z-70 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
   <div class="bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-xl max-w-lg w-full p-6 shadow-xl relative max-h-[90vh] overflow-y-auto">
     <div class="flex items-center justify-between mb-4 pb-3 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/40">
       <div>
