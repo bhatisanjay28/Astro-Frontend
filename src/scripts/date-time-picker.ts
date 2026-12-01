@@ -145,6 +145,8 @@ interface RootCtx {
   resetDefault: string;
   hidden: HTMLInputElement;
   errorEl: HTMLElement;
+  /** Optional city timezone for the calendar's Today date. */
+  dateFormatter?: Intl.DateTimeFormat;
   dd?: HTMLInputElement;
   mmD?: HTMLInputElement;
   yy?: HTMLInputElement;
@@ -172,6 +174,15 @@ const contexts = new Map<HTMLElement, RootCtx>();
 let openCtx: RootCtx | null = null;
 /** last committed value per segment — lets onSegInput detect append-into-full */
 const prevValues = new WeakMap<HTMLInputElement, string>();
+
+function calendarToday(formatter?: Intl.DateTimeFormat): Date {
+  if (!formatter) return todayMidnight();
+  const parts = Object.fromEntries(
+    formatter.formatToParts(new Date()).map(({ type, value }) => [type, value]),
+  );
+  // Picker arithmetic uses the date's wall-clock fields.
+  return new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+}
 
 function setMessage(ctx: RootCtx, msg: string): void {
   if (msg) {
@@ -222,7 +233,7 @@ function syncDate(ctx: RootCtx): void {
   const chk = checkDate(
     { dd: ctx.dd?.value ?? "", mm: ctx.mmD?.value ?? "", yyyy: ctx.yy?.value ?? "" },
     ctx.preset,
-    todayMidnight(),
+    calendarToday(ctx.dateFormatter),
     isHi() ? "hi" : "en",
   );
   if (ctx.mode === "datetime") {
@@ -381,8 +392,9 @@ function onSegKeydown(ctx: RootCtx, seg: HTMLInputElement, e: KeyboardEvent): vo
     const kind = segKind(ctx, seg);
     const dir = e.key === "ArrowUp" ? 1 : -1;
     if (kind === "year") {
-      const { min, max } = yearRange(ctx.preset, todayMidnight());
-      const v = (Number(seg.value) || todayMidnight().getFullYear()) + dir;
+      const today = calendarToday(ctx.dateFormatter);
+      const { min, max } = yearRange(ctx.preset, today);
+      const v = (Number(seg.value) || today.getFullYear()) + dir;
       seg.value = String(Math.min(max, Math.max(min, v)));
     } else {
       const max = segMax(ctx, seg);
@@ -449,8 +461,8 @@ function setAmpm(ctx: RootCtx, which: "am" | "pm"): void {
 
 /** ---------- calendar popup ---------- */
 function bounds(ctx: RootCtx): { min: { y: number; m: number }; max: { y: number; m: number } } {
-  const r = yearRange(ctx.preset, todayMidnight());
-  const now = todayMidnight();
+  const now = calendarToday(ctx.dateFormatter);
+  const r = yearRange(ctx.preset, now);
   return {
     min: { y: r.min, m: 0 },
     max: { y: r.max, m: ctx.preset === "birth" ? now.getMonth() : 11 },
@@ -472,7 +484,7 @@ function clampView(ctx: RootCtx): void {
 }
 
 function populateYearSelect(ctx: RootCtx): void {
-  const { years } = yearRange(ctx.preset, todayMidnight());
+  const { years } = yearRange(ctx.preset, calendarToday(ctx.dateFormatter));
   const cur = years.includes(ctx.viewY) ? ctx.viewY : years[0];
   const sel = ctx.yearSel;
   if (!sel) return;
@@ -512,7 +524,7 @@ function renderGrid(ctx: RootCtx): void {
   const dim = daysInMonth(y, m + 1);
   const firstDow = new Date(y, m, 1).getDay();
   const sel = selectedDate(ctx);
-  const today = todayMidnight();
+  const today = calendarToday(ctx.dateFormatter);
   grid.innerHTML = "";
   for (let i = 0; i < 7; i++) {
     const el = document.createElement("span");
@@ -582,7 +594,7 @@ function openPopup(ctx: RootCtx): void {
     ctx.viewY = sel.y;
     ctx.viewM = sel.m;
   } else {
-    const now = todayMidnight();
+    const now = calendarToday(ctx.dateFormatter);
     ctx.viewY = now.getFullYear();
     ctx.viewM = now.getMonth();
   }
@@ -906,6 +918,16 @@ function setupField(root: HTMLElement): void {
   const errorEl = root.querySelector<HTMLElement>("[data-dt-error]");
   if (!hidden || !errorEl) return;
 
+  const timeZone = hidden.dataset.dtTimezone;
+  const dateFormatter = timeZone
+    ? new Intl.DateTimeFormat("en", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      })
+    : undefined;
+  const today = calendarToday(dateFormatter);
   const ctx: RootCtx = {
     root,
     mode,
@@ -915,8 +937,9 @@ function setupField(root: HTMLElement): void {
     resetDefault: hidden.defaultValue,
     hidden,
     errorEl,
-    viewY: todayMidnight().getFullYear(),
-    viewM: todayMidnight().getMonth(),
+    dateFormatter,
+    viewY: today.getFullYear(),
+    viewM: today.getMonth(),
     open: false,
     lastVal: hidden.value,
   };
@@ -999,7 +1022,7 @@ function setupField(root: HTMLElement): void {
       ctx.grid?.querySelector<HTMLButtonElement>(".dt-day:not(:disabled)")?.focus();
     });
     ctx.todayBtn?.addEventListener("click", () => {
-      const now = todayMidnight();
+      const now = calendarToday(ctx.dateFormatter);
       ctx.viewY = now.getFullYear();
       ctx.viewM = now.getMonth();
       clampView(ctx);

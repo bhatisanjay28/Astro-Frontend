@@ -54,35 +54,36 @@ function esc(s: string): string {
   );
 }
 
-function todayISO(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function todayISO(formatter: Intl.DateTimeFormat): string {
+  const parts = Object.fromEntries(
+    formatter.formatToParts(new Date()).map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function monthKey(y: number, m0: number): string {
   return `${y}-${String(m0 + 1).padStart(2, "0")}`;
 }
 
-function parseMonth(raw: string | null): [number, number] {
+function parseMonth(raw: string | null, today: string): [number, number] {
   const m = /^(\d{4})-(\d{2})$/.exec(raw ?? "");
-  const now = new Date();
-  if (!m) return [now.getFullYear(), now.getMonth()];
-  const y = Number(m[1]);
-  const mo = Number(m[2]) - 1;
-  if (mo < 0 || mo > 11) return [now.getFullYear(), now.getMonth()];
-  return [y, mo];
+  const month = Number(m?.[2]);
+  if (m && month >= 1 && month <= 12) return [Number(m[1]), month - 1];
+  return [Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1];
 }
 
 async function fetchDay(
   apiBase: string,
   citySlug: string,
   dateISO: string,
+  signal: AbortSignal,
 ): Promise<DayPayload | null> {
   try {
     // S24 — hi pages get localized tithi/nakshatra names (cache is lang-neutral)
     const langQ = isHi() ? "&lang=hi" : "";
     const res = await fetch(
       `${apiBase}/api/v1/panchang?city=${encodeURIComponent(citySlug)}&date=${dateISO}${langQ}`,
+      { signal },
     );
     if (!res.ok) return null;
     const body = (await res.json()) as { data?: DayPayload };
@@ -99,7 +100,15 @@ function setup(): void {
   if (!section || !calEl || !link) return;
   const apiBase = section.dataset.apiBase ?? "";
   const citySlug = section.dataset.citySlug ?? "";
-  if (!apiBase || !citySlug) return;
+  const timezone = section.dataset.cityTz;
+  if (!apiBase || !citySlug || !timezone) return;
+  const dateFormatter = new Intl.DateTimeFormat("en", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  let request: AbortController | undefined;
 
   // arrow consts AFTER the guard so TypeScript's narrowing holds in closures
   const setUrl = (view: "calendar" | "day", y?: number, m0?: number): void => {
@@ -114,9 +123,9 @@ function setup(): void {
     history.replaceState(null, "", url.toString());
   };
 
-  const render = async (y: number, m0: number): Promise<void> => {
-    const days = new Date(y, m0 + 1, 0).getDate();
-    const today = todayISO();
+  const render = async (y: number, m0: number, signal: AbortSignal): Promise<void> => {
+    const days = new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate();
+    const today = todayISO(dateFormatter);
     const hi = isHi();
     const MONTH_L = hi ? MONTHS_HI : MONTHS;
     const WEEK_L = hi ? WEEKDAYS_HI : WEEKDAYS;
@@ -127,7 +136,7 @@ function setup(): void {
       `<button type="button" data-cal-next aria-label="${hi ? "अगला महीना" : "Next month"}">${hi ? "अगला" : "Next"} ›</button>` +
       `</div><div class="cal-grid">`;
     for (const w of WEEK_L) html += `<div class="cal-head">${w}</div>`;
-    const firstDow = new Date(y, m0, 1).getDay();
+    const firstDow = new Date(Date.UTC(y, m0, 1)).getUTCDay();
     for (let i = 0; i < firstDow; i += 1) html += `<div class="cal-day" aria-hidden="true"></div>`;
     for (let d = 1; d <= days; d += 1) {
       const iso = `${monthKey(y, m0)}-${String(d).padStart(2, "0")}`;
@@ -147,14 +156,15 @@ function setup(): void {
     });
 
     // fill cells in chunks of 6 concurrent reads
-    for (let start = 1; start <= days; start += 6) {
+    for (let start = 1; start <= days && !signal.aborted; start += 6) {
       const chunk: Array<Promise<void>> = [];
       for (let d = start; d <= Math.min(start + 5, days); d += 1) {
         const iso = `${monthKey(y, m0)}-${String(d).padStart(2, "0")}`;
         const cell = calEl.querySelector<HTMLElement>(`[data-cal-day="${iso}"]`);
         if (!cell) continue;
         chunk.push(
-          fetchDay(apiBase, citySlug, iso).then((data) => {
+          fetchDay(apiBase, citySlug, iso, signal).then((data) => {
+            if (signal.aborted) return;
             const tithi = data?.tithi?.[0]?.name;
             const nak = data?.nakshatra?.[0]?.name;
             cell.innerHTML =
@@ -169,15 +179,20 @@ function setup(): void {
   };
 
   const enterCalendar = (y: number, m0: number): void => {
+    request?.abort();
+    request = new AbortController();
+    section.dispatchEvent(new CustomEvent("pd:hide-day"));
     cur = [y, m0];
     section.classList.add("cal-mode");
     calEl.removeAttribute("hidden");
     link.textContent = isHi() ? "दैनिक दृश्य" : "Day view";
     setUrl("calendar", y, m0);
-    void render(y, m0);
+    void render(y, m0, request.signal);
   };
 
   const exitCalendar = (): void => {
+    request?.abort();
+    request = undefined;
     section.classList.remove("cal-mode");
     calEl.setAttribute("hidden", "");
     link.textContent = isHi() ? "मासिक दृश्य" : "Monthly view";
@@ -186,22 +201,19 @@ function setup(): void {
     section.dispatchEvent(new CustomEvent("pd:show-day"));
   };
 
-  let cur: [number, number] = [new Date().getFullYear(), new Date().getMonth()];
-
   const params = new URLSearchParams(location.search);
+  let cur = parseMonth(params.get("month"), todayISO(dateFormatter));
   if (params.get("view") === "calendar") {
-    const [y, m0] = parseMonth(params.get("month"));
-    enterCalendar(y, m0);
+    enterCalendar(...cur);
   }
   link.addEventListener("click", (e) => {
     e.preventDefault();
     if (section.classList.contains("cal-mode")) {
       exitCalendar();
     } else {
-      const now = new Date();
-      const mParam = parseMonth(params.get("month"));
       // fresh click always starts at the month the URL asks for, else now
-      enterCalendar(mParam[0], params.get("month") ? mParam[1] : now.getMonth());
+      const currentParams = new URLSearchParams(location.search);
+      enterCalendar(...parseMonth(currentParams.get("month"), todayISO(dateFormatter)));
     }
   });
 }
