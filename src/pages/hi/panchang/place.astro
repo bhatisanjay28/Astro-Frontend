@@ -1,6 +1,12 @@
 ---
 import Page from "../../panchang/place.astro";
+import { resolvePanchangPlace } from "../../../lib/panchang-place";
 
 export const prerender = false;
+
+// Cloudflare emits response metadata from the top-level route.
+const resolved = await resolvePanchangPlace(Astro.url.searchParams.get("place_id"));
+Astro.response.status = resolved.status;
+Astro.response.headers.set("X-Robots-Tag", "noindex");
 ---
-<Page />
+<Page {resolved} />
