@@ -23,21 +23,21 @@ import Admin from "../../layouts/Admin.astro";
     <span class="autosave" id="bulk-note"></span>
   </div>
 
-  <form id="filters" class="toolbar">
-    <select id="f-status">
+  <form id="filters" class="toolbar" role="search" aria-label="Filter blog posts">
+    <select id="f-status" aria-label="Post status">
       <option value="">All statuses</option>
       <option value="draft">Draft</option>
       <option value="scheduled">Scheduled</option>
       <option value="published">Published</option>
       <option value="archived">Archived</option>
     </select>
-    <select id="f-lang">
+    <select id="f-lang" aria-label="Post language">
       <option value="">All languages</option>
       <option value="en">English</option>
       <option value="hi">हिन्दी</option>
     </select>
-    <input id="f-q" placeholder="Search title…" />
-    <select id="f-sort">
+    <input id="f-q" type="search" aria-label="Search post titles" placeholder="Search titles…" />
+    <select id="f-sort" aria-label="Sort posts">
       <option value="updated_at.desc">Recently updated</option>
       <option value="updated_at.asc">Oldest updated</option>
       <option value="publish_at.desc">Newest publish</option>
@@ -55,11 +55,11 @@ import Admin from "../../layouts/Admin.astro";
         <th>Title</th><th>Status</th><th>Category / author</th><th>Publish</th><th>Updated</th><th>Actions</th>
       </tr>
     </thead>
-    <tbody id="rows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+    <tbody id="rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
   </table>
   <div class="pager">
     <button type="button" class="btn ghost" id="prev">← Prev</button>
-    <span id="page-info"></span>
+    <span id="page-info" role="status"></span>
     <button type="button" class="btn ghost" id="next">Next →</button>
   </div>
 </Admin>
@@ -108,6 +108,12 @@ import Admin from "../../layouts/Admin.astro";
   let state = readState();
   let caps = new Set<string>();
   const PER_PAGE = 20;
+  const searchInput = el<HTMLInputElement>("#f-q")!;
+  const tbody = el<HTMLTableSectionElement>("#rows")!;
+  const pageInfo = el<HTMLElement>("#page-info")!;
+  const prev = el<HTMLButtonElement>("#prev")!;
+  const next = el<HTMLButtonElement>("#next")!;
+  let listRequest: AbortController | undefined;
 
   function writeUrl(): void {
     const p = new URLSearchParams();
@@ -120,13 +126,13 @@ import Admin from "../../layouts/Admin.astro";
     history.replaceState(null, "", `/admin/posts${p.size ? `?${p}` : ""}`);
   }
 
-  function syncControls(): void {
-    (el<HTMLSelectElement>("#f-status")!).value = state.status;
-    (el<HTMLSelectElement>("#f-lang")!).value = state.lang;
-    (el<HTMLInputElement>("#f-q")!).value = state.q;
-    (el<HTMLSelectElement>("#f-sort")!).value = state.sort;
-    (el<HTMLButtonElement>("#tab-live")!).className = state.deleted ? "" : "on";
-    (el<HTMLButtonElement>("#tab-trash")!).className = state.deleted ? "on" : "";
+  function syncView(): void {
+    const liveTab = el<HTMLButtonElement>("#tab-live")!;
+    const trashTab = el<HTMLButtonElement>("#tab-trash")!;
+    liveTab.classList.toggle("on", !state.deleted);
+    liveTab.setAttribute("aria-pressed", String(!state.deleted));
+    trashTab.classList.toggle("on", state.deleted);
+    trashTab.setAttribute("aria-pressed", String(state.deleted));
     // bulk selection is a live-view affordance — no checkboxes in Trash
     // (the bulkbar is already hidden there) — phase-3 review P3-7.
     const chkHead = el<HTMLElement>("#th-chk");
@@ -170,6 +176,12 @@ import Admin from "../../layouts/Admin.astro";
   };
 
   async function load(): Promise<void> {
+    listRequest?.abort();
+    const request = new AbortController();
+    listRequest = request;
+    tbody.setAttribute("aria-busy", "true");
+    prev.disabled = true;
+    next.disabled = true;
     const qs = new URLSearchParams({ page: String(state.page), per_page: String(PER_PAGE) });
     if (state.status) qs.set("status", state.status);
     if (state.lang) qs.set("lang", state.lang);
@@ -179,14 +191,17 @@ import Admin from "../../layouts/Admin.astro";
     qs.set("order", dir === "asc" ? "asc" : "desc");
     if (state.deleted) qs.set("deleted", "true");
 
-    const res = await api<ListRes>(`/api/v1/admin/posts?${qs.toString()}`);
-    const tbody = el<HTMLTableSectionElement>("#rows")!;
-    if (!res.ok) {
-      // surface the failure in place — a toast alone left the "Loading…"
-      // skeleton stuck on screen (phase-3 review P3-6)
-      const msg = res.body.error?.message ?? "try again";
-      tbody.innerHTML = `<tr><td colspan="8" class="empty">Couldn't load posts — ${esc(msg)}</td></tr>`;
-      toast(res.body.error?.message ?? "Loading failed", true);
+    const res = await api<ListRes>(`/api/v1/admin/posts?${qs.toString()}`, {
+      signal: request.signal,
+    }).catch(() => null);
+    if (request.signal.aborted) return;
+    tbody.removeAttribute("aria-busy");
+    const columns = state.deleted ? 6 : 7;
+    if (!res?.ok) {
+      const msg = res?.body.error?.message ?? "try again";
+      tbody.innerHTML = `<tr><td colspan="${columns}" class="empty">Couldn't load posts — ${esc(msg)}</td></tr>`;
+      pageInfo.textContent = "Couldn't load posts.";
+      updateBulk();
       return;
     }
     const posts = res.body.data?.posts ?? [];
@@ -194,43 +209,47 @@ import Admin from "../../layouts/Admin.astro";
     tbody.innerHTML =
       posts.length > 0
         ? posts.map(row).join("")
-        : `<tr><td colspan="8" class="empty">${state.deleted ? "Trash is empty." : "No posts match — write the first one."}</td></tr>`;
+        : `<tr><td colspan="${columns}" class="empty">${state.q ? "No posts match this search." : state.deleted ? "Trash is empty." : "No posts match these filters."}</td></tr>`;
     const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-    (el<HTMLElement>("#page-info")!).textContent = `Page ${state.page} of ${pages} · ${total} post${total === 1 ? "" : "s"}`;
-    (el<HTMLButtonElement>("#prev")!).disabled = state.page <= 1;
-    (el<HTMLButtonElement>("#next")!).disabled = state.page >= pages;
+    pageInfo.textContent = `Page ${state.page} of ${pages} · ${total} post${total === 1 ? "" : "s"}`;
+    prev.disabled = state.page <= 1;
+    next.disabled = state.page >= pages;
     updateBulk();
   }
 
-  function refresh(next: Partial<State> = { page: 1 }): void {
-    state = { ...state, ...next };
+  function refresh(changes: Partial<State>): void {
+    state = { ...state, page: 1, ...changes };
     writeUrl();
-    syncControls();
+    syncView();
     void load();
   }
 
   // ---- filters ------------------------------------------------------------
   let qTimer: ReturnType<typeof setTimeout> | undefined;
-  el<HTMLInputElement>("#f-q")!.addEventListener("input", () => {
-    if (qTimer !== undefined) clearTimeout(qTimer);
-    // the debounce MUST carry the typed value — refresh()'s default only
-    // resets the page, so state.q never changed and the list never filtered
-    // (S25 bug 2)
-    qTimer = setTimeout(() => refresh({ q: (el<HTMLInputElement>("#f-q")!).value.trim() }), 350);
+  function scheduleSearch(): void {
+    clearTimeout(qTimer);
+    const q = searchInput.value.trim();
+    if (q !== state.q) qTimer = setTimeout(() => refresh({ q }), 350);
+  }
+  searchInput.addEventListener("compositionstart", () => clearTimeout(qTimer));
+  searchInput.addEventListener("compositionend", scheduleSearch);
+  searchInput.addEventListener("input", (event) => {
+    if (!(event instanceof InputEvent && event.isComposing)) scheduleSearch();
   });
   el<HTMLFormElement>("#filters")!.addEventListener("submit", (ev) => {
     ev.preventDefault();
+    clearTimeout(qTimer);
     refresh({
       status: (el<HTMLSelectElement>("#f-status")!).value,
       lang: (el<HTMLSelectElement>("#f-lang")!).value,
-      q: (el<HTMLInputElement>("#f-q")!).value.trim(),
+      q: searchInput.value.trim(),
       sort: (el<HTMLSelectElement>("#f-sort")!).value,
     });
   });
-  el<HTMLButtonElement>("#tab-live")!.addEventListener("click", () => refresh({ deleted: false, page: 1 }));
-  el<HTMLButtonElement>("#tab-trash")!.addEventListener("click", () => refresh({ deleted: true, page: 1 }));
-  el<HTMLButtonElement>("#prev")!.addEventListener("click", () => refresh({ page: state.page - 1 }));
-  el<HTMLButtonElement>("#next")!.addEventListener("click", () => refresh({ page: state.page + 1 }));
+  el<HTMLButtonElement>("#tab-live")!.addEventListener("click", () => refresh({ deleted: false }));
+  el<HTMLButtonElement>("#tab-trash")!.addEventListener("click", () => refresh({ deleted: true }));
+  prev.addEventListener("click", () => refresh({ page: state.page - 1 }));
+  next.addEventListener("click", () => refresh({ page: state.page + 1 }));
 
   // ---- bulk ---------------------------------------------------------------
   const selected = (): string[] =>
@@ -355,7 +374,11 @@ import Admin from "../../layouts/Admin.astro";
   });
 
   document.getElementById("admin-logout")?.addEventListener("click", () => logout());
-  syncControls();
+  (el<HTMLSelectElement>("#f-status")!).value = state.status;
+  (el<HTMLSelectElement>("#f-lang")!).value = state.lang;
+  searchInput.value = state.q;
+  (el<HTMLSelectElement>("#f-sort")!).value = state.sort;
+  syncView();
   if (await requireSession()) {
     // requireSession() fills window.__vyotishAdmin — read capabilities only now
     caps = new Set<string>(

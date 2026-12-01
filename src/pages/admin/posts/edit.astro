@@ -27,7 +27,11 @@ import Admin from "../../../layouts/Admin.astro";
         <label for="excerpt">Excerpt (≤500 chars)</label>
         <textarea id="excerpt" maxlength="500" style="min-height:70px"></textarea>
         <label for="category">Category</label>
-        <select id="category"><option value="">— none —</option></select>
+        <select id="category" aria-describedby="category-status" disabled>
+          <option value="">Loading categories…</option>
+        </select>
+        <span id="category-status" class="sub" role="status"></span>
+        <button type="button" id="category-retry" class="btn ghost" hidden>Retry categories</button>
         <label for="tags">Tags (comma-separated)</label>
         <input id="tags" placeholder="panchang, basics" />
         <label for="lang">Language</label>
@@ -122,6 +126,8 @@ import Admin from "../../../layouts/Admin.astro";
 </Admin>
 
 <style is:global>
+  #hi-guard[hidden] { display: none; }
+
   /* article-structure preview (client-rendered into #preview — scoped styles
      would never match) — mirrors the public article page's hierarchy */
   .pv-article {
@@ -259,25 +265,49 @@ import Admin from "../../../layouts/Admin.astro";
     seo_description?: string | null;
     canonical_url?: string | null;
     og_image_url?: string | null;
-    category?: { slug?: string } | null;
+    category?: { slug?: string; name?: string } | null;
     tags?: string[];
     sibling?: Sibling | null;
   }
 
+  const categorySelect = el<HTMLSelectElement>("#category")!;
+  const categoryStatus = el<HTMLElement>("#category-status")!;
+  const categoryRetry = el<HTMLButtonElement>("#category-retry")!;
+  let postCategory: LoadedPost["category"] = id ? undefined : null;
+
   async function loadTaxonomy(): Promise<void> {
-    const cats = await api<{ data?: { categories?: Array<{ slug: string; name: string }> } }>(
+    categoryRetry.hidden = true;
+    categoryStatus.textContent = "";
+    categorySelect.replaceChildren(new Option("Loading categories…", ""));
+    const res = await api<{ data?: { categories?: Array<{ slug: string; name: string }> } }>(
       "/api/v1/admin/categories",
-    );
-    const sel = el<HTMLSelectElement>("#category");
-    if (cats.ok && sel) {
-      for (const c of cats.body.data?.categories ?? []) {
-        const opt = document.createElement("option");
-        opt.value = c.slug;
-        opt.textContent = c.name;
-        sel.appendChild(opt);
-      }
+    ).catch(() => null);
+    const categories = res?.ok ? res.body.data?.categories : undefined;
+    if (!Array.isArray(categories)) {
+      categorySelect.replaceChildren(new Option("Categories unavailable", ""));
+      categoryStatus.textContent = "Couldn't load categories. Try again.";
+      categoryRetry.hidden = false;
+      return;
     }
+
+    const options = categories.map(({ name, slug }) => new Option(name, slug));
+    const current = postCategory?.slug ?? "";
+    if (current && !categories.some(({ slug }) => slug === current)) {
+      options.push(new Option(postCategory?.name ?? current, current));
+    }
+    categorySelect.replaceChildren(new Option("— none —", ""), ...options);
+    categorySelect.value = current;
+    categorySelect.disabled = false;
+    if (categories.length === 0) categoryStatus.textContent = "No categories are available.";
   }
+
+  categoryRetry.addEventListener("click", async () => {
+    await loadTaxonomy();
+    if (document.activeElement === document.body || document.activeElement === categoryRetry) {
+      (categorySelect.disabled ? categoryRetry : categorySelect).focus();
+    }
+    void renderPreview();
+  });
 
   async function load(): Promise<void> {
     if (!id) return;
@@ -287,6 +317,7 @@ import Admin from "../../../layouts/Admin.astro";
       return;
     }
     const p = res.body.data ?? {};
+    postCategory = p.category ?? null;
     const set = (sel: string, v: unknown) => {
       const n = el<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(sel);
       if (n) n.value = typeof v === "string" ? v : v == null ? "" : String(v);
@@ -323,8 +354,6 @@ import Admin from "../../../layouts/Admin.astro";
     await loadTaxonomy();
     const tags = p.tags ?? [];
     set("#tags", tags.join(", "));
-    const catSel = el<HTMLSelectElement>("#category");
-    if (catSel && p.category?.slug) catSel.value = p.category.slug;
     updateHiGuard();
     updatePublicLink();
     updateXlatePanel(p.sibling ?? null);
@@ -338,6 +367,7 @@ import Admin from "../../../layouts/Admin.astro";
       el<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(sel)?.value.trim() ?? "";
     const publishAt = val("#publish_at");
     const override = val("#reading_minutes_override");
+    const category = categorySelect.disabled ? postCategory?.slug : categorySelect.value;
     return {
       title: val("#title"),
       content_md: val("#content_md"),
@@ -346,7 +376,7 @@ import Admin from "../../../layouts/Admin.astro";
       // (phase-3 review P2-5; `|| undefined` would silently keep old data).
       excerpt: val("#excerpt"),
       slug: val("#slug") || undefined, // blank → server derives from title
-      category: val("#category"),
+      category: category ?? (postCategory === undefined ? undefined : ""),
       tags: val("#tags") ? val("#tags").split(",").map((t) => t.trim()).filter(Boolean) : [],
       lang: val("#lang") || undefined,
       status: val("#status") || "draft",
@@ -539,8 +569,9 @@ import Admin from "../../../layouts/Admin.astro";
       ]);
       const title = (el<HTMLInputElement>("#title")!).value.trim() || "Untitled";
       const author = (el<HTMLInputElement>("#author_name")!).value.trim() || "Team Vyotish";
-      const catSel = el<HTMLSelectElement>("#category")!;
-      const cat = catSel.selectedOptions[0]?.textContent ?? "";
+      const cat = categorySelect.disabled
+        ? postCategory?.name
+        : categorySelect.value ? categorySelect.selectedOptions[0]?.textContent : "";
       const pubRaw = (el<HTMLInputElement>("#publish_at")!).value.trim();
       const date = pubRaw
         ? new Date(pubRaw).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
@@ -691,5 +722,9 @@ import Admin from "../../../layouts/Admin.astro";
   );
 
   document.getElementById("admin-logout")?.addEventListener("click", () => logout());
-  if (await requireSession()) await load();
+  if (!id) markSnapshot();
+  if (await requireSession()) {
+    if (id) await load();
+    else await loadTaxonomy();
+  }
 </script>
