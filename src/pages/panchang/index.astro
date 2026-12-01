@@ -1,5 +1,5 @@
 ---
-import PlaceField from "../../components/PlaceField.astro";
+import PanchangPlaceField from "../../components/PanchangPlaceField.astro";
 /** /panchang/ — city landing (Epic 3.2). The city grid shows the biggest
  * cities (build-time from the backend API; panchang city pages exist for
  * these); the place field searches ALL ~70k worldwide places and opens the
@@ -24,23 +24,14 @@ const cities = await fetchPanchangCities();
   <section class="pl">
     <h1 class={hi ? "hi-text" : ""}>{t.h1}</h1>
     <p class={`lede ${hi ? "hi-text" : ""}`}>{t.lede}</p>
-    <div class="pp-wrap">
-      <PlaceField
-        variant="combined"
-        inputId="pl-place"
-        label={t.searchLabel}
-        required={false}
-        placeholder={t.searchPh}
-        names={{ combined: "pl-city" }}
-      />
-    </div>
+    <PanchangPlaceField />
     <div class="grid">
       {
         cities.length === 0 ? (
           <p class={`lede ${hi ? "hi-text" : ""}`}>{t.empty}</p>
         ) : (
           cities.map((c) => (
-            <a class={`card ${hi ? "hi-text" : ""}`} href={lp(`/panchang/${c.slug}`)}>
+            <a class={`card ${hi ? "hi-text" : ""}`} href={lp(`/panchang/${c.slug}`)} data-panchang-city={c.slug}>
               <span class="name">{hi && c.name_hi ? c.name_hi : c.name}</span>
               {!hi && c.name_hi && <span class="hi hi-text">{c.name_hi}</span>}
             </a>
@@ -51,43 +42,11 @@ const cities = await fetchPanchangCities();
   </section>
 </Base>
 
-<script>
-  // The place field opens the matching /panchang/{slug} page (city-table
-  // picks carry a slug in the event detail). Dedicated pages exist for the
-  // biggest 150 cities; other picks are still fully supported — any city
-  // page's place field switches to them via coordinates — so point there.
-  // S24: on Hindi pages the twin /hi/panchang/{slug} opens instead.
-  import { withLang } from "../../lib/i18n";
-  document.querySelector("#pl-place")?.closest("[data-place-field]")?.addEventListener(
-    "place:selected",
-    (e) => {
-      const detail = (e as CustomEvent<{ slug?: string }>).detail;
-      const status = document.querySelector("#pl-place")
-        ?.closest("[data-place-field]")
-        ?.querySelector("[data-place-status]");
-      const hi = document.documentElement.lang === "hi";
-      const target = detail?.slug
-        ? withLang(`/panchang/${detail.slug}`, hi ? "/hi/panchang/" : "/panchang/")
-        : null;
-      if (target && document.querySelector(`a[href="${target}"]`)) {
-        window.location.href = target;
-        return;
-      }
-      if (detail?.slug && status) {
-        status.textContent = hi
-          ? "इस कस्बे का अभी कोई समर्पित पेज नहीं है — नीचे कोई नज़दीकी शहर खोलें और उसके प्लेस फ़ील्ड में अपना स्थान चुनें (या पंचांग पेज का अपना प्लेस फ़ील्ड इस्तेमाल करें)।"
-          : "This town has no dedicated page yet — open a nearby city below and switch its place field to it (or use the Panchang page's own place field).";
-      }
-    },
-  );
-</script>
-
 <style>
   .pl { max-width: 1000px; margin: 0 auto; padding: var(--space-8) var(--space-4); }
   h1 { font-family: var(--font-display); color: var(--ivory); font-size: 34px; }
   .lede { color: var(--text-muted); margin-top: var(--space-2); font-size: 14.5px; }
   .lede a { color: var(--gold); }
-  .pp-wrap { max-width: 460px; margin-top: var(--space-4); }
   .grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: var(--space-5); }
   .card {
     display: flex; flex-direction: column; gap: 2px;

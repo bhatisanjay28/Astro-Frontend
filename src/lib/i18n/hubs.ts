@@ -142,7 +142,6 @@ export const PANCHANG_HUB: Record<
     searchLabel: string;
     searchPh: string;
     empty: string;
-    noPage: string;
   }
 > = {
   en: {
@@ -150,26 +149,20 @@ export const PANCHANG_HUB: Record<
     description:
       "Daily Vedic Panchang for your city — five limbs with start/end times, sunrise-based day, Rahu Kaal and more.",
     h1: "Panchang",
-    lede: "Choose a city — every city has its own page, computed in its own timezone.",
+    lede: "Choose a place to see its Panchang in local time.",
     searchLabel: "Search any city worldwide",
     searchPh: "Start typing your city…",
-    empty:
-      "City pages are temporarily unavailable — the backend city service could not be reached at build time. Please try again later.",
-    noPage:
-      "This town has no dedicated page yet — open a nearby city below and switch its place field to it (or use the Panchang page's own place field).",
+    empty: "The popular city list is unavailable. Use the search above to find a city.",
   },
   hi: {
     title: "शहर के अनुसार पंचांग | Vyotish",
     description:
       "आपके शहर का दैनिक वैदिक पंचांग — पाँच अंग, प्रारंभ/समाप्ति समय, सूर्योदय-आधारित दिन, राहु काल और भी बहुत कुछ।",
     h1: "पंचांग",
-    lede: "अपना शहर चुनें — हर शहर का अपना पेज है, उसी शहर के समय-क्षेत्र में गणना के साथ।",
+    lede: "स्थानीय समय में पंचांग देखने के लिए कोई स्थान चुनें।",
     searchLabel: "दुनिया का कोई भी शहर खोजें",
     searchPh: "अपने शहर का नाम लिखना शुरू करें…",
-    empty:
-      "शहर-पेज अस्थायी रूप से उपलब्ध नहीं हैं — बिल्ड के समय बैकएंड शहर सेवा तक पहुँच नहीं बन पाई। कृपया थोड़ी देर बाद दोबारा कोशिश करें।",
-    noPage:
-      "इस कस्बे का अभी कोई समर्पित पेज नहीं है — नीचे कोई नज़दीकी शहर खोलें और उसके प्लेस फ़ील्ड में अपना स्थान चुनें (या पंचांग पेज का अपना प्लेस फ़ील्ड इस्तेमाल करें)।",
+    empty: "लोकप्रिय शहरों की सूची उपलब्ध नहीं है। शहर ढूँढने के लिए ऊपर खोजें।",
   },
 };
 

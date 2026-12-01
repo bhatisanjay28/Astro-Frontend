@@ -1,0 +1,70 @@
+---
+import Base from "../../layouts/Base.astro";
+import PanchangDetail from "../../components/PanchangDetail.astro";
+import PanchangPlaceField from "../../components/PanchangPlaceField.astro";
+import { langFromPath, withLang } from "../../lib/i18n";
+import { PANCHANG_CITY } from "../../lib/i18n/panchang-city";
+
+export const prerender = false;
+
+interface Place {
+  label: string;
+  lat: number;
+  lng: number;
+  tz: string;
+}
+
+const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
+const hi = langFromPath(Astro.url.pathname) === "hi";
+const t = PANCHANG_CITY[hi ? "hi" : "en"];
+const placeId = Astro.url.searchParams.get("place_id");
+let place: Place | undefined;
+if (placeId && /^[A-Za-z0-9:_-]{4,240}$/.test(placeId)) {
+  try {
+    const params = new URLSearchParams({ place_id: placeId });
+    const response = await fetch(`${apiBase}/api/v1/places/resolve?${params}`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.ok) {
+      ({ data: place } = await response.json());
+      if (!place) Astro.response.status = 503;
+    } else {
+      Astro.response.status = response.status < 500 ? 404 : 503;
+    }
+  } catch {
+    Astro.response.status = 503;
+  }
+} else {
+  Astro.response.status = 404;
+}
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+
+const query = Astro.url.search;
+const langSwitch = { en: "/panchang/place/" + query, hi: "/hi/panchang/place/" + query };
+const citySlug = placeId?.startsWith("city:") ? placeId.slice(5) : undefined;
+const message = Astro.response.status === 503
+  ? (hi ? "स्थान सेवा अभी उपलब्ध नहीं है। कुछ देर बाद फिर कोशिश करें।" : "The place service is temporarily unavailable. Please try again shortly.")
+  : (hi ? "यह स्थान नहीं मिला। नीचे किसी शहर को खोजें।" : "This place could not be found. Search for a city below.");
+---
+
+<Base
+  title={place ? t.title(place.label) : t.h1Label}
+  description={place ? t.description(place.label, place.tz) : message}
+  langSwitch={langSwitch}
+>
+  <section class="ph">
+    <h1>{t.h1Label}{place && ` — ${place.label}`}</h1>
+    {place ? (
+      <p>{t.lede(place.lat.toFixed(4), place.lng.toFixed(4), place.tz)}<a href={withLang("/panchang/", Astro.url.pathname)}>{t.citiesLink}</a>{t.citiesPost}</p>
+    ) : <p>{message}</p>}
+    <PanchangPlaceField />
+  </section>
+  {place && <PanchangDetail {apiBase} {citySlug} cityName={place.label} lat={place.lat} lng={place.lng} tz={place.tz} />}
+</Base>
+
+<style>
+  .ph { max-width: 1000px; margin: 0 auto; padding: var(--space-6) var(--space-4) 0; }
+  h1 { font-family: var(--font-display); color: var(--ivory); font-size: clamp(26px, 5vw, 38px); }
+  p { color: var(--text-muted); font-size: 14px; margin-top: var(--space-2); }
+  a { color: var(--gold); }
+</style>

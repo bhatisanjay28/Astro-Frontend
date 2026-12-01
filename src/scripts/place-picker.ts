@@ -104,7 +104,8 @@ function setupField(field: HTMLElement): void {
   let items: Suggestion[] = [];
   let activeIdx = -1;
   let debounceT: ReturnType<typeof setTimeout> | undefined;
-  let lastQuery = "";
+  let suggestionRequest: AbortController | undefined;
+  let resolveRequest: AbortController | undefined;
   let session = makeSession();
 
   const isSelected = (): boolean => field.getAttribute("data-place-selected") === "true";
@@ -129,7 +130,13 @@ function setupField(field: HTMLElement): void {
   const close = (): void => {
     list.hidden = true;
     input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
     activeIdx = -1;
+  };
+
+  const cancelSuggestions = (): void => {
+    clearTimeout(debounceT);
+    suggestionRequest?.abort();
   };
 
   const syncClear = (): void => {
@@ -149,7 +156,8 @@ function setupField(field: HTMLElement): void {
   /** full clear — text + stored selection (AC-1); refocus + announce */
   const clearField = (announce: boolean): void => {
     input.value = "";
-    lastQuery = "";
+    cancelSuggestions();
+    resolveRequest?.abort();
     clearRoles();
     items = [];
     session = makeSession();
@@ -163,12 +171,17 @@ function setupField(field: HTMLElement): void {
   const renderList = (): void => {
     if (items.length === 0) {
       list.innerHTML =
-        '<div class="pp-empty">No matching place found — try a nearby larger city.</div>';
+        '<div class="pp-empty">' +
+        PP(
+          "No matching place found. Try another spelling or a nearby city.",
+          "कोई स्थान नहीं मिला। दूसरी वर्तनी या नज़दीकी शहर आज़माएँ।",
+        ) +
+        "</div>";
     } else {
       list.innerHTML = items
         .map(
           (s, i) =>
-            `<button type="button" class="pp-opt${i === activeIdx ? " active" : ""}" role="option" aria-selected="${i === activeIdx}" tabindex="-1" data-idx="${i}">` +
+            `<button type="button" id="${list.id}-option-${i}" class="pp-opt${i === activeIdx ? " active" : ""}" role="option" aria-selected="${i === activeIdx}" tabindex="-1" data-idx="${i}">` +
             `<span class="pp-main">${esc(s.main)}</span>` +
             (s.secondary ? `<span class="pp-sec">${esc(s.secondary)}</span>` : "") +
             `</button>`,
@@ -177,17 +190,26 @@ function setupField(field: HTMLElement): void {
     }
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
+    if (activeIdx >= 0)
+      input.setAttribute("aria-activedescendant", `${list.id}-option-${activeIdx}`);
   };
 
   const choose = (idx: number): void => {
     const s = items[idx];
     if (!s) return;
+    cancelSuggestions();
+    resolveRequest?.abort();
+    resolveRequest = new AbortController();
+    const { signal } = resolveRequest;
     input.value = s.label;
     say(PP("Resolving coordinates…", "निर्देशांक हल किए जा रहे हैं…"));
     close();
-    fetch(`${API_BASE}/api/v1/places/resolve?place_id=${encodeURIComponent(s.place_id)}`)
+    fetch(`${API_BASE}/api/v1/places/resolve?place_id=${encodeURIComponent(s.place_id)}`, {
+      signal,
+    })
       .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
+        if (signal.aborted) return;
         if (!ok || j.error) {
           // fail closed: the previous selection (if any) must not linger
           clearRoles();
@@ -235,6 +257,7 @@ function setupField(field: HTMLElement): void {
         );
       })
       .catch(() => {
+        if (signal.aborted) return;
         clearRoles();
         syncClear();
         say(
@@ -247,10 +270,14 @@ function setupField(field: HTMLElement): void {
   };
 
   const fetchSuggest = (q: string): void => {
-    lastQuery = q;
-    fetch(`${API_BASE}/api/v1/places/autocomplete?q=${encodeURIComponent(q)}&session=${session}`)
+    suggestionRequest = new AbortController();
+    const { signal } = suggestionRequest;
+    fetch(`${API_BASE}/api/v1/places/autocomplete?q=${encodeURIComponent(q)}&session=${session}`, {
+      signal,
+    })
       .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
+        if (signal.aborted) return;
         if (!ok || j.error) {
           items = [];
           say(
@@ -266,6 +293,7 @@ function setupField(field: HTMLElement): void {
         renderList();
       })
       .catch(() => {
+        if (signal.aborted) return;
         items = [];
         say(
           PP(
@@ -298,28 +326,22 @@ function setupField(field: HTMLElement): void {
   input.addEventListener("input", () => {
     // typing invalidates any previous selection (stale coordinates guard, AC-2/3)
     const hadSelection = isSelected();
+    cancelSuggestions();
+    resolveRequest?.abort();
     clearRoles();
-    if (hadSelection) {
-      items = []; // drop the consumed session's suggestions (AC-3)
-      session = makeSession();
-      lastQuery = ""; // retyping the same query must fetch again (session consumed)
-    }
+    if (hadSelection) session = makeSession();
+    items = [];
+    close();
     clearError();
     status.textContent = "";
     syncClear();
     const q = input.value.trim();
-    if (debounceT) clearTimeout(debounceT);
-    if (q.length < 2) {
-      lastQuery = "";
-      close();
-      return;
-    }
-    if (q === lastQuery) return;
-    debounceT = setTimeout(() => fetchSuggest(q), 250);
+    if (q.length >= 2) debounceT = setTimeout(() => fetchSuggest(q), 250);
   });
 
   input.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      cancelSuggestions();
       // AC-5: first Esc closes the list, second Esc clears the field
       if (!list.hidden) close();
       else if (input.value) clearField(true);
@@ -348,6 +370,7 @@ function setupField(field: HTMLElement): void {
 
   input.addEventListener("blur", () =>
     setTimeout(() => {
+      cancelSuggestions();
       close();
       // focus moved back inside the field (e.g. × keeps it via mousedown) — skip
       if (field.contains(document.activeElement)) return;

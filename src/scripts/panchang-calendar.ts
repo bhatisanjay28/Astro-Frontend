@@ -1,9 +1,8 @@
 /**
  * Epic 3.2b — monthly Panchang calendar island for the city pages.
  * Toggled by the "Monthly view" link in PanchangDetail (?view=calendar&month=
- * YYYY-MM). Each day cell fills from the live /api/v1/panchang city mode —
- * the same (city, date) reads the backend caches write-through, so a month
- * view is cheap after first render. Day-view fetch/limits stay owned by the
+ * YYYY-MM). Each cell uses the same place as the daily Panchang.
+ * Day-view fetch/limits stay owned by the
  * inline script in PanchangDetail; we only ask it to re-show via an event.
  */
 
@@ -74,17 +73,16 @@ function parseMonth(raw: string | null, today: string): [number, number] {
 
 async function fetchDay(
   apiBase: string,
-  citySlug: string,
+  locationQuery: string,
   dateISO: string,
   signal: AbortSignal,
 ): Promise<DayPayload | null> {
   try {
     // S24 — hi pages get localized tithi/nakshatra names (cache is lang-neutral)
     const langQ = isHi() ? "&lang=hi" : "";
-    const res = await fetch(
-      `${apiBase}/api/v1/panchang?city=${encodeURIComponent(citySlug)}&date=${dateISO}${langQ}`,
-      { signal },
-    );
+    const res = await fetch(`${apiBase}/api/v1/panchang?${locationQuery}&date=${dateISO}${langQ}`, {
+      signal,
+    });
     if (!res.ok) return null;
     const body = (await res.json()) as { data?: DayPayload };
     return body.data ?? null;
@@ -94,14 +92,14 @@ async function fetchDay(
 }
 
 function setup(): void {
-  const section = document.querySelector<HTMLElement>(".pd[data-city-slug]");
+  const section = document.querySelector<HTMLElement>(".pd[data-location-query]");
   const calEl = section?.querySelector<HTMLElement>("[data-pd-calendar]");
   const link = section?.querySelector<HTMLButtonElement>("[data-pd-monthly]");
   if (!section || !calEl || !link) return;
   const apiBase = section.dataset.apiBase ?? "";
-  const citySlug = section.dataset.citySlug ?? "";
+  const locationQuery = section.dataset.locationQuery ?? "";
   const timezone = section.dataset.cityTz;
-  if (!apiBase || !citySlug || !timezone) return;
+  if (!apiBase || !locationQuery || !timezone) return;
   const dateFormatter = new Intl.DateTimeFormat("en", {
     timeZone: timezone,
     year: "numeric",
@@ -163,7 +161,7 @@ function setup(): void {
         const cell = calEl.querySelector<HTMLElement>(`[data-cal-day="${iso}"]`);
         if (!cell) continue;
         chunk.push(
-          fetchDay(apiBase, citySlug, iso, signal).then((data) => {
+          fetchDay(apiBase, locationQuery, iso, signal).then((data) => {
             if (signal.aborted) return;
             const tithi = data?.tithi?.[0]?.name;
             const nak = data?.nakshatra?.[0]?.name;
@@ -202,7 +200,12 @@ function setup(): void {
   };
 
   const params = new URLSearchParams(location.search);
-  let cur = parseMonth(params.get("month"), todayISO(dateFormatter));
+  const selectedMonth = (params: URLSearchParams) =>
+    parseMonth(
+      params.get("month") ?? params.get("date")?.slice(0, 7) ?? null,
+      todayISO(dateFormatter),
+    );
+  let cur = selectedMonth(params);
   if (params.get("view") === "calendar") {
     enterCalendar(...cur);
   }
@@ -211,9 +214,7 @@ function setup(): void {
     if (section.classList.contains("cal-mode")) {
       exitCalendar();
     } else {
-      // fresh click always starts at the month the URL asks for, else now
-      const currentParams = new URLSearchParams(location.search);
-      enterCalendar(...parseMonth(currentParams.get("month"), todayISO(dateFormatter)));
+      enterCalendar(...selectedMonth(new URLSearchParams(location.search)));
     }
   });
 }

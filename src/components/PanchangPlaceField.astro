@@ -1,0 +1,40 @@
+---
+import PlaceField from "./PlaceField.astro";
+import { langFromPath } from "../lib/i18n";
+import { PANCHANG_HUB } from "../lib/i18n/hubs";
+
+const t = PANCHANG_HUB[langFromPath(Astro.url.pathname)];
+---
+
+<div class="panchang-place" data-panchang-place>
+  <PlaceField
+    variant="combined"
+    inputId="pl-place"
+    label={t.searchLabel}
+    required={false}
+    placeholder={t.searchPh}
+    names={{ combined: "pl-city" }}
+  />
+</div>
+
+<script>
+  import { withLang } from "../lib/i18n";
+
+  document.querySelector("[data-panchang-place]")?.addEventListener("place:selected", (event) => {
+    const { place_id, slug } = (event as CustomEvent<{ place_id: string; slug?: string }>).detail;
+    const popular = [...document.querySelectorAll<HTMLAnchorElement>("[data-panchang-city]")]
+      .find((link) => link.dataset.panchangCity === slug);
+    const current = new URL(location.href);
+    const target = new URL(popular?.href ?? withLang("/panchang/place/", current.pathname), current);
+    if (!popular) target.searchParams.set("place_id", place_id);
+    for (const key of ["date", "view", "month"]) {
+      const value = current.searchParams.get(key);
+      if (value) target.searchParams.set(key, value);
+    }
+    location.assign(target);
+  });
+</script>
+
+<style>
+  .panchang-place { max-width: 460px; margin-top: var(--space-4); }
+</style>

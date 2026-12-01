@@ -10,13 +10,15 @@ import DateField from "./DateField.astro";
 
 interface Props {
   apiBase: string;
-  citySlug: string;
+  citySlug?: string;
   cityName: string;
   lat: number;
   lng: number;
   tz: string;
 }
 const { apiBase, citySlug, cityName, lat, lng, tz } = Astro.props;
+const coordinateQuery = new URLSearchParams({ lat: String(lat), lng: String(lng), tz }).toString();
+const cityQuery = citySlug ? new URLSearchParams({ city: citySlug }).toString() : "";
 const hi = langFromPath(Astro.url.pathname) === "hi";
 const T = hi
   ? {
@@ -27,21 +29,16 @@ const T = hi
       tomorrow: "कल",
       monthly: "मासिक दृश्य",
       err: "पंचांग लोड नहीं हो सका — कृपया थोड़ी देर बाद फिर कोशिश करें।",
+      noVedicDay: "इस स्थान और तिथि के लिए सूर्योदय से सूर्योदय तक का पंचांग उपलब्ध नहीं है।",
       loading: "लोड हो रहा है…",
       festH: "त्योहार और व्रत",
       festEmpty: "इस दिन के लिए अभी कोई त्योहार या व्रत दर्ज नहीं है।",
       festError: "त्योहार और व्रत लोड नहीं हो सके। कृपया फिर कोशिश करें।",
-      festIndia: "भारत का प्रकाशित कैलेंडर",
-      festLocal: "इस शहर के लिए गणना",
-      festSource: "स्रोत",
-      festRange: "प्रकाशित अवधि",
-      festOutside: "यह तिथि प्रकाशित कैलेंडर की अवधि से बाहर है।",
+      festOutside: "इस तिथि के लिए त्योहारों की जानकारी अधूरी हो सकती है।",
       festLocalUnavailable: "इस तिथि पर स्थानीय व्रतों की गणना उपलब्ध नहीं है।",
       limbsH: "पंचांग के पाँच अंग",
       limbsHint: "— आरंभ/अंत समय सहित (वैदिक दिन सूर्योदय → सूर्योदय)",
       segH: "दिन के खंड",
-      howSummary: "यह पंचांग कैसे गणित होता है",
-      howP: "ग्रह स्थितियाँ astronomy-engine लाइब्रेरी की प्रकाशित खगोलीय पद्धतियों से आती हैं, और लहरी अयनांश (≈24°, प्रकाशित तालिकाओं से सत्यापित) से निरयण राशि मंडल में बदली जाती हैं। समय-क्षेत्र IANA डेटाबेस से आते हैं, इसलिए ऐतिहासिक DST सही निपटे जाते हैं। वैदिक दिन सूर्योदय पर शुरू होता है (ऊपरी लिम्ब + वायु-अपवर्तन, छपे पंचांगों से मेल)। राहु काल और ऐसे खंड पारंपरिक 1/8-दिन अनुपात से बनते हैं — इन तालिकाओं पर ज्योतिषी-समीक्षा लंबित ध्वज है।",
       /* script-side cell labels */
       tithi: "तिथि",
       nakshatra: "नक्षत्र",
@@ -67,21 +64,16 @@ const T = hi
       tomorrow: "Tomorrow",
       monthly: "Monthly view",
       err: "Could not load Panchang — please try again shortly.",
+      noVedicDay: "A sunrise-to-sunrise Panchang is unavailable for this place and date.",
       loading: "Loading…",
       festH: "Festivals & vrats",
       festEmpty: "No festivals or vrats recorded for this day yet.",
       festError: "Could not load festivals and vrats. Please try again.",
-      festIndia: "Published India calendar",
-      festLocal: "Calculated for this city",
-      festSource: "Source",
-      festRange: "Published coverage",
-      festOutside: "This date falls outside the published calendar coverage.",
+      festOutside: "Festival information may be incomplete for this date.",
       festLocalUnavailable: "City-local vrat calculations are unavailable for this date.",
       limbsH: "Five limbs",
       limbsHint: "— with start/end times (Vedic day runs sunrise → sunrise)",
       segH: "Day segments",
-      howSummary: "How this Panchang is calculated",
-      howP: "Planetary positions come from published astronomical methods via the astronomy-engine library, converted to the sidereal zodiac with the Lahiri ayanamsha (≈24° for current years, validated against published tables). Timezones use the IANA database, so historical DST is handled correctly. The Vedic day begins at sunrise (upper limb + refraction, matching printed almanacs). Rahu Kaal and similar segments use the traditional proportional 1/8-day method — these tables carry a pending Jyotishi-review flag.",
       tithi: "Tithi",
       nakshatra: "Nakshatra",
       yoga: "Yoga",
@@ -100,7 +92,7 @@ const T = hi
     };
 ---
 
-<section class="pd" aria-label={T.ariaLabel} data-api-base={apiBase} data-city-slug={citySlug} data-city-tz={tz}>
+<section class="pd" aria-label={T.ariaLabel} data-api-base={apiBase} data-location-query={cityQuery || coordinateQuery} data-city-tz={tz}>
   <div class="pd-toolbar">
     <div class="dp-date">
       <DateField id="pd-date" label={T.date} preset="free" attrs={{ "data-pd-date": "", "data-dt-timezone": tz }} />
@@ -112,7 +104,7 @@ const T = hi
     <button type="button" class="monthly" data-pd-monthly>{T.monthly}</button>
   </div>
 
-  <div class="pd-error" data-pd-error hidden>{T.err}</div>
+  <div class="pd-error" data-pd-error role="status"></div>
 
   <div class="pd-grid" data-pd-grid>
     <div class="cell skeleton">{T.loading}</div>
@@ -131,13 +123,9 @@ const T = hi
   <h3>{T.segH}</h3>
   <div class="segments" data-pd-segments></div>
 
-  <details class="accuracy">
-    <summary>{T.howSummary}</summary>
-    <p>{T.howP}</p>
-  </details>
 </section>
 
-<script is:inline define:vars={{ apiBase, citySlug, cityName, lat, lng, tz, T }}>
+<script is:inline define:vars={{ apiBase, cityQuery, coordinateQuery, tz, T }}>
   (function () {
     var grid = document.querySelector("[data-pd-grid]");
     var limbsEl = document.querySelector("[data-pd-limbs]");
@@ -146,7 +134,6 @@ const T = hi
     var dateInput = document.querySelector("[data-pd-date]");
     var festEl = document.querySelector("[data-pd-festivals]");
     var pdSection = document.querySelector(".pd");
-    var cityQuery = "city=" + encodeURIComponent(citySlug);
     var hi = document.documentElement.lang === "hi";
     var request = null;
     var cityDateFormatter = new Intl.DateTimeFormat("en", {
@@ -167,6 +154,7 @@ const T = hi
       return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === iso;
     }
     function fmt(iso, tz) {
+      if (!iso) return "—";
       try {
         return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
       } catch (e) { return "—"; }
@@ -187,55 +175,36 @@ const T = hi
       festEl.replaceChildren(message);
     }
 
-    function sourceLink(raw, text) {
-      if (typeof raw !== "string") return null;
-      try {
-        var url = new URL(raw);
-        if (url.protocol !== "https:") return null;
-        var link = document.createElement("a");
-        link.href = url.href;
-        link.textContent = text;
-        return link;
-      } catch {
-        return null;
-      }
-    }
-
-    function calendarNote(data) {
-      var edition = data.calendar;
-      var outside = data.date_in_calendar === false;
-      if (!edition && !outside) return null;
-      var note = document.createElement("p");
-      note.className = "fest-empty fest-coverage";
-      if (outside) note.append(T.festOutside);
-      if (edition) {
-        var format = new Intl.DateTimeFormat(hi ? "hi-IN" : "en-IN", {
-          dateStyle: "medium", timeZone: "UTC",
-        });
-        var link = sourceLink(edition.source_url, edition.title);
-        if (outside) note.append(" ");
-        note.append(link || edition.title, " · " + T.festRange + " ",
-          format.format(new Date(edition.from_date + "T00:00:00Z")) + " – " +
-          format.format(new Date(edition.through_date + "T00:00:00Z")));
-      }
-      return note;
-    }
-
     async function getJson(path, signal) {
       var response = await fetch(apiBase + path, { signal: signal });
-      if (!response.ok) throw new Error("Request failed");
-      return response.json();
+      var body = await response.json();
+      if (!response.ok) {
+        var error = new Error("Request failed");
+        error.code = body.error?.code;
+        throw error;
+      }
+      return body;
     }
 
     async function loadFestivals(dateQuery, signal) {
       try {
-        var body = await getJson("/api/v1/festivals?" + dateQuery + "&" + cityQuery, signal);
+        var body = await getJson("/api/v1/festivals?" + dateQuery + "&" + (cityQuery || coordinateQuery), signal);
         if (signal.aborted) return;
         var list = body.data && body.data.festivals;
         if (!Array.isArray(list)) throw new Error("Invalid festival response");
-        if (!list.length && body.data.date_in_calendar !== false &&
-            body.data.local_calculation_available !== false) festivalMessage(T.festEmpty);
-        else festEl.replaceChildren(...list.map(function (festival) {
+        if (!list.length && body.data.local_calculation_available !== false) {
+          festivalMessage(body.data.date_in_calendar === false ? T.festOutside : T.festEmpty);
+        }
+        else festEl.replaceChildren(...list.filter(function (festival) {
+          // When a published name includes an alternate name for the same
+          // local observance, display the shorter local name once.
+          return festival.scope !== "india_calendar" || !list.some(function (local) {
+            return local.scope === "city_local" &&
+              festival.name.replace(/ \([^()]+\)$/, "") === local.name &&
+              festival.name_hi && local.name_hi &&
+              festival.name_hi.replace(/ \([^()]+\)$/, "") === local.name_hi;
+          });
+        }).map(function (festival) {
           var card = document.createElement("div");
           card.className = "fest";
           var name = document.createElement("span");
@@ -256,23 +225,8 @@ const T = hi
             description.textContent = festival.description;
             card.append(description);
           }
-          var scope = festival.scope === "india_calendar" ? T.festIndia
-            : festival.scope === "city_local" ? T.festLocal : "";
-          if (scope) {
-            var details = document.createElement("span");
-            details.className = "fd";
-            var source = sourceLink(festival.source_url, T.festSource);
-            details.append(scope);
-            if (source) {
-              source.setAttribute("aria-label", T.festSource + " · " + (hi && festival.name_hi ? festival.name_hi : festival.name));
-              details.append(" · ", source);
-            }
-            card.append(details);
-          }
           return card;
         }));
-        var note = calendarNote(body.data);
-        if (note) festEl.append(note);
         if (body.data.local_calculation_available === false) {
           var unavailable = document.createElement("p");
           unavailable.className = "fest-empty";
@@ -291,7 +245,7 @@ const T = hi
       request = current;
       var signal = current.controller.signal;
       var dateQuery = "date=" + encodeURIComponent(dateISO);
-      errEl.setAttribute("hidden", "");
+      errEl.textContent = "";
       grid.innerHTML = '<div class="cell skeleton">' + T.loading + "</div>";
       limbsEl.innerHTML = "";
       segsEl.innerHTML = "";
@@ -302,10 +256,10 @@ const T = hi
       // the fallback for a city that has since been removed. lang=hi asks the
       // backend to localize names (cache stays language-neutral).
       var langQ = hi ? "&lang=hi" : "";
-      var panchang = getJson("/api/v1/panchang?" + cityQuery + "&" + dateQuery + langQ, signal)
+      var panchang = getJson("/api/v1/panchang?" + (cityQuery || coordinateQuery) + "&" + dateQuery + langQ, signal)
         .catch(function (error) {
-          if (signal.aborted) throw error;
-          return getJson("/api/v1/panchang?lat=" + lat + "&lng=" + lng + "&tz=" + encodeURIComponent(tz) + "&" + dateQuery + langQ, signal);
+          if (signal.aborted || !cityQuery || error.code === "vedic_day_unavailable") throw error;
+          return getJson("/api/v1/panchang?" + coordinateQuery + "&" + dateQuery + langQ, signal);
         })
         .then(function (j) {
           if (signal.aborted) return;
@@ -334,10 +288,10 @@ const T = hi
             return '<div class="seg ' + (s.verified ? "verified" : "unverified") + '"><div class="sn">' + s.name + '</div><div class="st">' + fmt(s.start, tz) + " – " + fmt(s.end, tz) + '</div><div class="ss">' + (s.verified ? "" : T.provisional) + "</div></div>";
           }).join("");
         })
-        .catch(function () {
+        .catch(function (error) {
           if (signal.aborted) return;
           grid.innerHTML = "";
-          errEl.removeAttribute("hidden");
+          errEl.textContent = error.code === "vedic_day_unavailable" ? T.noVedicDay : T.err;
         });
       Promise.all([festivals, panchang]).finally(function () {
         if (request === current) request = null;
@@ -409,8 +363,6 @@ const T = hi
   .fest .fn { color: var(--ivory); font-weight: 500; font-size: 14px; }
   .fest .fh { color: var(--text-dim); font-weight: 400; margin-left: var(--space-2); }
   .fest .fd { color: var(--text-dim); font-size: 12.5px; }
-  .festivals a { color: var(--gold); text-decoration: underline; }
-  .fest-coverage { overflow-wrap: anywhere; }
   .pd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-3); }
   .pd-grid .cell { background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-3); min-block-size: 4.5rem; min-inline-size: 0; overflow-wrap: anywhere; }
   .pd-grid .cell .label { font-size: 0.65625rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); }
@@ -448,7 +400,7 @@ const T = hi
     border-radius: var(--radius-card); color: var(--text-muted); font-size: 13px;
   }
   .cal-nav button:hover { border-color: var(--border-gold-soft); color: var(--ivory); }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-1); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
   .cal-head {
     text-align: center; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--gold); padding: var(--space-2) 0; font-weight: 600;
@@ -464,10 +416,9 @@ const T = hi
   .cal-day.today .d { color: var(--gold); }
   .cal-day .sk { color: var(--text-faint); }
   @media (max-width: 640px) {
-    .cal-day { min-height: 52px; padding: 4px 5px; font-size: 10.5px; }
+    .cal-head { font-size: 10px; letter-spacing: normal; }
+    .cal-day { min-height: 52px; padding: 4px 3px; font-size: 10.5px; }
+    .cal-day .t { white-space: normal; overflow-wrap: anywhere; }
     .cal-day .n { display: none; }
   }
-  .accuracy { margin-top: var(--space-6); color: var(--text-muted); font-size: 14px; }
-  .accuracy summary { min-height: var(--target-min); display: flex; align-items: center; cursor: pointer; color: var(--gold); }
-  .accuracy p { margin-top: var(--space-3); line-height: 1.7; }
 </style>

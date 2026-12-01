@@ -1,5 +1,6 @@
 ---
 import PanchangDetail from "../../components/PanchangDetail.astro";
+import PanchangPlaceField from "../../components/PanchangPlaceField.astro";
 /** /panchang/{city} — SEO per-city page (Epic 3.2). D12: static paths are
  * generated at BUILD time from the backend city API (Supabase `cities`
  * table) — no mirrored dataset. The day view fetches the LIVE API client-side.
@@ -34,6 +35,7 @@ const lng = info.lng.toFixed(4);
     <p class="lede">
       {t.lede(lat, lng, info.tz)}<a href={withLang("/panchang/", here)}>{t.citiesLink}</a>{t.citiesPost}
     </p>
+    <PanchangPlaceField />
   </section>
   <PanchangDetail apiBase={import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev"} citySlug={info.slug} cityName={leadName} lat={info.lat} lng={info.lng} tz={info.tz} />
 </Base>
