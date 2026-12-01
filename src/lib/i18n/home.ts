@@ -81,6 +81,10 @@ export const HOME: Record<
     day: string;
     today: string;
     tomorrow: string;
+    panchangDefaultCity: string;
+    panchangLoading: string;
+    panchangUnavailable: string;
+    panchangRetryHint: string;
     limbs: Array<{ label: string; icon: string; key: string }>;
     sunriseSunset: string;
     rahuKaal: string;
@@ -227,8 +231,7 @@ export const HOME: Record<
     newsSuccess: "Subscribed to weekly Panchang updates!",
     newsFail: "Could not subscribe right now — please try again.",
     spamNote: "Zero spam. Unsubscribe anytime in 1 click.",
-    emptiness:
-      "This section is temporarily empty — the backend content service could not be reached at build time.",
+    emptiness: "This section is temporarily unavailable.",
     glanceKicker: "Today at a Glance",
     vedicDay: "Vedic Day: Sunrise to Sunrise",
     glanceH2: "Daily Panchang & Auspicious Timings",
@@ -237,6 +240,10 @@ export const HOME: Record<
     day: "Day",
     today: "Today",
     tomorrow: "Tomorrow",
+    panchangDefaultCity: "New Delhi",
+    panchangLoading: "Loading Panchang…",
+    panchangUnavailable: "Panchang is temporarily unavailable.",
+    panchangRetryHint: "Select a day to try again.",
     limbs: [
       { label: "Tithi (तिथि)", icon: "wb_sunny", key: "tithi" },
       { label: "Vaar (दिन / वार)", icon: "today", key: "vaar" },
@@ -422,7 +429,7 @@ export const HOME: Record<
     newsSuccess: "साप्ताहिक पंचांग अपडेट की सदस्यता ली गई!",
     newsFail: "अभी सदस्यता नहीं ली जा सकी — कृपया थोड़ी देर बाद दोबारा कोशिश करें।",
     spamNote: "कोई स्पैम नहीं। कभी भी 1 क्लिक में सदस्यता रद्द करें।",
-    emptiness: "यह खंड अस्थायी रूप से खाली है — बिल्ड के समय बैकएंड सामग्री सेवा तक पहुँच नहीं बन पाई।",
+    emptiness: "यह खंड अभी उपलब्ध नहीं है।",
     glanceKicker: "आज एक दृष्टि में",
     vedicDay: "वैदिक दिन: सूर्योदय से सूर्योदय",
     glanceH2: "दैनिक पंचांग और शुभ समय",
@@ -431,6 +438,10 @@ export const HOME: Record<
     day: "दिन",
     today: "आज",
     tomorrow: "कल",
+    panchangDefaultCity: "नई दिल्ली",
+    panchangLoading: "पंचांग लोड हो रहा है…",
+    panchangUnavailable: "पंचांग अभी उपलब्ध नहीं है।",
+    panchangRetryHint: "फिर से कोशिश करने के लिए दिन चुनें।",
     limbs: [
       { label: "तिथि", icon: "wb_sunny", key: "tithi" },
       { label: "वार", icon: "today", key: "vaar" },

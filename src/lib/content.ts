@@ -72,9 +72,9 @@ export interface ApiCity {
   tz: string;
 }
 
-async function getJson<T>(url: string): Promise<T | null> {
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T | null> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
@@ -82,8 +82,14 @@ async function getJson<T>(url: string): Promise<T | null> {
   }
 }
 
-export async function fetchHomeContent(lang = "en"): Promise<HomeContent | null> {
-  const body = await getJson<{ data: HomeContent }>(`${API_BASE}/api/v1/content/home?lang=${lang}`);
+export async function fetchHomeContent(
+  lang = "en",
+  signal?: AbortSignal,
+): Promise<HomeContent | null> {
+  const body = await getJson<{ data: HomeContent }>(
+    `${API_BASE}/api/v1/content/home?lang=${lang}`,
+    signal,
+  );
   return body?.data ?? null;
 }
 

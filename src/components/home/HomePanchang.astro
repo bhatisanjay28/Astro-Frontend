@@ -1,6 +1,7 @@
 ---
 import { type Lang, withLang } from "../../lib/i18n";
 import { HOME } from "../../lib/i18n/home";
+import type { loadHomePanchang } from "../../lib/home-panchang";
 /**
  * Home "Today at a Glance" — home design §6 (D11) wired to the live
  * /api/v1/panchang (Epic 3.1 + 1.7 fields incl. Hindu month & Samvat).
@@ -16,14 +17,15 @@ import PlaceField from "../PlaceField.astro";
 
 interface Props {
   lang?: Lang;
+  initial: Awaited<ReturnType<typeof loadHomePanchang>> | null;
 }
-const { lang = "en" } = Astro.props;
+const { lang = "en", initial } = Astro.props;
 const t = HOME[lang];
 const hi = lang === "hi";
-const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
+const dayButton = "px-3 py-1.5 rounded font-label text-label-sm font-medium text-light-outline dark:text-dark-outline hover:text-light-on-surface dark:hover:text-dark-on-surface aria-pressed:bg-light-surface dark:aria-pressed:bg-dark-surface aria-pressed:text-light-primary dark:aria-pressed:text-dark-primary aria-pressed:font-semibold aria-pressed:shadow-xs";
 ---
 
-<section id="panchang" class="py-10 px-4 sm:px-8 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/30 bg-light-surface dark:bg-dark-surface">
+<section id="panchang" data-lang={lang} class="py-10 px-4 sm:px-8 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/30 bg-light-surface dark:bg-dark-surface">
   <div class="max-w-7xl mx-auto">
     <!-- Header with City Selector -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -38,86 +40,93 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vy
       </div>
 
       <!-- City Picker & Date Controls (autocomplete via the backend /places proxy) -->
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
-        <div class="w-full sm:w-[290px]">
-          <PlaceField
-            variant="combined"
-            inputId="hp-place"
-            label={t.city}
-            required={false}
-            placeholder={t.cityPlaceholder}
-            names={{ combined: "hp-city" }}
-          />
-        </div>
-
-        <!-- Quick Day Switcher -->
-        <div class="inline-flex self-end rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-variant dark:bg-dark-surface-variant p-0.5" role="group" aria-label={t.day}>
-          <button type="button" data-day="today" class={`px-3 py-1.5 rounded bg-light-surface dark:bg-dark-surface text-light-primary dark:text-dark-primary font-label text-label-sm font-semibold shadow-xs ${hi ? "hi-text" : ""}`}>{t.today}</button>
-          <button type="button" data-day="tomorrow" class={`px-3 py-1.5 rounded text-light-outline dark:text-dark-outline hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm font-medium ${hi ? "hi-text" : ""}`}>{t.tomorrow}</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Five Limbs (Panch-Anga) Cards Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-6" data-limbs>
-      {
-        t.limbs.map((limb) => (
-          <div class="p-4 rounded-lg bg-light-surface-variant dark:bg-dark-surface-variant/70 border border-light-outline-variant/60 dark:border-dark-outline-variant/40" data-limb={limb.key}>
-            <span class={`font-body text-body-sm text-light-outline dark:text-dark-outline flex items-center justify-between ${hi ? "hi-text" : ""}`}>
-              {limb.label}
-              <span class="material-symbols-outlined text-title-md text-accent">{limb.icon}</span>
-            </span>
-            <div class={`mt-1 font-title text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface min-h-[24px] ${hi ? "hi-text" : ""}`} data-field="name">—</div>
-            <div class={`font-data text-data-mono text-light-primary dark:text-dark-primary mt-1 font-medium min-h-[18px] ${hi ? "hi-text" : ""}`} data-field="upto" />
-            <div class={`font-body text-body-sm text-light-outline dark:text-dark-outline mt-0.5 min-h-[18px] ${hi ? "hi-text" : ""}`} data-field="followed" />
+      <div data-panchang-controls hidden>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+          <div class="w-full sm:w-[290px]">
+            <PlaceField
+              variant="combined"
+              inputId="hp-place"
+              label={t.city}
+              required={false}
+              placeholder={t.cityPlaceholder}
+              names={{ combined: "hp-city" }}
+            />
           </div>
-        ))
-      }
-    </div>
 
-    <!-- Astrological Times Row -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-3.5 bg-light-surface-variant dark:bg-dark-surface-variant rounded-lg p-4 border border-light-outline-variant/50 dark:border-dark-outline-variant/30">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center">
-          <span class="material-symbols-outlined text-headline-sm">wb_twilight</span>
-        </div>
-        <div>
-          <span class={`font-body text-body-sm text-light-outline dark:text-dark-outline block ${hi ? "hi-text" : ""}`}>{t.sunriseSunset}</span>
-          <span class="font-data text-data-mono font-semibold text-light-on-surface dark:text-dark-on-surface" data-times="sun">—</span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-light-primary-container text-error flex items-center justify-center">
-          <span class="material-symbols-outlined text-headline-sm">warning</span>
-        </div>
-        <div>
-          <span class={`font-body text-body-sm text-error dark:text-[var(--color-error-text)] font-medium block ${hi ? "hi-text" : ""}`}>{t.rahuKaal}</span>
-          <span class="font-data text-data-mono font-semibold text-light-on-surface dark:text-dark-on-surface" data-times="rahu">—</span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-light-primary-container text-success flex items-center justify-center">
-          <span class="material-symbols-outlined text-headline-sm">verified</span>
-        </div>
-        <div>
-          <span class={`font-body text-body-sm text-success dark:text-[var(--color-auspicious-text)] font-medium block ${hi ? "hi-text" : ""}`}>{t.abhijit}</span>
-          <span class="font-data text-data-mono font-semibold text-light-on-surface dark:text-dark-on-surface" data-times="abhijit">—</span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container flex items-center justify-center">
-          <span class="material-symbols-outlined text-headline-sm">brightness_3</span>
-        </div>
-        <div>
-          <span class={`font-body text-body-sm text-light-outline dark:text-dark-outline block ${hi ? "hi-text" : ""}`}>{t.hinduMonth}</span>
-          <span class={`font-data text-data-mono font-semibold text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} data-times="samvat">—</span>
+          <!-- Quick Day Switcher -->
+          <div class="inline-flex self-end rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-variant dark:bg-dark-surface-variant p-0.5" role="group" aria-label={t.day}>
+            <button type="button" data-day="today" aria-pressed="true" class:list={[dayButton, { "hi-text": hi }]}>{t.today}</button>
+            <button type="button" data-day="tomorrow" aria-pressed="false" class:list={[dayButton, { "hi-text": hi }]}>{t.tomorrow}</button>
+          </div>
         </div>
       </div>
     </div>
 
+    <p data-panchang-status role="status" class:list={["mb-3 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface", { "hi-text": hi }]}>
+      {initial?.label ?? t.panchangUnavailable}
+    </p>
+    <div data-panchang-results hidden={!initial}>
+      <!-- Five Limbs (Panch-Anga) Cards Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-6" data-limbs>
+        {
+          t.limbs.map((limb) => (
+            <div class="p-4 rounded-lg bg-light-surface-variant dark:bg-dark-surface-variant/70 border border-light-outline-variant/60 dark:border-dark-outline-variant/40" data-limb={limb.key}>
+              <span class={`font-body text-body-sm text-light-outline dark:text-dark-outline flex items-center justify-between ${hi ? "hi-text" : ""}`}>
+                {limb.label}
+                <span aria-hidden="true" class="material-symbols-outlined text-title-md text-accent">{limb.icon}</span>
+              </span>
+              <div class={`mt-1 font-title text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface min-h-[24px] ${hi ? "hi-text" : ""}`} data-field="name">{initial?.limbs[limb.key].name}</div>
+              <div class={`font-data text-data-mono text-light-primary dark:text-dark-primary mt-1 font-medium min-h-[18px] ${hi ? "hi-text" : ""}`} data-field="upto">{initial?.limbs[limb.key].upto}</div>
+              <div class={`font-body text-body-sm text-light-outline dark:text-dark-outline mt-0.5 min-h-[18px] ${hi ? "hi-text" : ""}`} data-field="followed">{initial?.limbs[limb.key].followed}</div>
+            </div>
+          ))
+        }
+      </div>
+
+      <!-- Astrological Times Row -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3.5 bg-light-surface-variant dark:bg-dark-surface-variant rounded-lg p-4 border border-light-outline-variant/50 dark:border-dark-outline-variant/30">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center">
+            <span aria-hidden="true" class="material-symbols-outlined text-headline-sm">wb_twilight</span>
+          </div>
+          <div>
+            <span class={`font-body text-body-sm text-light-outline dark:text-dark-outline block ${hi ? "hi-text" : ""}`}>{t.sunriseSunset}</span>
+            <span class="font-data text-data-mono font-semibold text-light-on-surface dark:text-dark-on-surface" data-times="sun">{initial?.times.sun}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-light-primary-container text-error flex items-center justify-center">
+            <span aria-hidden="true" class="material-symbols-outlined text-headline-sm">warning</span>
+          </div>
+          <div>
+            <span class={`font-body text-body-sm text-error dark:text-[var(--color-error-text)] font-medium block ${hi ? "hi-text" : ""}`}>{t.rahuKaal}</span>
+            <span class="font-data text-data-mono font-semibold text-light-on-surface dark:text-dark-on-surface" data-times="rahu">{initial?.times.rahu}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-light-primary-container text-success flex items-center justify-center">
+            <span aria-hidden="true" class="material-symbols-outlined text-headline-sm">verified</span>
+          </div>
+          <div>
+            <span class={`font-body text-body-sm text-success dark:text-[var(--color-auspicious-text)] font-medium block ${hi ? "hi-text" : ""}`}>{t.abhijit}</span>
+            <span class="font-data text-data-mono font-semibold text-light-on-surface dark:text-dark-on-surface" data-times="abhijit">{initial?.times.abhijit}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container flex items-center justify-center">
+            <span aria-hidden="true" class="material-symbols-outlined text-headline-sm">brightness_3</span>
+          </div>
+          <div>
+            <span class={`font-body text-body-sm text-light-outline dark:text-dark-outline block ${hi ? "hi-text" : ""}`}>{t.hinduMonth}</span>
+            <span class={`font-data text-data-mono font-semibold text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} data-times="samvat">{initial?.times.samvat}</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
     <div class={`mt-4 flex flex-col sm:flex-row items-center justify-between font-body text-body-sm text-light-outline dark:text-dark-outline gap-2 ${hi ? "hi-text" : ""}`}>
       <div class="flex items-center gap-2">
         <span>{t.method} <strong class="text-light-on-surface dark:text-dark-on-surface">{t.methodLahiri}</strong></span>
@@ -131,121 +140,64 @@ const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vy
   </div>
 </section>
 
-<script define:vars={{ apiBase, hi: hi, weekdays: t.weekdays, uptoPre: t.uptoPre, uptoSuf: t.uptoSuf, followedPre: t.followedPre, rulingPre: t.rulingPre, adhikaTxt: t.adhika, vikramTxt: t.vikram }}>
-  // Live wiring: panchang from /api/v1/panchang in lat/lng/tz
-  // mode (PlaceField resolves the city); current/next limbs rendered from the
-  // server-picked `active` field — the client never computes picks itself.
-  // On Hindi pages values prefer the API's *_hi fields and the injected
-  // phrases ("Upto…", "Followed by…") come from the page language.
-  // (No story ids in this comment — inline scripts ship verbatim to visitors.)
-  (function () {
-    var API = apiBase;
-    var HI = !!hi;
-    var root = document.querySelector("#panchang");
-    if (!root) return;
-    var dayBtns = root.querySelectorAll("[data-day]");
-    // Default view = New Delhi until the visitor picks their city.
-    var DEFAULT_PLACE = { lat: 28.6139, lng: 77.209, tz: "Asia/Kolkata" };
-    var state = { place: DEFAULT_PLACE, date: null };
+<script>
+  import { defaultPanchangPlace, loadHomePanchang, type PanchangPlace } from "../../lib/home-panchang";
+  import { HOME } from "../../lib/i18n/home";
 
-    function fmt(iso) {
-      try {
-        return new Intl.DateTimeFormat(HI ? "hi-IN" : "en-IN", { timeZone: undefined, hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(iso));
-      } catch (e) {
-        return iso;
-      }
-    }
-    function fmtLocal(iso) {
-      // display in the site viewer's local clock (approximation of city clock is
-      // avoided on purpose: instants are absolute ISO)
-      return fmt(iso);
-    }
+  const root = document.querySelector<HTMLElement>("#panchang");
+  if (root) {
+    const lang = root.dataset.lang === "hi" ? "hi" : "en";
+    const t = HOME[lang];
+    const controls = root.querySelector<HTMLElement>("[data-panchang-controls]");
+    const status = root.querySelector<HTMLElement>("[data-panchang-status]");
+    const results = root.querySelector<HTMLElement>("[data-panchang-results]");
+    const buttons = root.querySelectorAll<HTMLButtonElement>("button[data-day]");
 
-    // vaar.name (Sanskrit transliteration) → weekday row in the page language
-    var VAAR_INDEX = { Ravivara: 0, Somavara: 1, Mangalavara: 2, Budhavara: 3, Guruvara: 4, Shukravara: 5, Shanivara: 6 };
+    if (controls && status && results) {
+      let place = defaultPanchangPlace(lang);
+      let day: "today" | "tomorrow" = "today";
+      let currentRequest: AbortController | undefined;
 
-    function render(p) {
-      var set = function (limbKey, field, text) {
-        var el = root.querySelector('[data-limb="' + limbKey + '"] [data-field="' + field + '"]');
-        if (el) el.textContent = text;
-      };
-      var pick = function (obj) {
-        if (!obj) return null;
-        return (HI && obj.name_hi) ? obj.name_hi : obj.name;
-      };
-      // Vaar comes as a plain object; the other four use server-picked active
-      var vaarEl = root.querySelector('[data-limb="vaar"] [data-field="name"]');
-      if (vaarEl) vaarEl.textContent = pick(p.vaar) || "—";
-      var vi = VAAR_INDEX[p.vaar && p.vaar.name];
-      set("vaar", "upto", vi != null ? weekdays[vi] : "");
-      set("vaar", "followed", p.vaar ? rulingPre + p.vaar.name.replace("vara", "") : "");
-
-      var limbKeys = ["tithi", "nakshatra", "yoga", "karana"];
-      limbKeys.forEach(function (key) {
-        var active = p.active && p.active[key];
-        var cur = active && active.window;
-        var nxt = active && active.next;
-        set(key, "name", cur ? (pick(cur) || "—") : "—");
-        set(key, "upto", cur ? uptoPre + fmtLocal(cur.end) + uptoSuf : "");
-        set(key, "followed", nxt ? followedPre + (pick(nxt) || "").replace(/^(Shukla|Krishna) /, "") : "");
-      });
-
-      var sunrise = p.vedic_day && new Date(p.vedic_day.sunrise);
-      var sunset = p.vedic_day && new Date(p.vedic_day.sunset);
-      var sunEl = root.querySelector('[data-times="sun"]');
-      if (sunrise && sunset && sunEl) sunEl.textContent = fmt(sunrise) + " • " + fmt(sunset);
-      var rahuEl = root.querySelector('[data-times="rahu"]');
-      if (rahuEl && p.rahu_kaal) rahuEl.textContent = fmt(p.rahu_kaal.start) + " - " + fmt(p.rahu_kaal.end);
-      var abhEl = root.querySelector('[data-times="abhijit"]');
-      if (abhEl && p.abhijit) abhEl.textContent = fmt(p.abhijit.start) + " - " + fmt(p.abhijit.end);
-      var samEl = root.querySelector('[data-times="samvat"]');
-      if (samEl && p.hindu_month && p.samvat) {
-        var month = HI ? (p.hindu_month.purnimanta.name_hi || p.hindu_month.purnimanta.name) : p.hindu_month.purnimanta.name;
-        var monthName = month + (p.hindu_month.adhika ? " " + adhikaTxt : "");
-        samEl.textContent = monthName + " • " + vikramTxt + " " + p.samvat.vikram;
-      }
-    }
-
-    function load() {
-      if (!state.place) return;
-      var qs = "?lat=" + encodeURIComponent(state.place.lat) +
-        "&lng=" + encodeURIComponent(state.place.lng) +
-        "&tz=" + encodeURIComponent(state.place.tz);
-      if (state.date) qs += "&date=" + state.date;
-      fetch(API + "/api/v1/panchang" + qs)
-        .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("http " + r.status)); })
-        .then(function (body) { render(body.data); })
-        .catch(function () {
-          root.querySelectorAll("[data-field]").forEach(function (el) { el.textContent = "—"; });
-        });
-    }
-
-    // PlaceField resolves the picked city → reload local panchang
-    var hpInput = document.querySelector('input[name="hp-city"]');
-    var hpField = hpInput ? hpInput.closest("[data-place-field]") : null;
-    if (hpField) {
-      hpField.addEventListener("place:selected", function (e) {
-        var d = e.detail || {};
-        if (typeof d.lat === "number" && typeof d.lng === "number" && d.tz) {
-          state.place = { lat: d.lat, lng: d.lng, tz: d.tz };
-          load();
+      async function update(status: HTMLElement, results: HTMLElement) {
+        currentRequest?.abort();
+        const request = new AbortController();
+        currentRequest = request;
+        status.textContent = t.panchangLoading;
+        results.hidden = true;
+        try {
+          const view = await loadHomePanchang(place, day, lang, request);
+          if (currentRequest !== request) return;
+          for (const card of results.querySelectorAll<HTMLElement>("[data-limb]")) {
+            const limb = view.limbs[card.dataset.limb ?? ""];
+            for (const field of card.querySelectorAll<HTMLElement>("[data-field]")) {
+              field.textContent = limb[field.dataset.field as keyof typeof limb];
+            }
+          }
+          for (const field of results.querySelectorAll<HTMLElement>("[data-times]")) {
+            field.textContent = view.times[field.dataset.times as keyof typeof view.times];
+          }
+          results.hidden = false;
+          status.textContent = view.label;
+        } catch {
+          if (currentRequest !== request) return;
+          status.textContent = t.panchangUnavailable + " " + t.panchangRetryHint;
         }
+      }
+
+      root.addEventListener("place:selected", (event) => {
+        place = (event as CustomEvent<PanchangPlace>).detail;
+        void update(status, results);
       });
-    }
-    dayBtns.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var tmr = new Date();
-        tmr.setDate(tmr.getDate() + 1);
-        state.date = btn.getAttribute("data-day") === "tomorrow" ? tmr.getFullYear() + "-" + String(tmr.getMonth() + 1).padStart(2, "0") + "-" + String(tmr.getDate()).padStart(2, "0") : null;
-        dayBtns.forEach(function (b) {
-          var active = b === btn;
-          b.className = active
-            ? "px-3 py-1.5 rounded bg-light-surface dark:bg-dark-surface text-light-primary dark:text-dark-primary font-label text-label-sm font-semibold shadow-xs"
-            : "px-3 py-1.5 rounded text-light-outline dark:text-dark-outline hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm font-medium";
+      for (const button of buttons) {
+        button.addEventListener("click", () => {
+          day = button.dataset.day === "tomorrow" ? "tomorrow" : "today";
+          for (const option of buttons) option.setAttribute("aria-pressed", String(option === button));
+          void update(status, results);
         });
-        load();
-      });
-    });
-    load();
-  })();
+      }
+
+      controls.hidden = false;
+      if (results.hidden) status.textContent = t.panchangUnavailable + " " + t.panchangRetryHint;
+    }
+  }
 </script>

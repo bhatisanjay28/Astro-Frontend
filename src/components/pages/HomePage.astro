@@ -5,10 +5,10 @@ import { NAV_TABS } from "../../data/navigation";
  * (src/pages/index.astro) and the Hindi twin (src/pages/hi/index.astro) both
  * render this with their `lang`.
  *
- * D12: every content list below is fetched at BUILD time from the backend
+ * D12: content lists are fetched at request time from the backend
  * (GET /api/v1/content/home → Supabase). If the backend is unreachable at
- * build, the affected sections render an honest empty state — never baked
- * or fake data. Live islands: HomePanchang, HomeHoroscope, HomeKundli,
+ * request time, the affected sections render an honest empty state. Live
+ * widgets: HomePanchang, HomeHoroscope, HomeKundli,
  * NewsletterForm ×2, BookingModal (Epic 3.1/4.2/5.1/5.5 wiring).
  *
  * S24 hi/en merge: on Hindi pages the hi payload is preferred per collection
@@ -18,6 +18,7 @@ import { NAV_TABS } from "../../data/navigation";
  */
 import Base from "../../layouts/Base.astro";
 import { fetchHomeContent } from "../../lib/content";
+import { defaultPanchangPlace, loadHomePanchang } from "../../lib/home-panchang";
 import type { Lang } from "../../lib/i18n";
 import { withLang } from "../../lib/i18n";
 import { HOME } from "../../lib/i18n/home";
@@ -36,8 +37,12 @@ const t = HOME[lang];
 const hi = lang === "hi";
 const lp = (href: string) => withLang(href, Astro.url.pathname);
 
-const enHome = await fetchHomeContent("en");
-const hiHome = hi ? await fetchHomeContent("hi") : null;
+const contentTimeout = AbortSignal.timeout(5000);
+const [enHome, hiHome, panchang] = await Promise.all([
+  fetchHomeContent("en", contentTimeout),
+  hi ? fetchHomeContent("hi", contentTimeout) : null,
+  loadHomePanchang(defaultPanchangPlace(lang), "today", lang).catch(() => null),
+]);
 
 // --- hi-over-en merge -----------------------------------------------------
 const nonEmpty = (v: unknown) =>
@@ -280,7 +285,7 @@ const jsonLd = [
     </section>
 
     <!-- SECTION 2: TODAY AT A GLANCE (live) -->
-    <HomePanchang lang={lang} />
+    <HomePanchang lang={lang} initial={panchang} />
 
     <!-- SECTION 3: DAILY HOROSCOPE (live) -->
     <HomeHoroscope lang={lang} />

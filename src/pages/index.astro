@@ -1,5 +1,7 @@
 ---
 import HomePage from "../components/pages/HomePage.astro";
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "no-store");
 /** English home — thin wrapper over the shared HomePage body (S24). */
 ---
 <HomePage lang="en" />
