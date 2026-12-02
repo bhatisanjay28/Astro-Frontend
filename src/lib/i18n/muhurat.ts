@@ -34,6 +34,8 @@ export const MUHURAT: Record<
     resultsReady: string;
     noWindows: string;
     partialRules: string;
+    consultPrompt: string;
+    consultLink: string;
     failPre: string;
     events: Record<string, string>;
     verdicts: Record<string, string>;
@@ -69,6 +71,8 @@ export const MUHURAT: Record<
     noWindows: "No matching windows in this date range.",
     partialRules:
       "These windows use calendar-based criteria. A personalised muhurat also depends on birth charts and the ceremony.",
+    consultPrompt: "Our expert astrologers can help you choose a personalised muhurat.",
+    consultLink: "Consult",
     failPre: "Criteria not met: ",
     events: {
       marriage: "Marriage",
@@ -129,6 +133,8 @@ export const MUHURAT: Record<
     noWindows: "इस अवधि में कोई उपयुक्त समय नहीं मिला।",
     partialRules:
       "ये अवधियाँ पंचांग के नियमों पर आधारित हैं। व्यक्तिगत मुहूर्त में जन्म कुंडली और संस्कार का भी विचार होता है।",
+    consultPrompt: "व्यक्तिगत मुहूर्त चुनने के लिए हमारे विशेषज्ञ ज्योतिषियों से मार्गदर्शन लें।",
+    consultLink: "परामर्श लें",
     failPre: "अपूर्ण मानदंड: ",
     events: {
       marriage: "विवाह",

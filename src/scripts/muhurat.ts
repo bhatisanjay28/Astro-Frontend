@@ -1,3 +1,4 @@
+import { withLang } from "../lib/i18n";
 import { MUHURAT } from "../lib/i18n/muhurat";
 import { installFormValidation } from "./form-validation";
 
@@ -205,7 +206,13 @@ function setupFinder(apiBase: string) {
       const format = windowClock(result.timezone);
       timeZoneLabel.textContent = result.timezone;
       out.append(timeZoneLabel);
-      if (result.scope === "calendar_screen") out.append(element("p", "df", t.partialRules));
+      if (result.scope === "calendar_screen") {
+        const invitation = element("p", "df");
+        const link = element("a", "muhurat-consult", t.consultLink);
+        link.href = withLang("/consultations", window.location.pathname);
+        invitation.append(t.consultPrompt, " ", link);
+        out.append(element("p", "df", t.partialRules), invitation);
+      }
       for (const day of result.days) {
         const style =
           day.verdict === "suitable" ? "ok" : day.verdict === "conditional" ? "cond" : "no";
