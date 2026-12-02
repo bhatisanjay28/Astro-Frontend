@@ -12,7 +12,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     heading: "Privacy Policy",
     intro:
       "How Vyotish collects, uses and protects personal data — written against India's Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025.",
-    updated: "21 November 2026",
+    updated: "2 December 2026",
     sections: [
       {
         id: "who-we-are",
@@ -33,7 +33,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           "<strong>Newsletter:</strong> your email address only. You can unsubscribe at any time.",
           "<strong>Site administrators:</strong> team accounts hold an email address and a securely hashed password. There are no public user accounts on Vyotish — you can use every tool without signing up.",
           "<strong>Technical and security data:</strong> server request logs (IP address, browser type, timestamps) processed by our hosting and security infrastructure to keep the site running and safe.",
-          "<strong>Analytics:</strong> if — and only if — you accept analytics, we use Google Analytics 4 in an aggregate, non-advertising way. Nothing analytics-related loads before you explicitly accept. We do not run advertising trackers, and we do not sell data.",
+          "<strong>Analytics:</strong> we use cookieless Cloudflare Web Analytics (no cookies, no cross-site tracking, no personal profiles) for aggregate traffic and performance. Cookie-based Google Analytics 4 loads only if — and only after — you explicitly accept it in the consent banner. We do not run advertising trackers, and we do not sell data.",
         ],
       },
       {
@@ -65,7 +65,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           "We never sell or rent your personal data. We share it only where the task needs it, with:",
         ],
         bullets: [
-          "<strong>Our infrastructure providers, under contract:</strong> Supabase (database and authentication), Cloudflare (website delivery, security and DDoS protection), and the Google Places API (city-name suggestions while you type a birth place — Google receives the characters you type into that field only).",
+          "<strong>Our infrastructure providers, under contract:</strong> Supabase (database and authentication), Cloudflare (website delivery, cookieless Web Analytics, security and DDoS protection), and the Google Places API (city-name suggestions while you type a birth place — Google receives the characters you type into that field only).",
           "<strong>Your astrologer or pujari:</strong> the booking details needed to prepare and conduct your consultation or pooja — nothing beyond what the booking contains.",
           "<strong>Google Analytics 4:</strong> pseudonymous usage events, only if you accepted analytics.",
           "<strong>Legal disclosures:</strong> where disclosure is required by law or a lawful order of a court or government authority.",
@@ -153,7 +153,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     heading: "गोपनीयता नीति",
     intro:
       "व्योतिष व्यक्तिगत डेटा कैसे एकत्र करता है, उसका उपयोग कैसे करता है और उसे कैसे सुरक्षित रखता है — भारत के डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम, 2023 और DPDP नियम, 2025 के अनुरूप।",
-    updated: "21 नवंबर 2026",
+    updated: "2 दिसंबर 2026",
     sections: [
       {
         id: "who-we-are",
@@ -174,7 +174,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           "<strong>न्यूज़लेटर:</strong> केवल आपका ईमेल पता। आप किसी भी समय सदस्यता रद्द कर सकते हैं।",
           "<strong>साइट प्रशासक:</strong> टीम खातों में एक ईमेल पता और सुरक्षित रूप से हैश किया गया पासवर्ड होता है। व्योतिष पर कोई सार्वजनिक उपयोगकर्ता खाता नहीं है — बिना साइनअप आप हर टूल चला सकते हैं।",
           "<strong>तकनीकी और सुरक्षा डेटा:</strong> सर्वर अनुरोध लॉग (IP पता, ब्राउज़र प्रकार, समय-चिह्न) जो साइट को चालू और सुरक्षित रखने के लिए हमारे होस्टिंग और सुरक्षा ढाँचे द्वारा प्रोसेस किए जाते हैं।",
-          "<strong>विश्लेषण (Analytics):</strong> यदि — और केवल यदि — आप विश्लेषण स्वीकार करते हैं, तो हम Google Analytics 4 का उपयोग समग्र, गैर-विज्ञापन रूप में करते हैं। आपके स्पष्ट स्वीकार से पहले विश्लेषण से जुड़ी कोई चीज़ लोड नहीं होती। हम विज्ञापन ट्रैकर नहीं चलाते और डेटा नहीं बेचते।",
+          "<strong>विश्लेषण (Analytics):</strong> समग्र ट्रैफ़िक और प्रदर्शन के लिए हम कुकी-रहित Cloudflare Web Analytics (बिना कुकी, बिना क्रॉस-साइट ट्रैकिंग और बिना व्यक्तिगत प्रोफ़ाइल के) का उपयोग करते हैं। कुकी-आधारित Google Analytics 4 केवल तभी — और उसके बाद ही — लोड होता है जब आप सहमति बैनर में उसे स्पष्ट रूप से स्वीकार करते हैं। हम विज्ञापन ट्रैकर नहीं चलाते और डेटा नहीं बेचते।",
         ],
       },
       {
@@ -206,7 +206,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           "हम आपका व्यक्तिगत डेटा कभी बेचते या किराए पर नहीं देते। केवल वहीं साझा करते हैं जहाँ काम को आवश्यकता हो, इनके साथ:",
         ],
         bullets: [
-          "<strong>हमारे अवसंरचना-प्रदाता, अनुबंध के अंतर्गत:</strong> Supabase (डेटाबेस और प्रमाणीकरण), Cloudflare (वेबसाइट वितरण, सुरक्षा और DDoS संरक्षण), और Google Places API (जन्म स्थान टाइप करते समय शहर-नाम सुझाव — Google को केवल वही अक्षर मिलते हैं जो आप उस फ़ील्ड में टाइप करते हैं)।",
+          "<strong>हमारे अवसंरचना-प्रदाता, अनुबंध के अंतर्गत:</strong> Supabase (डेटाबेस और प्रमाणीकरण), Cloudflare (वेबसाइट वितरण, कुकी-रहित Web Analytics, सुरक्षा और DDoS संरक्षण), और Google Places API (जन्म स्थान टाइप करते समय शहर-नाम सुझाव — Google को केवल वही अक्षर मिलते हैं जो आप उस फ़ील्ड में टाइप करते हैं)।",
           "<strong>आपके ज्योतिषी या पुजारी:</strong> आपके परामर्श या पूजा की तैयारी और आयोजन के लिए आवश्यक बुकिंग विवरण — बुकिंग में जो है उससे आगे कुछ नहीं।",
           "<strong>Google Analytics 4:</strong> गुमनाम उपयोग-घटनाएँ, केवल तभी जब आपने विश्लेषण स्वीकार किया हो।",
           "<strong>कानूनी प्रकटीकरण:</strong> जहाँ कानून या न्यायालय या सरकारी प्राधिकरण का विधिसम्मत आदेश प्रकटीकरण अपेक्षित करे।",

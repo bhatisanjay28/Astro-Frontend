@@ -62,14 +62,14 @@ export const BASE_CHROME: Record<
   en: {
     skip: "Skip to main content",
     consent:
-      "Vyotish does not load analytics or tracking yet. When that changes we will ask here before anything non-essential runs.",
+      "Vyotish uses cookieless Cloudflare Web Analytics for aggregate traffic — no cookies or tracking. We will ask here before any cookie-based analytics run.",
     consentOk: "Got it",
     consentAria: "Cookie notice",
   },
   hi: {
     skip: "मुख्य सामग्री पर जाएँ",
     consent:
-      "व्योतिष अभी कोई एनालिटिक्स या ट्रैकिंग लोड नहीं करता। जब ऐसा होगा, तो कुछ भी अनावश्यक चलने से पहले यहीं से आपकी सहमति ली जाएगी।",
+      "व्योतिष समग्र ट्रैफ़िक के लिए कुकी-रहित Cloudflare Web Analytics का उपयोग करता है — इसमें कुकी या ट्रैकिंग नहीं है। कुकी-आधारित एनालिटिक्स से पहले यहीं सहमति ली जाएगी।",
     consentOk: "ठीक है",
     consentAria: "कुकी सूचना",
   },

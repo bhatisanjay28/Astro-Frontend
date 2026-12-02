@@ -168,8 +168,8 @@ const structuredData =
     </main>
     {chrome && <Footer lang={pageLang} />}
 
-    <!-- Cookie notice: analytics stay off until the visitor accepts — the
-         notice states that honestly and remembers acceptance in localStorage. -->
+    <!-- Cookie notice: cookieless Cloudflare Web Analytics runs for aggregate
+         traffic; cookie-based analytics stay off until the visitor accepts. -->
     {
       chrome && (
         <div class="consent-stub" data-consent-stub hidden role="region" aria-label={chromeT.consentAria}>

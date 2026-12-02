@@ -2,9 +2,9 @@
  * Site enhancements (Epic 7.4) — runtime, settings-driven, D12-compliant:
  *  1. WhatsApp float: appears when `contact_whatsapp` is set in site_settings
  *     (public /api/v1/settings).
- *  2. Analytics: only loads GA4 AFTER an explicit consent click, and only
- *     when a `ga_measurement_id` setting exists. Until then the consent
- *     banner stays honestly "no analytics".
+ *  2. Analytics: only loads cookie-based GA4 AFTER an explicit consent click,
+ *     and only when a `ga_measurement_id` setting exists. Until then the banner
+ *     discloses cookieless Cloudflare Web Analytics honestly.
  */
 
 const API_BASE = import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
