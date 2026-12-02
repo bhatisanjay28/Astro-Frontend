@@ -8,19 +8,15 @@ import {
 } from "./lib/public-response";
 
 const publicRenderedPage = /^(?:\/(?:hi\/?)?|\/(?:hi\/)?horoscope\/[^/]+\/[^/]+\/?)$/;
-type EdgeRuntime = {
-  caches?: { default?: Cache };
-  ctx: { waitUntil(promise: Promise<unknown>): void };
-};
+type EdgeCacheStorage = CacheStorage & { default?: Cache };
 
-export const onRequest = defineMiddleware(async ({ request, redirect, url, locals }, next) => {
+export const onRequest = defineMiddleware(async ({ request, redirect, url }, next) => {
   const publicHtml = publicRenderedPage.test(url.pathname);
   const documentPath = publicHtml || /^\/(?:hi\/)?panchang\/place\/?$/.test(url.pathname);
   if (documentPath && !url.pathname.endsWith("/")) {
     return redirect(publicPath(url.pathname) + url.search, 301);
   }
 
-  const runtime = (locals as { runtime?: EdgeRuntime }).runtime;
   // Public data currently varies by path only. Query URLs and clients with
   // credentials stay outside the shared HTML cache.
   const cacheEligible =
@@ -29,9 +25,22 @@ export const onRequest = defineMiddleware(async ({ request, redirect, url, local
     !url.search &&
     !request.headers.has("Authorization") &&
     !request.headers.has("Cookie");
-  const cache = cacheEligible && request.method === "GET" ? runtime?.caches?.default : undefined;
-  const cached = await cache?.match(request).catch(() => undefined);
-  if (cached) return cached;
+  const cacheKey = new Request(url.href);
+  let cache: Cache | undefined;
+  if (cacheEligible && request.method === "GET") {
+    try {
+      cache = (globalThis.caches as EdgeCacheStorage | undefined)?.default;
+      const cached = await cache?.match(cacheKey);
+      if (cached?.ok) {
+        const headers = new Headers(cached.headers);
+        headers.set("Server-Timing", 'vyotish-edge;desc="HIT"');
+        return new Response(cached.body, { status: cached.status, headers });
+      }
+    } catch {
+      // The cache is optional. Render the page if lookup is unavailable.
+      cache = undefined;
+    }
+  }
 
   const response = await next();
   if (!response.headers.get("Content-Type")?.toLowerCase().startsWith("text/html")) return response;
@@ -60,13 +69,16 @@ export const onRequest = defineMiddleware(async ({ request, redirect, url, local
     headers,
   });
   if (
-    runtime &&
     cache &&
     response.ok &&
     headers.get("Cache-Control") === publicPageCache &&
     !headers.has("Set-Cookie")
   ) {
-    runtime.ctx.waitUntil(cache.put(request, secured.clone()).catch(() => undefined));
+    try {
+      await cache.put(cacheKey, secured.clone());
+    } catch {
+      // Cache write failures must not change the public response.
+    }
   }
   return secured;
 });
