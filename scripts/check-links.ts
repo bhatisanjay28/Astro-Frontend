@@ -58,6 +58,8 @@ if (buildOnly) {
           const url = URL.parse(href, new URL(path, site));
           if (!url || (url.origin !== site.origin && url.origin !== canonical.origin)) return;
           if (/^\/admin(?:\/|$)/.test(url.pathname)) return;
+          // Cloudflare replaces mailto links with a fragment decoded in the browser.
+          if (url.pathname === "/cdn-cgi/l/email-protection" && /^#[0-9a-f]+$/i.test(url.hash)) return;
           if (!seen.has(url.pathname) && !seen.has(`${url.pathname}/`) || url.search) {
             links.set(url.pathname + url.search, path);
           }
