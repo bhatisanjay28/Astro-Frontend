@@ -10,6 +10,7 @@ import Base from "../../layouts/Base.astro";
 import { type ApiAstrologer, fetchAstrologers } from "../../lib/content";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { CONSULT_SLUG } from "../../lib/i18n/consultations";
+import { canonicalUrl } from "../../lib/public-path";
 
 export async function getStaticPaths() {
   const astrologers = (await fetchAstrologers()) ?? [];
@@ -35,9 +36,24 @@ const initials = a.name
   .toUpperCase();
 const description =
   aAbout.slice(0, 150) || t.descFallback(a.name, aTitle || "", a.expertise.slice(0, 3).join(", "));
+const url = canonicalUrl(here);
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    url,
+    mainEntity: {
+      "@type": "Person",
+      name: a.name,
+      url,
+      ...(aTitle ? { jobTitle: aTitle } : {}),
+      ...(aAbout ? { description: aAbout } : {}),
+    },
+  },
+];
 ---
 
-<Base title={`${a.name}${aTitle ? ` — ${aTitle}` : ""}${t.titleSuffix}`} description={description}>
+<Base title={`${a.name}${aTitle ? ` — ${aTitle}` : ""}${t.titleSuffix}`} description={description} jsonLd={jsonLd}>
   <section class="prof">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={withLang("/", here)}>{t.home}</a> › <a href={withLang("/consultations", here)}>{t.hub}</a> › <span aria-current="page">{a.name}</span>

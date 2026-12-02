@@ -13,15 +13,16 @@
  * unpublished HI draft never appears. /blog/page/N is gone (load-more).
  */
 import { getCollection } from "astro:content";
+import { fetchPublishedBlogTags, MIN_INDEXED_POSTS } from "../lib/blog-agg";
 import {
   fetchAllBlogPosts,
   fetchAstrologers,
   fetchBlogCategories,
-  fetchBlogTags,
   fetchPanchangCities,
   fetchPujas,
 } from "../lib/content";
 import { hiPathOf } from "../lib/i18n";
+import { publicPath } from "../lib/public-path";
 import { canonicalPairs } from "../lib/zodiac-signs";
 
 const SITE = "https://vyotish.com";
@@ -105,7 +106,7 @@ export async function GET() {
     fetchAllBlogPosts("en"),
     fetchAllBlogPosts("hi"),
     fetchBlogCategories(),
-    fetchBlogTags(),
+    fetchPublishedBlogTags(),
     fetchAstrologers(),
     fetchPujas(),
   ]);
@@ -161,35 +162,39 @@ export async function GET() {
     const paired =
       !!p.translation_group_id &&
       (posts?.posts ?? []).some((e) => e.translation_group_id === p.translation_group_id);
-    if (!paired && p.publish_at) {
-      entries.push({ loc: `/hi/blog/${p.slug}`, lastmod: p.publish_at });
+    if (!paired) {
+      entries.push({ loc: `/hi/blog/${p.slug}`, lastmod: p.publish_at ?? undefined });
     }
   }
   for (const c of categories ?? []) {
-    if (c.slug_hi) {
+    const enIndexed =
+      (posts?.posts.filter((post) => post.category_id === c.id).length ?? 0) >= MIN_INDEXED_POSTS;
+    const hiIndexed =
+      c.slug_hi &&
+      (hiPosts?.posts.filter((post) => post.category_id === c.id).length ?? 0) >= MIN_INDEXED_POSTS;
+    if (enIndexed && hiIndexed) {
       entries.push({ loc: `/blog/category/${c.slug}`, hi: `/hi/blog/category/${c.slug_hi}` });
       entries.push({ loc: `/hi/blog/category/${c.slug_hi}`, en: `/blog/category/${c.slug}` });
-    } else {
+    } else if (enIndexed) {
       entries.push({ loc: `/blog/category/${c.slug}` });
+    } else if (hiIndexed) {
+      entries.push({ loc: `/hi/blog/category/${c.slug_hi}` });
     }
   }
-  for (const t of tags ?? []) entries.push({ loc: `/blog/tag/${t.slug}` });
+  for (const { tag, total } of tags) {
+    if (total >= MIN_INDEXED_POSTS) entries.push({ loc: `/blog/tag/${tag.slug}` });
+  }
 
-  const altLink = (lang: string, href: string): string =>
-    `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`;
+  const url = (path: string) => new URL(publicPath(path), SITE).href.replace(/&/g, "&amp;");
+  const altLink = (lang: string, path: string): string =>
+    `<xhtml:link rel="alternate" hreflang="${lang}" href="${url(path)}"/>`;
   const alternates = (e: Entry): string => {
     // !== undefined, not truthiness: the home EN twin is "" (apex URL).
     if (e.hi !== undefined) {
-      return (
-        altLink("en", SITE + e.loc) +
-        altLink("hi", SITE + e.hi) +
-        altLink("x-default", SITE + e.loc)
-      );
+      return altLink("en", e.loc) + altLink("hi", e.hi) + altLink("x-default", e.loc);
     }
     if (e.en !== undefined) {
-      return (
-        altLink("en", SITE + e.en) + altLink("hi", SITE + e.loc) + altLink("x-default", SITE + e.en)
-      );
+      return altLink("en", e.en) + altLink("hi", e.loc) + altLink("x-default", e.en);
     }
     return "";
   };
@@ -200,7 +205,7 @@ export async function GET() {
     entries
       .map(
         (e) =>
-          `<url><loc>${SITE}${e.loc}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ""}${alternates(e)}</url>`,
+          `<url><loc>${url(e.loc)}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ""}${alternates(e)}</url>`,
       )
       .join("\n") +
     `\n</urlset>`;

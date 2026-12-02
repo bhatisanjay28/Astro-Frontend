@@ -8,9 +8,68 @@ import {
   type BlogCategory,
   type BlogPostSummary,
   categoryForLang,
+  fetchAllBlogPosts,
   fetchBlogCategories,
   fetchBlogPosts,
+  fetchBlogTags,
 } from "./content";
+import { publicPath } from "./public-path";
+
+let publishedSlugs: Promise<{ en: Set<string>; hi: Set<string> }> | undefined;
+
+export async function articleLinkResolver(lang: "en" | "hi") {
+  publishedSlugs ??= Promise.all([fetchAllBlogPosts("en"), fetchAllBlogPosts("hi")]).then(
+    ([en, hi]) => ({
+      en: new Set(en?.posts.map((post) => post.slug)),
+      hi: new Set(hi?.posts.map((post) => post.slug)),
+    }),
+  );
+  const slugs = await publishedSlugs;
+  return (href: string) => {
+    const match =
+      /^(?:(?:https:\/\/vyotish\.com)?\/?(?:hi\/)?blog\/(?:hi\/)?|(?:\.\/)?(?:hi\/)?)([^/?#]+)\/?([?#].*)?$/.exec(
+        href,
+      );
+    if (match?.[1]) {
+      let slug: string;
+      try {
+        slug = decodeURIComponent(match[1]);
+      } catch {
+        return href;
+      }
+      const other = lang === "en" ? "hi" : "en";
+      const target = slugs[lang].has(slug) ? lang : slugs[other].has(slug) ? other : null;
+      if (target)
+        return `${target === "hi" ? "/hi" : ""}/blog/${encodeURIComponent(slug)}/${match[2] ?? ""}`;
+    }
+    const tool =
+      /^\.?\/?(hi\/(?:kundli|matching|muhurat|panchang|calculators)(?:\/[a-z0-9-]+)*\/?)([?#].*)?$/i.exec(
+        href,
+      );
+    return tool?.[1] ? publicPath(`/${tool[1]}`) + (tool[2] ?? "") : href;
+  };
+}
+
+export const MIN_INDEXED_POSTS = 3;
+
+export function isBlogTagSlug(slug: string): boolean {
+  return /^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:-[\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*$/u.test(slug);
+}
+
+export async function fetchPublishedBlogTags(perPage = 1) {
+  const tags = (await fetchBlogTags()) ?? [];
+  const archives = await Promise.all(
+    tags
+      .filter(({ slug }) => isBlogTagSlug(slug))
+      .map(async (tag) => ({
+        tag,
+        listing: await fetchBlogPosts({ tag: tag.slug, perPage }),
+      })),
+  );
+  return archives.flatMap(({ tag, listing }) =>
+    listing?.posts.length ? [{ tag, ...listing }] : [],
+  );
+}
 
 export interface BlogEdition {
   lang: "en" | "hi";

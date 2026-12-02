@@ -26,3 +26,6 @@ skills-lock.json
 *.log
 .DS_Store
 Thumbs.db
+
+/public/images/blog/optimized/
+/src/generated/blog-images.json

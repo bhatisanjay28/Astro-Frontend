@@ -7,8 +7,9 @@
  */
 
 interface DayPayload {
-  tithi?: Array<{ name?: string }>;
-  nakshatra?: Array<{ name?: string }>;
+  date: string;
+  tithi: { name: string } | null;
+  nakshatra: { name: string } | null;
 }
 
 /* S24 — calendar chrome follows the page language (tithi/nakshatra names
@@ -71,24 +72,19 @@ function parseMonth(raw: string | null, today: string): [number, number] {
   return [Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1];
 }
 
-async function fetchDay(
+async function fetchMonth(
   apiBase: string,
   locationQuery: string,
-  dateISO: string,
+  month: string,
   signal: AbortSignal,
-): Promise<DayPayload | null> {
-  try {
-    // S24 — hi pages get localized tithi/nakshatra names (cache is lang-neutral)
-    const langQ = isHi() ? "&lang=hi" : "";
-    const res = await fetch(`${apiBase}/api/v1/panchang?${locationQuery}&date=${dateISO}${langQ}`, {
-      signal,
-    });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { data?: DayPayload };
-    return body.data ?? null;
-  } catch {
-    return null;
-  }
+): Promise<DayPayload[]> {
+  const params = new URLSearchParams(locationQuery);
+  params.set("month", month);
+  if (isHi()) params.set("lang", "hi");
+  const response = await fetch(`${apiBase}/api/v1/panchang/month?${params}`, { signal });
+  if (!response.ok) throw new Error("Panchang month unavailable");
+  const body = (await response.json()) as { data: { days: DayPayload[] } };
+  return body.data.days;
 }
 
 function setup(): void {
@@ -153,26 +149,27 @@ function setup(): void {
       enterCalendar(pm === 11 ? py + 1 : py, pm === 11 ? 0 : pm + 1);
     });
 
-    // fill cells in chunks of 6 concurrent reads
-    for (let start = 1; start <= days && !signal.aborted; start += 6) {
-      const chunk: Array<Promise<void>> = [];
-      for (let d = start; d <= Math.min(start + 5, days); d += 1) {
-        const iso = `${monthKey(y, m0)}-${String(d).padStart(2, "0")}`;
-        const cell = calEl.querySelector<HTMLElement>(`[data-cal-day="${iso}"]`);
-        if (!cell) continue;
-        chunk.push(
-          fetchDay(apiBase, locationQuery, iso, signal).then((data) => {
-            if (signal.aborted) return;
-            const tithi = data?.tithi?.[0]?.name;
-            const nak = data?.nakshatra?.[0]?.name;
-            cell.innerHTML =
-              `<span class="d">${d}</span>` +
-              `<span class="t">${tithi ? esc(tithi) : "—"}</span>` +
-              (nak ? `<span class="n">${esc(nak)}</span>` : "");
-          }),
-        );
+    try {
+      const month = await fetchMonth(apiBase, locationQuery, monthKey(y, m0), signal);
+      if (signal.aborted) return;
+      const byDate = new Map(month.map((day) => [day.date, day]));
+      for (const cell of calEl.querySelectorAll<HTMLElement>("[data-cal-day]")) {
+        const date = cell.dataset.calDay ?? "";
+        const day = byDate.get(date);
+        const tithi = day?.tithi?.name;
+        const nakshatra = day?.nakshatra?.name;
+        cell.innerHTML =
+          `<span class="d">${Number(date.slice(-2))}</span>` +
+          `<span class="t">${tithi ? esc(tithi) : "—"}</span>` +
+          (nakshatra ? `<span class="n">${esc(nakshatra)}</span>` : "");
       }
-      await Promise.all(chunk);
+    } catch {
+      if (signal.aborted) return;
+      for (const placeholder of calEl.querySelectorAll(".sk")) placeholder.textContent = "—";
+      const error = document.createElement("p");
+      error.role = "status";
+      error.textContent = hi ? "मासिक पंचांग उपलब्ध नहीं है।" : "Monthly Panchang is unavailable.";
+      calEl.append(error);
     }
   };
 

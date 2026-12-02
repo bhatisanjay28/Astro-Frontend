@@ -13,10 +13,13 @@
  *    translations array; drafts fall back to the /hi/blog hub honestly. */
 import PostCard from "../../components/blog/PostCard.astro";
 import Base from "../../layouts/Base.astro";
-import { type BlogPost, categoryForLang, fetchBlogPost } from "../../lib/content";
+import { articleLinkResolver, isBlogTagSlug } from "../../lib/blog-agg";
+import { blogImage } from "../../lib/blog-images";
+import { type BlogPost, categoryForLang } from "../../lib/content";
 import { langFromPath } from "../../lib/i18n";
 import { BLOG_CARD, BLOG_UI } from "../../lib/i18n/hubs";
 import { renderArticle } from "../../lib/markdown";
+import { canonicalUrl, publicPath } from "../../lib/public-path";
 
 interface Props {
   post: BlogPost;
@@ -26,34 +29,13 @@ const { post } = Astro.props;
 const lang = langFromPath(Astro.url.pathname);
 const hi = lang === "hi";
 const u = BLOG_UI[lang];
-const { html, toc } = await renderArticle(post.content_md);
+const media = { hero: post.featured_image_url, resolveLink: await articleLinkResolver(lang) };
+const { html: bodyHtml, toc } = await renderArticle(post.content_md, media);
 
 // lead paragraph (admin "article intro" RTE field, 0021)
-const intro = post.intro_md?.trim() ? await renderArticle(post.intro_md) : null;
-
-// reuse the feature image mid-article when the author added no images.
-// esc(): this figure is a raw template string (set:html), and admin content
-// is untrusted per D13 — backend URL validation permits quotes/equals, so an
-// unescaped featured_image_url is an attribute-breakout XSS (review [R-P1-4]).
-function esc(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-const bodyHasImages = /<img[\s>]/.test(html);
-const firstParaEnd = html.indexOf("</p>");
-const featureFigure =
-  post.featured_image_url && !bodyHasImages && firstParaEnd !== -1
-    ? `<figure class="mid-figure"><img src="${esc(post.featured_image_url)}" alt="${esc(post.alt_text ?? post.title)}" loading="lazy" width="1200" height="675" onerror="this.style.display='none'" />${
-        post.alt_text ? `<figcaption>${esc(post.alt_text)}</figcaption>` : ""
-      }</figure>`
-    : "";
-const bodyHtml = featureFigure
-  ? html.slice(0, firstParaEnd + 4) + featureFigure + html.slice(firstParaEnd + 4)
-  : html;
+const intro = post.intro_md?.trim() ? await renderArticle(post.intro_md, media) : null;
+const image = blogImage(post.featured_image_url);
+const imageSizes = "(max-width: 892px) calc(100vw - 32px), 860px";
 
 const dateFmt = new Intl.DateTimeFormat(BLOG_CARD[lang].locale, {
   day: "numeric",
@@ -63,7 +45,7 @@ const dateFmt = new Intl.DateTimeFormat(BLOG_CARD[lang].locale, {
 const date = post.publish_at ? dateFmt.format(new Date(post.publish_at)) : null;
 
 const baseHref = hi ? "/hi/blog" : "/blog";
-const canonical = post.canonical_url ?? `https://vyotish.com${baseHref}/${post.slug}`;
+const canonical = canonicalUrl(post.canonical_url ?? `${baseHref}/${post.slug}`);
 
 // language switch targets the PUBLISHED sibling article (API translations —
 // published siblings only); otherwise the hub, never a fabricated URL
@@ -157,6 +139,7 @@ const jsonLd = [
   ogType="article"
   jsonLd={jsonLd}
   langSwitch={{ en: enSwitch, hi: hiSwitch }}
+  translated={Boolean(sibling)}
 >
   <article class="art" data-article>
     <header class="art-head">
@@ -187,7 +170,7 @@ const jsonLd = [
         </span>
         {
           sibling && (
-            <a class="meta-item lang-link" href={sibling.lang === "hi" ? hiSwitch : enSwitch}>
+            <a class="meta-item lang-link" href={publicPath(sibling.lang === "hi" ? hiSwitch : enSwitch)}>
               <span class="material-symbols-outlined" aria-hidden="true">translate</span>
               <span>{u.alsoIn} {sibling.lang === "hi" ? "हिन्दी" : "English"}</span>
             </a>
@@ -196,14 +179,18 @@ const jsonLd = [
       </p>
       {
         post.featured_image_url && (
-          <img
-            class="hero"
-            src={post.featured_image_url}
-            alt={post.alt_text ?? post.title}
-            width="1200"
-            height="675"
-            onerror="this.style.display='none'"
-          />
+          <picture>
+            {image && <source type="image/avif" srcset={image.avif} sizes={imageSizes} />}
+            {image && <source type="image/webp" srcset={image.webp} sizes={imageSizes} />}
+            <img
+              class="hero"
+              src={post.featured_image_url}
+              alt={post.alt_text ?? post.title}
+              width={image?.width ?? 1200}
+              height={image?.height ?? 675}
+              fetchpriority="high"
+            />
+          </picture>
         )
       }
       <div class="share" aria-label={u.shareArticle}>
@@ -225,8 +212,8 @@ const jsonLd = [
         {
           post.tags.length > 0 && (
             <div class="tags">
-              {post.tags.map((t) => (
-                <a class="chip" href={`/blog/tag/${t.slug}`}>#{t.name}</a>
+              {post.tags.filter(({ slug }) => isBlogTagSlug(slug)).map((t) => (
+                <a class="chip" href={`/blog/tag/${t.slug}/`}>#{t.name}</a>
               ))}
             </div>
           )
@@ -270,7 +257,7 @@ const jsonLd = [
             {post.related.slice(0, 3).map((r) => (
               <PostCard
                 post={{ slug: r.slug, title: r.title, excerpt: r.excerpt, featured_image_url: null, alt_text: null, publish_at: null, reading_minutes: null }}
-                hrefOverride={`${baseHref}/${r.slug}`}
+                hrefOverride={`${baseHref}/${r.slug}/`}
               />
             ))}
           </div>

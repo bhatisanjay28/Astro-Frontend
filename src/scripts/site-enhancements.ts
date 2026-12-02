@@ -46,14 +46,19 @@ async function loadSettings(): Promise<PublicSettings | null> {
 
 function loadGtag(measurementId: string): void {
   if (document.getElementById("gtag-script")) return;
+  const analytics = window as Window & { dataLayer?: IArguments[] };
+  analytics.dataLayer ??= [];
+  window.gtag = function () {
+    // biome-ignore lint/complexity/noArguments: Google Tag consumes the gtag arguments object.
+    analytics.dataLayer?.push(arguments);
+  };
+  window.gtag("js", new Date());
+  window.gtag("config", measurementId, { anonymous_ip: true });
   const s = document.createElement("script");
   s.id = "gtag-script";
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
   document.head.appendChild(s);
-  const inline = document.createElement("script");
-  inline.textContent = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${measurementId}',{anonymous_ip:true});`;
-  document.head.appendChild(inline);
 }
 
 function upgradeConsentBanner(settings: PublicSettings): void {

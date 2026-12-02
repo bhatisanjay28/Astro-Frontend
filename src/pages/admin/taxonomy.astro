@@ -138,7 +138,7 @@ import Admin from "../../layouts/Admin.astro";
         ? cats
             .map((cat, idx) => {
               const icon = cat.icon
-                ? `<span class="material-symbols-outlined" aria-hidden="true" style="font-size:20px; color:var(--a-gold)">${esc(cat.icon)}</span>`
+                ? `<span class="material-symbols-outlined material-symbols-full" aria-hidden="true" style="font-size:20px; color:var(--a-gold)">${esc(cat.icon)}</span>`
                 : '<span class="sub">—</span>';
               const active =
                 cat.is_active === false

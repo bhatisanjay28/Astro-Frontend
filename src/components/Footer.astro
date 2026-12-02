@@ -28,6 +28,7 @@ interface Props {
 }
 const { lang = "en" } = Astro.props;
 const f = FOOTER[lang];
+const year = new Date().getUTCFullYear();
 const hi = lang === "hi";
 // S24: on Hindi pages every footer link carries the /hi prefix (all twin
 // routes exist now); on English pages hrefs pass through unchanged.
@@ -136,7 +137,7 @@ const legal = f.legal;
       <strong>{f.disclaimerLead}</strong> {f.disclaimerBody}
     </p>
     <div class={`legal-row ${hi ? "hi-text" : ""}`}>
-      <div>{f.copyright}</div>
+      <div>{f.copyright(year)}</div>
       <div>{f.guidance}</div>
     </div>
   </div>

@@ -1,8 +1,11 @@
 ---
 import HomePage from "../../components/pages/HomePage.astro";
+import { loadHomePage } from "../../lib/home-page";
+import { publicPageCache } from "../../lib/public-response";
 export const prerender = false;
-Astro.response.headers.set("Cache-Control", "no-store");
+const data = await loadHomePage("hi");
+Astro.response.headers.set("Cache-Control", data.fresh ? publicPageCache : "no-store");
 /** Hindi home (S24) — the full bilingual home, same body as the EN page but
  * rendered in Hindi: dict chrome, hi-preferring DB merge, Hindi live widgets. */
 ---
-<HomePage lang="hi" />
+<HomePage lang="hi" {data} />

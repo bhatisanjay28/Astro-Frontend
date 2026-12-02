@@ -54,7 +54,9 @@ const T = hi
       vikram: "विक्रम",
       shaka: "शक",
       dayEnd: " (दिन-अंत)",
-      provisional: "⚠ अनंतिम समय",
+      provisional:
+        "सूर्योदय और सूर्यास्त के बीच दिन को आठ समान भागों में बाँटकर गणना की गई। ज्योतिषी की समीक्षा बाकी है।",
+      nextDay: " (अगला दिन)",
     }
   : {
       ariaLabel: `Panchang for ${cityName}`,
@@ -88,7 +90,9 @@ const T = hi
       vikram: "Vikram",
       shaka: "Shaka",
       dayEnd: " (day end)",
-      provisional: "⚠ provisional timings",
+      provisional:
+        "Calculated by dividing daylight into eight equal parts. Jyotishi review is pending.",
+      nextDay: " (next day)",
     };
 ---
 
@@ -267,6 +271,19 @@ const T = hi
           var hm = p.hindu_month || {};
           var prim = hm.primary || hm.purnimanta || {};
           var sv = p.samvat || {};
+          var dateInZone = new Intl.DateTimeFormat("en", {
+            timeZone: p.timezone, year: "numeric", month: "2-digit", day: "2-digit"
+          });
+          var panchangDay = dateInZone.format(new Date(p.vedic_day.sunrise));
+          var moonEvents = [[T.moonrise, p.moonrise], [T.moonset, p.moonset]]
+            .sort(function (a, b) {
+              return (a[1] ? Date.parse(a[1]) : Infinity) - (b[1] ? Date.parse(b[1]) : Infinity);
+            })
+            .map(function (event) {
+              if (!event[1]) return cell(event[0], "—");
+              var nextDay = dateInZone.format(new Date(event[1])) !== panchangDay;
+              return cell(event[0], fmt(event[1], p.timezone) + (nextDay ? T.nextDay : ""));
+            }).join("");
           grid.innerHTML =
             cell(T.tithi, p.tithi[0] ? p.tithi[0].name : "—") +
             cell(T.nakshatra, p.nakshatra[0] ? p.nakshatra[0].name : "—", p.nakshatra[0] && p.nakshatra[0].name_hi !== p.nakshatra[0].name ? p.nakshatra[0].name_hi : "") +
@@ -274,8 +291,7 @@ const T = hi
             cell(T.karana, p.karana[0] ? p.karana[0].name : "—") +
             cell(T.sunrise, fmt(p.vedic_day.sunrise, p.timezone)) +
             cell(T.sunset, fmt(p.vedic_day.sunset, p.timezone)) +
-            cell(T.moonrise, p.moonrise ? fmt(p.moonrise, p.timezone) : "—") +
-            cell(T.moonset, p.moonset ? fmt(p.moonset, p.timezone) : "—") +
+            moonEvents +
             cell(T.hinduMonth, prim.name ? prim.name + (hm.adhika ? T.adhika : "") : "—", prim.name_hi && prim.name_hi !== prim.name ? prim.name_hi : "") +
             cell(T.samvat, sv.vikram ? T.vikram + " " + sv.vikram + " · " + T.shaka + " " + sv.shaka : "—");
           limbsEl.innerHTML =

@@ -154,6 +154,7 @@ const LEGACY: Array<[string, string]> = [
               if (!a) return null;
               const bm = bandmark(a.rating);
               const extra = combined ? payload.areas?.[combined] : null;
+              const extraBand = extra ? bandmark(extra.rating) : null;
               return (
                 <article class={`hzd-card${combined ? " wide" : ""}`}>
                   <h3>
@@ -161,10 +162,12 @@ const LEGACY: Array<[string, string]> = [
                     {bm && <span class={`hzd-bandmark ${a.rating}`}>{bm.glyph} {bm.label}</span>}
                   </h3>
                   <p>{a.text}</p>
+                  {a.rating_basis && <p class="hzd-note">{a.rating_basis}</p>}
                   {extra && combined && (
                     <>
-                      <h4>{AREA[combined] ?? combined}</h4>
+                      <h4>{AREA[combined] ?? combined} {extraBand && <span class={`hzd-bandmark ${extra.rating}`}>{extraBand.glyph} {extraBand.label}</span>}</h4>
                       <p>{extra.text}</p>
+                      {extra.rating_basis && <p class="hzd-note">{extra.rating_basis}</p>}
                     </>
                   )}
                   {key === "health" && payload.chandrashtama && blocks.chandrashtama_tag && (
@@ -251,6 +254,7 @@ const LEGACY: Array<[string, string]> = [
                     {bm && <span class={`hzd-bandmark ${a.rating}`}>{bm.glyph} {bm.label}</span>}
                   </h3>
                   <p>{a.text}</p>
+                  {a.rating_basis && <p class="hzd-note">{a.rating_basis}</p>}
                 </article>
               );
             })}

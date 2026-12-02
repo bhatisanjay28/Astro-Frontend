@@ -1,7 +1,10 @@
 ---
 import HomePage from "../components/pages/HomePage.astro";
+import { loadHomePage } from "../lib/home-page";
+import { publicPageCache } from "../lib/public-response";
 export const prerender = false;
-Astro.response.headers.set("Cache-Control", "no-store");
+const data = await loadHomePage("en");
+Astro.response.headers.set("Cache-Control", data.fresh ? publicPageCache : "no-store");
 /** English home — thin wrapper over the shared HomePage body (S24). */
 ---
-<HomePage lang="en" />
+<HomePage lang="en" {data} />

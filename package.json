@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "bun scripts/build-blog-images.ts && astro build && bun scripts/finalize-cloudflare-output.ts",
     "preview": "bun scripts/preview-static.ts",
     "check": "astro check",
     "lint": "biome check src",
@@ -27,6 +27,8 @@
     "@astrojs/check": "^0.9.4",
     "@biomejs/biome": "^2.6.8",
     "@tailwindcss/vite": "^4.3.5",
+    "jose": "^6.2.19",
+    "sharp": "0.35.5",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.0"
   },

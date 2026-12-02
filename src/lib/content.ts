@@ -349,7 +349,14 @@ export interface HoroscopePayload {
   thought?: { text: string; theme: number; source: string };
   areas?: Record<
     string,
-    { text: string; rating: string; pb: string; retro: boolean; source: string }
+    {
+      text: string;
+      rating: string;
+      rating_basis?: string;
+      pb: string;
+      retro: boolean;
+      source: string;
+    }
   >;
   dos?: { text: string; house: number; source: string };
   donts?: { text: string; house: number; source: string };
@@ -389,7 +396,10 @@ export interface HoroscopePayload {
     active: boolean;
     phases: Array<{ label: string; label_hi: string; months_en: string; months_hi: string }>;
   };
-  year_areas?: Record<string, { text: string; rating: string; driver: string; source: string }>;
+  year_areas?: Record<
+    string,
+    { text: string; rating: string; rating_basis?: string; driver: string; source: string }
+  >;
   month_table?: Array<{ month: string; month_hi: string; clause: string; rating: string }>;
 }
 

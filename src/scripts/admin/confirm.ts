@@ -23,9 +23,11 @@ function ensureDialog(): HTMLDialogElement {
   if (dlg) return dlg;
   dlg = document.createElement("dialog");
   dlg.id = "confirm-dlg";
+  dlg.setAttribute("aria-labelledby", "confirm-title");
+  dlg.setAttribute("aria-describedby", "confirm-message");
   dlg.innerHTML = `
-    <h2 class="dlg-title"></h2>
-    <p class="dlg-msg"></p>
+    <h2 id="confirm-title" class="dlg-title"></h2>
+    <p id="confirm-message" class="dlg-msg"></p>
     <input class="dlg-type" hidden autocomplete="off" spellcheck="false" aria-label="Type the confirmation phrase" />
     <div class="dlg-actions">
       <button type="button" class="btn ghost dlg-cancel">Cancel</button>
@@ -37,11 +39,14 @@ function ensureDialog(): HTMLDialogElement {
 
 export function confirmDialog(opts: ConfirmOpts): Promise<boolean> {
   const d = ensureDialog();
-  el<HTMLHeadingElement>(".dlg-title", d)!.textContent = opts.title;
-  el<HTMLParagraphElement>(".dlg-msg", d)!.textContent = opts.message;
-  const okBtn = el<HTMLButtonElement>(".dlg-ok", d)!;
-  const cancelBtn = el<HTMLButtonElement>(".dlg-cancel", d)!;
-  const typeInput = el<HTMLInputElement>(".dlg-type", d)!;
+  const title = el<HTMLHeadingElement>(".dlg-title", d);
+  const message = el<HTMLParagraphElement>(".dlg-msg", d);
+  const okBtn = el<HTMLButtonElement>(".dlg-ok", d);
+  const cancelBtn = el<HTMLButtonElement>(".dlg-cancel", d);
+  const typeInput = el<HTMLInputElement>(".dlg-type", d);
+  if (!title || !message || !okBtn || !cancelBtn || !typeInput) return Promise.resolve(false);
+  title.textContent = opts.title;
+  message.textContent = opts.message;
   okBtn.textContent = opts.confirmText ?? "Confirm";
   okBtn.className = opts.danger ? "btn dlg-ok danger" : "btn dlg-ok";
   cancelBtn.textContent = opts.cancelText ?? "Cancel";

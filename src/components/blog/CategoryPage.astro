@@ -9,7 +9,7 @@ import BlogFeatured from "../../components/blog/BlogFeatured.astro";
 import BlogSidebar from "../../components/blog/BlogSidebar.astro";
 import PostCard from "../../components/blog/PostCard.astro";
 import Base from "../../layouts/Base.astro";
-import { type BlogEdition, jsonForScript } from "../../lib/blog-agg";
+import { jsonForScript, MIN_INDEXED_POSTS } from "../../lib/blog-agg";
 import {
   API_BASE,
   type BlogCategory,
@@ -51,6 +51,11 @@ const enUrl = `/blog/category/${category.slug}`;
 const hiUrl = category.slug_hi ? `/hi/blog/category/${category.slug_hi}` : "/hi/blog/";
 const langHrefs = { en: enUrl, hi: hiUrl };
 const langSwitch = { en: enUrl, hi: hiUrl };
+const intro =
+  category.description?.trim() ||
+  (hi
+    ? `व्योतिष के ${cl.name} विषय पर प्रकाशित लेख पढ़ें।`
+    : `Explore Vyotish articles about ${cl.name}, with explanations of the concepts and how they are used in Vedic astrology.`);
 
 const featuredHref = featured
   ? hi
@@ -61,12 +66,9 @@ const featuredHref = featured
 
 <Base
   title={`${cl.name} ${hi ? "लेख" : "Articles"} | Vyotish Blog`}
-  description={
-    category.description ??
-    (hi
-      ? `व्योतिष ब्लॉग की श्रेणी ${cl.name} के सभी प्रकाशित लेख।`
-      : `All ${cl.name} articles from the Vyotish team — original Vedic astrology education, computed and checked.`)
-  }
+  description={intro}
+  noindex={posts.length < MIN_INDEXED_POSTS}
+  translated={Boolean(category.slug_hi)}
   langSwitch={langSwitch}
 >
   <section class="blogx" data-blog-listing data-blog-category={category.slug}>
@@ -78,9 +80,7 @@ const featuredHref = featured
           <span aria-current="page">{cl.name}</span>
         </nav>
         <h1>{cl.name}</h1>
-        {
-          category.description && <p class="b-hero-lede">{category.description}</p>
-        }
+        <p class="b-hero-lede">{intro}</p>
       </div>
     </header>
 

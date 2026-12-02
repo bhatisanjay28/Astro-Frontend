@@ -290,7 +290,8 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
     build: (d) => {
       const houses = (d.mars_houses ?? {}) as Record<string, unknown>;
       const manglik = d.is_manglik === true;
-      const cancelled = d.cancelled === true;
+      const cancelled =
+        d.cancelled === true && Boolean(d.from_lagna || d.from_moon || d.from_venus);
       const chips: Chip[] = [
         { label: "From Lagna", value: d.from_lagna ? "Yes" : "No" },
         { label: "From Moon", value: d.from_moon ? "Yes" : "No" },
@@ -300,8 +301,8 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
         chips.push({ label: "Cancellation", value: str(d.cancellation_reason), status: "info" });
       return {
         eyebrow: "MANGAL DOSHA",
-        main: manglik ? (cancelled ? "Manglik — cancelled" : "Manglik") : "Not Manglik",
-        status: manglik && !cancelled ? "bad" : manglik ? "info" : "good",
+        main: cancelled ? "Dosha cancelled" : manglik ? "Manglik" : "Not Manglik",
+        status: cancelled ? "info" : manglik ? "bad" : "good",
         chips,
         details: [
           {
@@ -310,7 +311,7 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
               row("House from Lagna", houses.lagna),
               row("House from Moon", houses.moon),
               row("House from Venus", houses.venus),
-              str(d.cancellation_reason) ? row("Cancellation reason", d.cancellation_reason) : null,
+              cancelled ? row("Cancellation reason", d.cancellation_reason) : null,
               str(d.gender) ? row("Gender (informational)", d.gender) : null,
             ].filter(Boolean) as Array<[string, string]>,
           },
@@ -390,14 +391,15 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
   },
 
   "/calculators/transits": {
-    hide: ["as_of", "timezone", "grahas"],
+    hide: ["as_of", "timezone", "location_label", "grahas"],
     build: (d) => {
       const grahas = list(d.grahas) as Array<Record<string, unknown>>;
       return {
         eyebrow: "CURRENT SKY",
         main: fmtDateTime(d.as_of),
         chips: [
-          { label: "Location", value: str(d.timezone) },
+          ...(d.location_label ? [{ label: "Location", value: str(d.location_label) }] : []),
+          { label: "Timezone", value: str(d.timezone) },
           { label: "Bodies", value: str(grahas.length) },
         ],
         details: [

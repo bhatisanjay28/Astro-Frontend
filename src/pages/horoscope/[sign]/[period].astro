@@ -1,6 +1,8 @@
 ---
 import SignPage from "../../../components/horoscope/SignPage.astro";
+import { fetchHoroscopePage } from "../../../lib/content";
 import { HOROSCOPE_PERIODS, HOROSCOPE_SIGNS } from "../../../lib/horoscope-routes";
+import { publicPageCache } from "../../../lib/public-response";
 import NotFound from "../../404.astro";
 
 export const prerender = false;
@@ -8,8 +10,10 @@ export const prerender = false;
 const { sign: signSlug, period } = Astro.params;
 const sign = HOROSCOPE_SIGNS.find((item) => item.slug === signSlug);
 const valid = sign && period && HOROSCOPE_PERIODS.includes(period);
-Astro.response.headers.set("Cache-Control", "no-store");
+const page = valid ? await fetchHoroscopePage(period, sign.slug, "en") : null;
+const fresh = page?.row && !page.stale && !page.row.is_sample;
+Astro.response.headers.set("Cache-Control", fresh ? publicPageCache : "no-store");
 if (!valid) Astro.response.status = 404;
 ---
 
-{valid ? <SignPage lang="en" sign={sign} period={period} /> : <NotFound />}
+{valid ? <SignPage lang="en" sign={sign} period={period} {page} /> : <NotFound />}

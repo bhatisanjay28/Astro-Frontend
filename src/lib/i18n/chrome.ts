@@ -91,7 +91,7 @@ export const FOOTER: Record<
     legalAria: string;
     disclaimerLead: string;
     disclaimerBody: string;
-    copyright: string;
+    copyright: (year: number) => string;
     guidance: string;
     tools: Array<{ label: string; href: string }>;
     legal: Array<{ label: string; href: string }>;
@@ -112,7 +112,7 @@ export const FOOTER: Record<
     disclaimerLead: "Astrological Disclaimer:",
     disclaimerBody:
       "Astrology content, horoscope readings, and calculation tools provided on Vyotish are for philosophical guidance, self-discovery, and cultural informational purposes only. Astrological outcomes cannot be guaranteed. This platform does not provide or replace certified medical diagnoses, legal counsel, psychiatric therapy, or licensed financial planning.",
-    copyright: `© ${new Date().getFullYear()} Vyotish Platform. All rights reserved.`,
+    copyright: (year) => `© ${year} Vyotish Platform. All rights reserved.`,
     guidance: "Astrological content is for guidance, not a substitute for professional advice.",
     tools: [
       { label: "Free Janam Kundli", href: "/kundli" },
@@ -146,7 +146,7 @@ export const FOOTER: Record<
     disclaimerLead: "ज्योतिषीय अस्वीकरण:",
     disclaimerBody:
       "व्योतिष पर दी गई ज्योतिषीय सामग्री, राशिफल वाचन और गणना यंत्र केवल दार्शनिक मार्गदर्शन, आत्म-अन्वेषण और सांस्कृतिक जानकारी के उद्देश्य से हैं। ज्योतिषीय परिणामों की गारंटी नहीं दी जा सकती। यह मंच प्रमाणित चिकित्सा निदान, कानूनी सलाह, मनोचिकित्सीय उपचार या लाइसेंसी वित्तीय योजना नहीं देता, न ही इनका विकल्प है।",
-    copyright: `© ${new Date().getFullYear()} व्योतिष प्लेटफ़ॉर्म। सर्वाधिकार सुरक्षित।`,
+    copyright: (year) => `© ${year} व्योतिष प्लेटफ़ॉर्म। सर्वाधिकार सुरक्षित।`,
     guidance: "ज्योतिषीय सामग्री मार्गदर्शन के लिए है — किसी विशेषज्ञ सलाह का विकल्प नहीं।",
     tools: [
       { label: "मुफ्त जन्म कुंडली", href: "/kundli" },

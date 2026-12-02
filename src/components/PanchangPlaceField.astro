@@ -1,7 +1,7 @@
 ---
-import PlaceField from "./PlaceField.astro";
 import { langFromPath } from "../lib/i18n";
 import { PANCHANG_HUB } from "../lib/i18n/hubs";
+import PlaceField from "./PlaceField.astro";
 
 const t = PANCHANG_HUB[langFromPath(Astro.url.pathname)];
 ---

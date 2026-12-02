@@ -61,7 +61,7 @@ import Admin from "../../layouts/Admin.astro";
       <td>${m.size_bytes ? `${Math.round(Number(m.size_bytes) / 1024)} KB` : "—"}</td>
       <td>${m.used_in < 0 ? '<span class="badge">scan?</span>' : m.used_in > 0 ? `<span class="badge used">${m.used_in}</span>` : '<span class="badge">0</span>'}</td>
       <td>${fmtDate(m.created_at)}</td>
-      <td><input readonly value="${esc(m.url)}" style="max-width:260px; font-size:11px" onclick="this.select()" /></td>
+      <td><input readonly value="${esc(m.url)}" style="max-width:260px; font-size:11px" data-select-url /></td>
       <td>${delBtn}</td>
     </tr>`;
   };
@@ -117,6 +117,8 @@ import Admin from "../../layouts/Admin.astro";
   });
 
   document.addEventListener("click", async (ev) => {
+    const urlInput = (ev.target as HTMLElement).closest<HTMLInputElement>("[data-select-url]");
+    if (urlInput) urlInput.select();
     const b = (ev.target as HTMLElement).closest("button[data-del]") as HTMLElement | null;
     if (!b) return;
     const used = Number(b.dataset.used ?? "0");

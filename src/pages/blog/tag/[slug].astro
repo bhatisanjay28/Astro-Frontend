@@ -1,29 +1,27 @@
 ---
 import PostCard from "../../../components/blog/PostCard.astro";
 import Base from "../../../layouts/Base.astro";
-import { fetchBlogPosts, fetchBlogTags } from "../../../lib/content";
+import { fetchPublishedBlogTags, MIN_INDEXED_POSTS } from "../../../lib/blog-agg";
+import type { BlogPostSummary, BlogTag } from "../../../lib/content";
 
 /** /blog/tag/{slug} — all published posts carrying one tag (Epic 6.3). */
 
 export async function getStaticPaths() {
-  const tags = (await fetchBlogTags()) ?? [];
-  const paths: Array<{ params: { slug: string }; props: { tag: { slug: string; name: string } } }> =
-    [];
-  for (const tag of tags) {
-    const result = await fetchBlogPosts({ tag: tag.slug, perPage: 50 });
-    if (result && result.posts.length > 0) {
-      paths.push({ params: { slug: tag.slug }, props: { tag } });
-    }
-  }
-  return paths;
+  return (await fetchPublishedBlogTags(50)).map((archive) => ({
+    params: { slug: archive.tag.slug },
+    props: archive,
+  }));
 }
 
-const { tag } = Astro.props as { tag: { slug: string; name: string } };
-const result = await fetchBlogPosts({ tag: tag.slug, perPage: 50 });
-const posts = result?.posts ?? [];
+const { tag, posts, total } = Astro.props as {
+  tag: BlogTag;
+  posts: BlogPostSummary[];
+  total: number;
+};
 ---
 
 <Base
+  noindex={total < MIN_INDEXED_POSTS}
   title={`Articles tagged “${tag.name}” | Vyotish Blog`}
   description={`All Vyotish articles tagged ${tag.name} — original Vedic astrology education.`}
 >
@@ -39,7 +37,7 @@ const posts = result?.posts ?? [];
       ) : (
         <div class="grid">
           {posts.map((p) => (
-            <PostCard post={p} />
+            <PostCard post={p} hrefOverride={`/${p.lang === "hi" ? "hi/" : ""}blog/${p.slug}/`} />
           ))}
         </div>
       )

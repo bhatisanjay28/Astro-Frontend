@@ -53,7 +53,7 @@ const subjects = t.subjects[kind];
   </div>
   <div>
     <FieldLabel forId="bk-phone" label={t.phone} required class={labelClass} />
-    <input class={inputClass} id="bk-phone" name="phone" type="tel" required placeholder="+91 98765 43210" />
+    <input class={inputClass} id="bk-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+91 98765 43210" />
   </div>
   <div>
     <label class={labelClass} for="bk-email">{t.emailOptional}</label>

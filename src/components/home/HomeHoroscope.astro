@@ -121,6 +121,12 @@ const STALE_LINE = hi
   </div>
 </section>
 
+<style>
+  @media (pointer: coarse), (max-width: 480px) {
+    [data-period] { min-width: 44px; min-height: 44px; }
+  }
+</style>
+
 <script define:vars={{ apiBase: import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev", unavailableLine: UNAVAILABLE_LINE, pageBase, lang }}>
   (function () {
     var API = apiBase;

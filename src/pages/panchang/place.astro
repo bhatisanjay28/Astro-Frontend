@@ -1,10 +1,10 @@
 ---
-import Base from "../../layouts/Base.astro";
 import PanchangDetail from "../../components/PanchangDetail.astro";
 import PanchangPlaceField from "../../components/PanchangPlaceField.astro";
+import Base from "../../layouts/Base.astro";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { PANCHANG_CITY } from "../../lib/i18n/panchang-city";
-import { apiBase, resolvePanchangPlace, type PanchangPlaceResult } from "../../lib/panchang-place";
+import { apiBase, type PanchangPlaceResult, resolvePanchangPlace } from "../../lib/panchang-place";
 
 export const prerender = false;
 
@@ -16,18 +16,23 @@ const hi = langFromPath(Astro.url.pathname) === "hi";
 const t = PANCHANG_CITY[hi ? "hi" : "en"];
 const placeId = Astro.url.searchParams.get("place_id");
 const { resolved } = Astro.props;
-const { place, status } = resolved ?? await resolvePanchangPlace(placeId);
+const { place, status } = resolved ?? (await resolvePanchangPlace(placeId));
 if (!resolved) {
   Astro.response.status = status;
   Astro.response.headers.set("X-Robots-Tag", "noindex");
 }
 
 const query = Astro.url.search;
-const langSwitch = { en: "/panchang/place/" + query, hi: "/hi/panchang/place/" + query };
+const langSwitch = { en: `/panchang/place/${query}`, hi: `/hi/panchang/place/${query}` };
 const citySlug = placeId?.startsWith("city:") ? placeId.slice(5) : undefined;
-const message = status === 503
-  ? (hi ? "स्थान सेवा अभी उपलब्ध नहीं है। कुछ देर बाद फिर कोशिश करें।" : "The place service is temporarily unavailable. Please try again shortly.")
-  : (hi ? "यह स्थान नहीं मिला। नीचे किसी शहर को खोजें।" : "This place could not be found. Search for a city below.");
+const message =
+  status === 503
+    ? hi
+      ? "स्थान सेवा अभी उपलब्ध नहीं है। कुछ देर बाद फिर कोशिश करें।"
+      : "The place service is temporarily unavailable. Please try again shortly."
+    : hi
+      ? "यह स्थान नहीं मिला। नीचे किसी शहर को खोजें।"
+      : "This place could not be found. Search for a city below.";
 ---
 
 <Base

@@ -23,7 +23,7 @@ const t = UTILITY[lang];
 
 <aside class="chrome-reset bg-light-surface-variant dark:bg-dark-surface-variant border-b border-light-outline-variant/60 dark:border-dark-outline-variant/40 py-2 px-4 sm:px-8">
   <div class="max-w-7xl mx-auto flex items-center justify-between">
-    <div class="flex items-center gap-4 text-light-outline dark:text-dark-outline">
+    <div class="hidden min-[480px]:flex items-center gap-4 text-light-outline dark:text-dark-outline">
       <span class="inline-flex items-center gap-1 font-body text-body-sm">
         <span class="material-symbols-outlined text-title-md text-accent">auto_awesome</span>
         {t.precision}
@@ -31,7 +31,7 @@ const t = UTILITY[lang];
       <span class="hidden md:inline text-light-outline font-body text-body-sm">|</span>
       <span class="hidden md:inline font-body text-body-sm">{t.calc}</span>
     </div>
-    <div class="flex items-center gap-4">
+    <div class="ml-auto flex items-center gap-4">
       <!-- Language Switcher. The ACTIVE language renders as a plain span
            (aria-current) — a javascript:void(0) link is both a fake link for
            AT and would be blocked once CSP ships (UX audit F5). Inactive one

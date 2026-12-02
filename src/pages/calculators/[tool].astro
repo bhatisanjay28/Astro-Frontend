@@ -595,7 +595,7 @@ const here = Astro.url.pathname;
   const form = document.querySelector<HTMLFormElement>("form[data-calc-endpoint]");
   const box = document.querySelector<HTMLElement>("[data-calc-result]");
   if (form && box) {
-    const toolSlug = location.pathname.split("/").pop() ?? "";
+    const toolSlug = location.pathname.split("/").filter(Boolean).pop() ?? "";
     const placeRequired = form.getAttribute("data-place-required") === "true";
     // S24 — UI strings follow the page language; option values/endpoints stay EN
     const T = CALC_TOOL[document.documentElement.lang === "hi" ? "hi" : "en"];
@@ -653,6 +653,7 @@ const here = Astro.url.pathname;
       }
 
       const base = form.getAttribute("data-calc-endpoint") ?? "";
+      const placeLabel = placeInput?.value.trim();
       // S24 — hi pages ask the backend for Hindi values + interpretations
       const qsFull = new URLSearchParams(qs);
       if (document.documentElement.lang === "hi") qsFull.set("lang", "hi");
@@ -669,7 +670,9 @@ const here = Astro.url.pathname;
             box.innerHTML = `<p class="hint err">${esc(msg)}${ok ? "" : esc(T.checkInputs)}</p>`;
             return;
           }
-          renderCalculatorResult(base, j.data ?? {}, j.meta ?? null, box);
+          const data = j.data ?? {};
+          if (toolSlug === "transits" && placeLabel) data.location_label = placeLabel;
+          renderCalculatorResult(base, data, j.meta ?? null, box);
           // Epic 7.4 — consent-gated analytics; no-op unless GA4 is loaded
           const w = window as unknown as { vyTrack?: (event: string, props: unknown) => void };
           w.vyTrack?.("calculator_used", { tool: toolSlug });

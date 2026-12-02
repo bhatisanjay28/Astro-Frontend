@@ -1,6 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { fetchHoroscopePage } from "../../lib/content";
+import type { HoroscopePage } from "../../lib/content";
 import {
   type HoroLang,
   LORD_HI,
@@ -30,16 +30,15 @@ export interface Props {
   lang: HoroLang;
   sign: HoroscopeSign;
   period: string;
+  page: HoroscopePage | null;
 }
 
-const { lang, sign, period } = Astro.props;
+const { lang, sign, period, page } = Astro.props;
 const hi = lang === "hi";
 const R = hi ? "राशिफल" : "Rashiphal";
 const title = PERIOD_TITLE[lang][period] ?? "";
 const hubHref = hi ? "/hi/horoscope/" : "/horoscope/";
 
-// The API serves the current IST window or a labelled fallback.
-const page = await fetchHoroscopePage(period, sign.slug, lang);
 const row = page?.row ?? null;
 const blocks = page?.blocks ?? {};
 

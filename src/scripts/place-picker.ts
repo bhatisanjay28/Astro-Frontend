@@ -82,6 +82,13 @@ function injectStyles(): void {
 const bound = new WeakSet<HTMLElement>();
 /** per-field state re-derivation (used by setupField and rebind) */
 const derivers = new WeakMap<HTMLElement, () => void>();
+const resolutions = new WeakMap<HTMLElement, Promise<void>>();
+
+export function pendingPlaceSelections(form: HTMLFormElement): Promise<void>[] {
+  return [...form.querySelectorAll<HTMLElement>("[data-place-field]")]
+    .map((field) => resolutions.get(field))
+    .filter((resolution) => resolution !== undefined);
+}
 
 function setupField(field: HTMLElement): void {
   if (bound.has(field)) return;
@@ -158,6 +165,7 @@ function setupField(field: HTMLElement): void {
     input.value = "";
     cancelSuggestions();
     resolveRequest?.abort();
+    resolutions.delete(field);
     clearRoles();
     items = [];
     session = makeSession();
@@ -201,12 +209,16 @@ function setupField(field: HTMLElement): void {
     resolveRequest?.abort();
     resolveRequest = new AbortController();
     const { signal } = resolveRequest;
+    clearRoles();
     input.value = s.label;
     say(PP("Resolving coordinates…", "निर्देशांक हल किए जा रहे हैं…"));
     close();
-    fetch(`${API_BASE}/api/v1/places/resolve?place_id=${encodeURIComponent(s.place_id)}`, {
-      signal,
-    })
+    const resolution = fetch(
+      `${API_BASE}/api/v1/places/resolve?place_id=${encodeURIComponent(s.place_id)}`,
+      {
+        signal,
+      },
+    )
       .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (signal.aborted) return;
@@ -266,7 +278,11 @@ function setupField(field: HTMLElement): void {
             "स्थान सेवा तक पहुँच नहीं मिली — कृपया फिर कोशिश करें।",
           ),
         );
+      })
+      .finally(() => {
+        if (resolutions.get(field) === resolution) resolutions.delete(field);
       });
+    resolutions.set(field, resolution);
   };
 
   const fetchSuggest = (q: string): void => {
@@ -328,6 +344,7 @@ function setupField(field: HTMLElement): void {
     const hadSelection = isSelected();
     cancelSuggestions();
     resolveRequest?.abort();
+    resolutions.delete(field);
     clearRoles();
     if (hadSelection) session = makeSession();
     items = [];
@@ -375,7 +392,7 @@ function setupField(field: HTMLElement): void {
       // focus moved back inside the field (e.g. × keeps it via mousedown) — skip
       if (field.contains(document.activeElement)) return;
       // AC-4: free text without a pick must never look valid
-      if (input.value.trim() && !isSelected())
+      if (input.value.trim() && !isSelected() && !resolutions.has(field))
         setError(PP("Please select a city from the list.", "कृपया सूची से एक शहर चुनें।"));
     }, 150),
   );
@@ -399,8 +416,6 @@ void (async () => {
   injectStyles();
   document.querySelectorAll<HTMLElement>("[data-place-field]").forEach(setupField);
 })();
-
-export {};
 
 declare global {
   interface Window {

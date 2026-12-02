@@ -118,8 +118,40 @@ export interface RenderedArticle {
   toc: TocEntry[];
 }
 
+interface ArticleMedia {
+  hero?: string | null;
+  resolveLink?: (href: string) => string;
+}
+
+function prepareArticle(node: Element | Root, media: ArticleMedia): void {
+  node.children = node.children.filter((child) => {
+    if (child.type !== "element") return true;
+    if (child.tagName === "img") {
+      const src = child.properties.src;
+      if (media.hero && typeof src === "string") {
+        const site = "https://vyotish.com";
+        try {
+          if (new URL(src, site).href === new URL(media.hero, site).href) return false;
+        } catch {
+          // Keep media that does not match the hero.
+        }
+      }
+      child.properties.loading = "lazy";
+    }
+    if (child.tagName === "a" && typeof child.properties.href === "string") {
+      child.properties.href = media.resolveLink?.(child.properties.href) ?? child.properties.href;
+    }
+    const hadContent = child.children.length > 0;
+    prepareArticle(child, media);
+    return !hadContent || child.children.length > 0 || child.tagName !== "p";
+  });
+}
+
 /** Render untrusted markdown to sanitised HTML + heading TOC. */
-export async function renderArticle(md: string): Promise<RenderedArticle> {
+export async function renderArticle(
+  md: string,
+  media: ArticleMedia = {},
+): Promise<RenderedArticle> {
   let toc: TocEntry[] = [];
   const html = await unified()
     .use(remarkParse)
@@ -127,6 +159,7 @@ export async function renderArticle(md: string): Promise<RenderedArticle> {
     .use(remarkRehype, { allowDangerousHtml: false })
     .use(rehypeSanitize, schema)
     .use(() => (tree: Root) => {
+      prepareArticle(tree, media);
       wrapFigures(tree);
     })
     .use(rehypeSlug)

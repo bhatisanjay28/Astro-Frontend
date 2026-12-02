@@ -17,6 +17,7 @@ import Header from "../components/Header.astro";
 import UtilityBar from "../components/UtilityBar.astro";
 import { hasHiTwin, hiPathOf, langFromPath, switcherHrefs } from "../lib/i18n";
 import { BASE_CHROME } from "../lib/i18n/chrome";
+import { canonicalUrl as canonicalDocument } from "../lib/public-path";
 
 interface Props {
   title: string;
@@ -33,11 +34,13 @@ interface Props {
   ogType?: string;
   /** JSON-LD blocks (structured data, Epic 7.1) */
   jsonLd?: Array<Record<string, unknown>>;
+  noindex?: boolean;
   /** Blog redesign: explicit language-switcher targets (both editions exist
    * or one falls back to the blog hub). Overrides the mechanical i18n switch —
    * blog EN/HI slugs differ (name vs slug_hi) and HI article twins only exist
    * when the sibling is PUBLISHED, which only the page itself knows. */
   langSwitch?: { en: string; hi: string };
+  translated?: boolean;
 }
 
 const {
@@ -49,9 +52,11 @@ const {
   ogImage,
   ogType = "website",
   jsonLd = [],
+  noindex = false,
   langSwitch,
+  translated,
 } = Astro.props;
-const canonicalUrl = canonical ?? `https://vyotish.com${Astro.url.pathname}`;
+const canonicalUrl = canonicalDocument(canonical ?? Astro.url.pathname);
 const themeLock = lockDark ? "dark" : null;
 
 // Language-switcher hrefs + hreflang alternates (S24): computed from the page
@@ -69,7 +74,21 @@ const hiAlt = langSwitch
   : pageLang === "hi"
     ? Astro.url.pathname
     : hiPathOf(Astro.url.pathname);
-const showAlternates = langSwitch ? enAlt !== hiAlt : hasHiTwin(enAlt);
+const showAlternates = translated ?? (langSwitch ? enAlt !== hiAlt : hasHiTwin(enAlt));
+const structuredData =
+  jsonLd.length > 0 || noindex || !chrome || (Astro.response.status ?? 200) >= 400
+    ? jsonLd
+    : [
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          url: canonicalUrl,
+          name: title,
+          description,
+          inLanguage: pageLang,
+          isPartOf: { "@id": "https://vyotish.com/#website" },
+        },
+      ];
 ---
 
 <!doctype html>
@@ -78,6 +97,7 @@ const showAlternates = langSwitch ? enAlt !== hiAlt : hasHiTwin(enAlt);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:title" content={title} />
@@ -90,22 +110,22 @@ const showAlternates = langSwitch ? enAlt !== hiAlt : hasHiTwin(enAlt);
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="application/rss+xml" title="Vyotish Blog" href="/blog/rss.xml" />
     <title>{title}</title>
-    {jsonLd.length > 0 && (
-      <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd.length === 1 ? jsonLd[0] : jsonLd)} />
+    {structuredData.length > 0 && (
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData.length === 1 ? structuredData[0] : structuredData).replace(/</g, "\\u003c")} />
     )}
     {
       showAlternates && (
-        <link rel="alternate" hreflang="en" href={`https://vyotish.com${enAlt}`} />
+        <link rel="alternate" hreflang="en" href={canonicalDocument(enAlt)} />
       )
     }
     {
       showAlternates && (
-        <link rel="alternate" hreflang="hi" href={`https://vyotish.com${hiAlt}`} />
+        <link rel="alternate" hreflang="hi" href={canonicalDocument(hiAlt)} />
       )
     }
     {
       showAlternates && (
-        <link rel="alternate" hreflang="x-default" href={`https://vyotish.com${enAlt}`} />
+        <link rel="alternate" hreflang="x-default" href={canonicalDocument(enAlt)} />
       )
     }
     <script is:inline src="/turnstile.js" defer></script>

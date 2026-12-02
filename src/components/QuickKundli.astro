@@ -75,12 +75,12 @@ const { apiBase } = Astro.props;
         .then(function (j) {
           var d = j.data;
           var moon = d.grahas.filter(function (g) { return g.planet === "Moon"; })[0];
-          var current = d.dasha.mahadashas[0];
+          var current = d.dasha.current;
           out.innerHTML =
             '<div class="res-grid">' +
             '<div class="res"><div class="k">Lagna</div><div class="v">' + d.lagna.sign + " · " + d.lagna.nakshatra + "</div></div>" +
             '<div class="res"><div class="k">Moon sign (Rashi)</div><div class="v">' + moon.sign + " · " + moon.nakshatra + " pada " + moon.pada + "</div></div>" +
-            '<div class="res"><div class="k">Current Maha-dasha</div><div class="v">' + current.lord + " (till " + new Date(current.end).toLocaleDateString() + ")</div></div>" +
+            '<div class="res"><div class="k">Current Maha-dasha</div><div class="v">' + (current ? current.mahadasha_lord : "—") + "</div></div>" +
             "</div>" +
             '<p class="fine">Charts (North/South Indian SVG) and interpretations arrive with Epic 4. Birth data is processed for this request only — never stored.</p>';
           out.removeAttribute("hidden");

@@ -9,6 +9,7 @@ import Base from "../../layouts/Base.astro";
 import { type ApiPuja, fetchPujas } from "../../lib/content";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { POOJAN_SLUG } from "../../lib/i18n/poojan";
+import { canonicalUrl } from "../../lib/public-path";
 
 export async function getStaticPaths() {
   const pujas = (await fetchPujas()) ?? [];
@@ -28,9 +29,19 @@ const glossName = hi && p.name_hi ? p.name : p.name_hi;
 // S24 — admin Hindi description surfaces on the hi page when filled.
 const descText = hi && p.description_hi ? p.description_hi : p.description;
 const description = p.purpose || descText?.slice(0, 150) || t.descFallback(displayName);
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: displayName,
+    url: canonicalUrl(here),
+    description,
+    provider: { "@id": "https://vyotish.com/#organization" },
+  },
+];
 ---
 
-<Base title={t.title(displayName)} description={description}>
+<Base title={t.title(displayName)} description={description} jsonLd={jsonLd}>
   <section class="prof">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={withLang("/", here)}>{t.home}</a> › <a href={withLang("/poojan", here)}>{t.hub}</a> › <span aria-current="page">{displayName}</span>

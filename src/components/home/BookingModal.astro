@@ -48,7 +48,7 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <FieldLabel forId="bk-phone" label={t.bmPhone} required class={`block font-label text-label-sm font-medium mb-1 text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} />
-          <input id="bk-phone" type="tel" required placeholder="+91 98765 43210" class="w-full px-3 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm" />
+          <input id="bk-phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+91 98765 43210" class="w-full px-3 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm" />
         </div>
         <div>
           <FieldLabel forId="bk-email" label={t.bmEmail} optional optionalText={` ${t.optional}`} class={`block font-label text-label-sm font-medium mb-1 text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} />

@@ -177,6 +177,7 @@ function setupFinder(apiBase: string) {
     clear();
     const values = new FormData(form);
     const location = readLocation(String(values.get("city") ?? ""));
+    const cityLabel = form.querySelector<HTMLInputElement>("[data-place-input]")?.value.trim();
     if (!location) {
       error.textContent = t.errCity;
       return;
@@ -205,6 +206,7 @@ function setupFinder(apiBase: string) {
       if (signal.aborted) return;
       const format = windowClock(result.timezone);
       timeZoneLabel.textContent = result.timezone;
+      if (cityLabel) out.append(element("p", "location", cityLabel));
       out.append(timeZoneLabel);
       if (result.scope === "calendar_screen") {
         const invitation = element("p", "df");

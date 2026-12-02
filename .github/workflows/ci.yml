@@ -8,12 +8,15 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "20 2 * * 1"
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,8 +31,22 @@ jobs:
       - name: Astro check (types)
         run: bun run check
 
+      - name: Build (static output)
+        run: bun run build
+
+      - name: Verify sitemap URLs in the build
+        run: bun scripts/check-links.ts --build
+
       - name: Lint
         run: bun run lint
 
-      - name: Build (static output)
-        run: bun run build
+  check-live-links:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: Check sitemap and same-site links
+        run: bun scripts/check-links.ts

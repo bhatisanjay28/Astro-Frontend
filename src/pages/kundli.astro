@@ -227,11 +227,13 @@ const notes = (await fetchContentBlocks("kundli.", lang)) ?? {};
       var bySign = signPlanets(d.grahas);
       chartWrap.innerHTML = style === "south" ? southSVG(bySign) : northSVG(d.lagna.signIndex, byHouse);
 
+      var current = d.dasha.current;
+      var dateFormat = new Intl.DateTimeFormat(locale, { timeZone: d.birth.timezone, day: "2-digit", month: "short", year: "numeric" });
       summaryEl.innerHTML =
         '<div class="s-grid">' +
         '<div class="s"><div class="k">' + sumLagna + '</div><div class="v">' + sname(d.lagna.sign) + " · " + d.lagna.nakshatra + padaLbl + d.lagna.pada + "</div></div>" +
         '<div class="s"><div class="k">' + sumBirth + '</div><div class="v">' + d.birth.date + " " + d.birth.time + " · " + d.birth.timezone + "</div></div>" +
-        '<div class="s"><div class="k">' + sumDasha + '</div><div class="v">' + pname(d.dasha.mahadashas[0].lord) + "</div></div>" +
+        '<div class="s"><div class="k">' + sumDasha + '</div><div class="v">' + (current ? pname(current.mahadasha_lord) : "—") + "</div></div>" +
         "</div>";
 
       planetsEl.innerHTML =
@@ -245,7 +247,7 @@ const notes = (await fetchContentBlocks("kundli.", lang)) ?? {};
       dashaEl.innerHTML =
         "<thead><tr><th>" + thLord + "</th><th>" + thStart + "</th><th>" + thEnd + "</th><th>" + thYears + "</th></tr></thead><tbody>" +
         d.dasha.mahadashas.map(function (m) {
-          return "<tr><td>" + pname(m.lord) + "</td><td>" + new Date(m.start).toLocaleDateString(locale) + "</td><td>" + new Date(m.end).toLocaleDateString(locale) + "</td><td>" + m.years + "</td></tr>";
+          return "<tr><td>" + pname(m.lord) + "</td><td>" + dateFormat.format(new Date(m.start)) + "</td><td>" + dateFormat.format(new Date(m.end)) + "</td><td>" + m.years + "</td></tr>";
         }).join("") +
         "</tbody>";
 

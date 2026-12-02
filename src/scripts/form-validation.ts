@@ -28,6 +28,8 @@
  * when they land).
  */
 
+import { pendingPlaceSelections } from "./place-picker";
+
 interface Rule {
   el: HTMLElement;
   errEl: HTMLElement;
@@ -43,6 +45,7 @@ const MSG = {
     requiredText: "This field is required.",
     name: "Please enter your name.",
     phone: "Please enter your phone number.",
+    phoneFormat: "Enter a phone number with 7 to 15 digits.",
     place: "Please select your place of birth from the list.",
     checkbox: "Please confirm to continue.",
     summary: (n: number) => `Please fix ${n} ${n === 1 ? "field" : "fields"} to continue.`,
@@ -51,6 +54,7 @@ const MSG = {
     requiredText: "यह फ़ील्ड आवश्यक है।",
     name: "कृपया अपना नाम दर्ज करें।",
     phone: "कृपया अपना फ़ोन नंबर दर्ज करें।",
+    phoneFormat: "कृपया 7 से 15 अंकों वाला फ़ोन नंबर दर्ज करें।",
     place: "कृपया सूची से अपनी जन्म स्थली चुनें।",
     checkbox: "कृपया आगे बढ़ने के लिए पुष्टि करें।",
     summary: (n: number) => `कृपया जारी रखने के लिए ${n} फ़ील्ड ठीक करें।`,
@@ -157,6 +161,10 @@ export function installFormValidation(
           ? (r.message ?? (r.el.name === "name" ? msg().name : msg().requiredText))
           : null;
       }
+      if (r.el.type === "tel" && !r.invalid) {
+        const digits = value.replace(/\D/g, "").length;
+        if (!/^\+?[\d\s()-]+$/.test(value) || digits < 7 || digits > 15) return msg().phoneFormat;
+      }
       return r.invalid?.(value) ?? null;
     };
     const errEl = ensureErrEl(r.el);
@@ -226,10 +234,32 @@ export function installFormValidation(
   // submit gate — form capture: runs AFTER the DateField document-capture
   // guard (which has already enforced dt state), BEFORE the page's bubble
   // fetch handler (which never sees a blocked submission).
+  let awaitingPlace = false;
   form.addEventListener(
     "submit",
-    (e) => {
+    async (e: SubmitEvent) => {
       summary.hidden = true;
+      const pending = pendingPlaceSelections(form);
+      if (awaitingPlace || pending.length > 0) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (awaitingPlace) return;
+        awaitingPlace = true;
+        try {
+          let selections = pending;
+          while (selections.length > 0) {
+            await Promise.all(selections);
+            selections = pendingPlaceSelections(form);
+          }
+        } finally {
+          awaitingPlace = false;
+        }
+        const submitter = e.submitter;
+        if (form.isConnected) {
+          form.requestSubmit(submitter?.isConnected ? submitter : undefined);
+        }
+        return;
+      }
       const failed: Rule[] = entries.filter((e) => {
         const message = e.validate();
         if (message) show(e, message);
@@ -265,6 +295,7 @@ export function installFormValidation(
         ? (entry.el as HTMLElement)
         : entry.el.querySelector<HTMLElement>("[data-place-input]");
       if (!ctrl || (ctrl !== target && !ctrl.contains(target))) continue;
+      if (entry.el.matches("[data-place-field]")) continue;
       if (!entry.validate()) clear(entry);
     }
   });
@@ -292,6 +323,7 @@ export function installFormValidation(
   form.addEventListener("focusout", (e) => {
     const target = e.target as HTMLElement;
     if (target.closest("[data-dt]")) return; // picker owns blur there
+    if (target.closest("[data-place-field]")) return; // picker owns blur and pending feedback
     for (const entry of entries) {
       const ctrl = entry.el.matches("input, select, textarea")
         ? (entry.el as HTMLElement)
