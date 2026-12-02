@@ -37,10 +37,10 @@ const EVENTS = [
 >
   <section class="mt">
     <h1 class={hi ? "hi-text" : ""}>{t.h1}</h1>
-    <p class={`lede ${hi ? "hi-text" : ""}`} set:html={t.lede} />
+    <p class={`lede ${hi ? "hi-text" : ""}`}>{t.lede}</p>
   </section>
 
-  <section class="today" aria-labelledby="today-h">
+  <section class="today" aria-labelledby="today-h" data-muhurat-api={apiBase}>
     <h2 id="today-h" class={hi ? "hi-text" : ""}>{t.todayH}</h2>
     <div class="toolbar">
       <div class="tb-city">
@@ -55,9 +55,9 @@ const EVENTS = [
       </div>
       <p class={`def-note ${hi ? "hi-text" : ""}`}>{t.defNote}</p>
     </div>
-    <div class="windows" data-mt-out>
-      <div class={`cell skeleton ${hi ? "hi-text" : ""}`}>{t.loading}</div>
-    </div>
+    <p class="muhurat-status" data-mt-status role="status"></p>
+    <div class="windows" data-mt-out></div>
+    <noscript><p>{t.enableJs}</p></noscript>
   </section>
 
   <section class="finder" aria-labelledby="finder-h">
@@ -81,116 +81,13 @@ const EVENTS = [
       </div>
       <button type="submit" class={hi ? "hi-text" : ""}>{t.submit}</button>
     </form>
-    <div class={`mf-error ${hi ? "hi-text" : ""}`} data-mf-error hidden>{t.errFinder}</div>
-    <div class="mf-out" data-mf-out hidden aria-live="polite"></div>
+    <p class="muhurat-status" data-mf-status role="status"></p>
+    <p class={`mf-error ${hi ? "hi-text" : ""}`} data-mf-error role="alert"></p>
+    <div class="mf-out" data-mf-out hidden></div>
   </section>
 
   <script>
-    // S18 — shared validation gate for the finder: From/To dates + city are
-    // markup-driven (all required); no text rules. The city message follows
-    // the page language (module scripts read <html lang>).
-    import { installFormValidation } from "../../scripts/form-validation";
-    import { MUHURAT } from "../../lib/i18n/muhurat";
-    const mfLang = document.documentElement.lang === "hi" ? "hi" : "en";
-    const mfForm = document.querySelector<HTMLFormElement>("[data-mf-form]");
-    // the finder's City is a location, not a birth place — keep the gate's
-    // message in the field's own context (its inline check stays as fallback)
-    if (mfForm) installFormValidation(mfForm, { placeMessage: MUHURAT[mfLang].errCity });
-  </script>
-
-  <script is:inline define:vars={{
-    apiBase, locale: t.locale, loading: t.loading, avoid: t.avoid, unavailToday: t.unavailToday,
-    errCity: t.errCity, failPre: t.failPre, exclPre: t.exclPre, exclPost: t.exclPost,
-    verdicts: t.verdicts, windowNames: t.windowNames,
-  }}>
-    (function () {
-      function wname(n) { return windowNames[n] || n; }
-      function fmt(iso, tz) {
-        try {
-          return new Intl.DateTimeFormat(locale, { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
-        } catch (e) { return "—"; }
-      }
-      function dayName(iso, tz) {
-        try {
-          return new Intl.DateTimeFormat(locale, { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
-        } catch (e) { return ""; }
-      }
-
-      // --- today block ---
-      var citySel = document.querySelector("[data-mt-city]");
-      var out = document.querySelector("[data-mt-out]");
-      function loadToday() {
-        var parts = citySel.value.split(",");
-        var url = apiBase + "/api/v1/muhurat/today?lat=" + parts[0] + "&lng=" + parts[1] + "&tz=" + encodeURIComponent(parts[2]);
-        out.innerHTML = '<div class="cell skeleton">' + loading + "</div>";
-        fetch(url).then(function (r) { return r.json(); }).then(function (j) {
-          var d = j.data;
-          var rows = [];
-          d.auspicious.forEach(function (s) {
-            rows.push('<div class="cell good"><div class="sn">' + wname(s.name) + '</div><div class="st">' + fmt(s.start, d.timezone) + " – " + fmt(s.end, d.timezone) + "</div></div>");
-          });
-          d.inauspicious.forEach(function (s) {
-            rows.push('<div class="cell bad"><div class="sn">' + wname(s.name) + '</div><div class="st">' + fmt(s.start, d.timezone) + " – " + fmt(s.end, d.timezone) + '</div><div class="ss">' + avoid + "</div></div>");
-          });
-          out.innerHTML = rows.join("");
-        }).catch(function () { out.innerHTML = '<div class="cell">' + unavailToday + "</div>"; });
-      }
-      citySel.addEventListener("change", loadToday);
-      // the place picker writes the hidden input directly — listen for it
-      var mtField = citySel.closest("[data-place-field]");
-      if (mtField) mtField.addEventListener("place:selected", loadToday);
-      loadToday();
-
-      // --- finder ---
-      var form = document.querySelector("[data-mf-form]");
-      var mfErr = document.querySelector("[data-mf-error]");
-      var mfOut = document.querySelector("[data-mf-out]");
-      form.addEventListener("submit", function (e) {
-        e.preventDefault();
-        mfErr.setAttribute("hidden", "");
-        var f = new FormData(form);
-        var cityRaw = String(f.get("city") || "");
-        if (!cityRaw || cityRaw.split(",").length < 3) {
-          mfErr.textContent = errCity;
-          mfErr.removeAttribute("hidden");
-          return;
-        }
-        var city = cityRaw.split(",");
-        fetch(apiBase + "/api/v1/muhurat/find", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            event: f.get("event"),
-            from: f.get("from"),
-            to: f.get("to"),
-            lat: parseFloat(city[0]),
-            lng: parseFloat(city[1]),
-            tz: city[2],
-          }),
-        })
-          .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
-          .then(function (j) {
-            var res = j.data;
-            var html = '<p class="disc">' + res.disclaimer + "</p>";
-            res.days.forEach(function (day) {
-              var badge = day.verdict === "suitable" ? "ok" : day.verdict === "conditional" ? "cond" : "no";
-              var fails = day.failing_rules.map(function (fr) { return fr.rule_name; }).join("; ") || "—";
-              html += '<div class="day ' + badge + '"><div class="dh"><span>' + dayName(day.date + "T00:00:00Z", res.timezone) + '</span><span class="badge ' + badge + '">' + (verdicts[day.verdict] || day.verdict) + "</span></div>";
-              html += '<div class="df">' + failPre + fails + "</div>";
-              day.candidate_windows.forEach(function (w) {
-                html += '<div class="win">' + wname(w.name) + ": " + fmt(w.start, res.timezone) + " – " + fmt(w.end, res.timezone) + (w.exclusions.length ? exclPre + w.exclusions.map(wname).join(", ") + exclPost : "") + "</div>";
-              });
-              html += "</div>";
-            });
-            mfOut.innerHTML = html;
-            mfOut.removeAttribute("hidden");
-          })
-          .catch(function () {
-            mfOut.setAttribute("hidden", "");
-            mfErr.removeAttribute("hidden");
-          });
-      });
-    })();
+    import "../../scripts/muhurat";
   </script>
 
   <style is:global>
@@ -226,7 +123,7 @@ const EVENTS = [
     .cell.skeleton { display: flex; align-items: center; color: var(--text-dim); }
     .finder form { display: grid; gap: var(--space-3); }
     .finder .row { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-    .finder button {
+    .finder button[type="submit"] {
       min-height: var(--target-min);
       padding: 0 var(--space-5);
       background: var(--color-accent);
@@ -238,11 +135,12 @@ const EVENTS = [
       justify-self: start;
     }
     .mf-error { color: var(--color-error-text); margin-top: var(--space-3); font-size: 14px; }
+    .muhurat-status { color: var(--text-muted); font-size: 14px; margin-bottom: var(--space-3); }
+    .muhurat-status:empty, .mf-error:empty { margin: 0; }
     .mf-out { margin-top: var(--space-4); }
-    .disc { color: var(--text-faint); font-size: 12.5px; border: 1px dashed var(--border-gold-soft); border-radius: var(--radius-card); padding: var(--space-3); margin-bottom: var(--space-4); line-height: 1.6; }
     .day { background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-4); margin-bottom: var(--space-3); }
     .day.no { opacity: 0.75; }
-    .dh { display: flex; justify-content: space-between; align-items: center; color: var(--ivory); font-weight: 500; }
+    .dh { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: space-between; align-items: center; color: var(--ivory); font-weight: 500; }
     .badge { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; border-radius: var(--radius-pill); padding: 4px 10px; }
     .badge.ok { background: var(--color-auspicious-bg); color: var(--color-auspicious-text); }
     .badge.ok::before { content: "✓ "; }

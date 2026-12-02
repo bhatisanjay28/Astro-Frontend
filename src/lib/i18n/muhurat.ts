@@ -17,6 +17,7 @@ export const MUHURAT: Record<
     yourCity: string;
     defNote: string;
     loading: string;
+    enableJs: string;
     avoid: string;
     unavailToday: string;
     finderH: string;
@@ -27,9 +28,13 @@ export const MUHURAT: Record<
     submit: string;
     errFinder: string;
     errCity: string;
+    errRange: string;
+    noSolarDay: string;
+    noSolarDates: string;
+    resultsReady: string;
+    noWindows: string;
+    partialRules: string;
     failPre: string;
-    exclPre: string;
-    exclPost: string;
     events: Record<string, string>;
     verdicts: Record<string, string>;
     windowNames: Record<string, string>;
@@ -41,11 +46,12 @@ export const MUHURAT: Record<
     description:
       "Today's auspicious and inauspicious windows (Abhijit, Brahma Muhurta, Rahu Kaal) and an event-wise muhurat finder.",
     h1: "Muhurat",
-    lede: "Today's auspicious and inauspicious periods for your city, plus an event-wise finder. <strong>Treat the windows as indicative only — for an important occasion, confirm the muhurat in a personal consultation.</strong>",
+    lede: "See today's traditional time periods or find windows for an event in your city's local time.",
     todayH: "Today",
     yourCity: "Your city",
     defNote: "Defaults to New Delhi — pick your city above for local windows.",
     loading: "Loading…",
+    enableJs: "Enable JavaScript to load local windows and use the finder.",
     avoid: "avoid",
     unavailToday: "Unavailable right now.",
     finderH: "Muhurat finder",
@@ -54,11 +60,16 @@ export const MUHURAT: Record<
     to: "To",
     city: "City",
     submit: "Find muhurat windows",
-    errFinder: "Could not run the finder — check the range (max 62 days) and try again.",
+    errFinder: "The finder is temporarily unavailable. Please try again.",
     errCity: "Please select the city from the suggestions.",
-    failPre: "Failing rules: ",
-    exclPre: " (excludes ",
-    exclPost: ")",
+    errRange: "Enter a valid date range of 1 to 62 days.",
+    noSolarDay: "Sunrise or sunset is unavailable for this place and date.",
+    noSolarDates: "Sunrise or sunset is unavailable for the selected dates.",
+    resultsReady: "Search complete.",
+    noWindows: "No matching windows in this date range.",
+    partialRules:
+      "These windows use calendar-based criteria. A personalised muhurat also depends on birth charts and the ceremony.",
+    failPre: "Criteria not met: ",
     events: {
       marriage: "Marriage",
       engagement: "Engagement",
@@ -72,12 +83,16 @@ export const MUHURAT: Record<
       travel: "Travel",
     },
     verdicts: {
-      suitable: "Suitable",
+      suitable: "Matching window",
       conditional: "Conditional",
-      not_suitable: "Not suitable",
+      unsuitable: "No matching window",
+      unavailable: "Unavailable",
     },
     windowNames: {
       Abhijit: "Abhijit",
+      "Abhijit Muhurat": "Abhijit Muhurat",
+      "Eligible window": "Eligible window",
+      "Choghadiya window": "Choghadiya window",
       "Brahma Muhurta": "Brahma Muhurta",
       "Rahu Kaal": "Rahu Kaal",
       Yamaganda: "Yamaganda",
@@ -91,11 +106,12 @@ export const MUHURAT: Record<
     title: "आज का मुहूर्त और मुहूर्त खोज | Vyotish",
     description: "आज की शुभ और अशुभ अवधियाँ (अभिजीत, ब्रह्म मुहूर्त, राहु काल) और अवसर-वार मुहूर्त खोज।",
     h1: "मुहूर्त",
-    lede: "आपके शहर के लिए आज की शुभ और अशुभ अवधियाँ, साथ में अवसर-वार मुहूर्त खोज। <strong>इन अवधियों को केवल संकेत मानें — किसी महत्वपूर्ण अवसर के लिए मुहूर्त की पुष्टि व्यक्तिगत परामर्श में करें।</strong>",
+    lede: "अपने शहर के स्थानीय समय में आज की पारंपरिक अवधियाँ देखें या किसी अवसर का मुहूर्त खोजें।",
     todayH: "आज",
     yourCity: "आपका शहर",
     defNote: "डिफ़ॉल्ट नई दिल्ली — स्थानीय अवधियों के लिए ऊपर अपना शहर चुनें।",
     loading: "लोड हो रहा है…",
+    enableJs: "स्थानीय समय और मुहूर्त खोज के लिए जावास्क्रिप्ट चालू करें।",
     avoid: "से बचें",
     unavailToday: "अभी उपलब्ध नहीं।",
     finderH: "मुहूर्त खोज",
@@ -104,11 +120,16 @@ export const MUHURAT: Record<
     to: "तक",
     city: "शहर",
     submit: "मुहूर्त अवधियाँ खोजें",
-    errFinder: "खोज नहीं चल सकी — अवधि जाँचें (अधिकतम 62 दिन) और फिर कोशिश करें।",
+    errFinder: "मुहूर्त खोज अभी उपलब्ध नहीं है। कृपया फिर कोशिश करें।",
     errCity: "कृपया सुझावों में से शहर चुनें।",
-    failPre: "अनुपयुक्त नियम: ",
-    exclPre: " (छोड़कर: ",
-    exclPost: ")",
+    errRange: "1 से 62 दिनों की मान्य अवधि चुनें।",
+    noSolarDay: "इस स्थान और तिथि के लिए सूर्योदय या सूर्यास्त उपलब्ध नहीं है।",
+    noSolarDates: "चुनी हुई तिथियों के लिए सूर्योदय या सूर्यास्त उपलब्ध नहीं है।",
+    resultsReady: "खोज पूरी हुई।",
+    noWindows: "इस अवधि में कोई उपयुक्त समय नहीं मिला।",
+    partialRules:
+      "ये अवधियाँ पंचांग के नियमों पर आधारित हैं। व्यक्तिगत मुहूर्त में जन्म कुंडली और संस्कार का भी विचार होता है।",
+    failPre: "अपूर्ण मानदंड: ",
     events: {
       marriage: "विवाह",
       engagement: "सगाई",
@@ -122,12 +143,16 @@ export const MUHURAT: Record<
       travel: "यात्रा",
     },
     verdicts: {
-      suitable: "उपयुक्त",
+      suitable: "मान्य अवधि",
       conditional: "सशर्त",
-      not_suitable: "अनुपयुक्त",
+      unsuitable: "उपयुक्त समय नहीं",
+      unavailable: "उपलब्ध नहीं",
     },
     windowNames: {
       Abhijit: "अभिजीत",
+      "Abhijit Muhurat": "अभिजीत मुहूर्त",
+      "Eligible window": "उपयुक्त अवधि",
+      "Choghadiya window": "चौघड़िया अवधि",
       "Brahma Muhurta": "ब्रह्म मुहूर्त",
       "Rahu Kaal": "राहु काल",
       Yamaganda: "यमगंड",
