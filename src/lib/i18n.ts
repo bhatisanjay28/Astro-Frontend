@@ -1,24 +1,25 @@
 /**
- * Site-wide language core (S24). The site is bilingual under a mechanical
+ * Site-wide language core (S24 / S27). The site is bilingual under a mechanical
  * prefix scheme: every public EN route has a Hindi twin at the same path
- * under /hi (e.g. /kundli/ ↔ /hi/kundli/). One source of truth decides:
+ * under /hi (e.g. /kundli/ ↔ /hi/kundli/, /astrology/learn/<slug>/ ↔
+ * /hi/astrology/learn/<slug>/). One source of truth decides:
  *  - which language a path IS (langFromPath),
  *  - where its counterpart lives (hiPathOf / enPathOf),
- *  - which hrefs stay untranslated (hasHiTwin) — blog articles remain in
- *    their original language (owner requirement #5), so deep blog routes
- *    have NO /hi twin; the /hi/blog/ hub links the EN articles.
+ *  - which hrefs stay untranslated (hasHiTwin) — deep blog routes use explicit
+ *    translation slugs via Base's langSwitch prop; /blog itself has a twin.
  * withLang() is the one helper every component uses to keep a visitor's
- * language sticky across navigation (owner requirement #2).
+ * language sticky across navigation.
  *
  * Admin/coming-soon are chrome-less or internal — never translated.
  */
 
 export type Lang = "en" | "hi";
 
-/** Path prefixes whose deep routes have NO /hi twin (blog articles stay EN;
- * /blog itself — the listing hub — DOES have one). Admin is internal chrome.
- * Learn articles are original-language scholarship too (same policy as blog)
- * — /astrology/learn/ itself has a twin, its article slugs do not. */
+/** Path prefixes whose deep routes have NO mechanical /hi twin (blog articles
+ * pass explicit langSwitch because slugs can differ; /blog itself — the
+ * listing hub — DOES have one). Admin is internal chrome. Learn articles DO
+ * share slugs under /hi/astrology/learn/<slug>/ (S27) and also pass explicit
+ * langSwitch from the API translations array. */
 const NO_TWIN_EXACT = new Set(["/coming-soon"]);
 const NO_TWIN_PREFIXES = ["/blog/", "/admin"];
 
@@ -40,18 +41,15 @@ export function hiPathOf(enPath: string): string {
   return `/hi${enPath}`;
 }
 
-/** Does this EN path have a prerendered Hindi twin? (blog/learn deep routes
- * don't; their hubs do.) Astro page paths carry a trailing slash ("/blog/"),
- * so it is normalized before matching. */
+/** Does this EN path have a prerendered Hindi twin? (blog deep routes resolve
+ * via explicit langSwitch; hubs and learn articles twin mechanically.) Astro
+ * page paths carry a trailing slash ("/blog/"), so it is normalized before
+ * matching. */
 export function hasHiTwin(enPath: string): boolean {
   const stripped = enPath.split("#")[0].split("?")[0].replace(/\/+$/, "");
   const clean = stripped === "" ? "/" : stripped;
   if (clean === "/" || clean === "/blog") return true;
   if (NO_TWIN_EXACT.has(clean)) return false;
-  // learn article slugs stay EN — but the learn hub keeps its twin
-  if (clean.startsWith("/astrology/learn/") && clean.slice("/astrology/learn/".length) !== "") {
-    return false;
-  }
   return !NO_TWIN_PREFIXES.some((p) => clean.startsWith(p));
 }
 
@@ -81,12 +79,8 @@ export function switcherHrefs(currentPath: string): { en: string; hi: string } {
   const lang = langFromPath(currentPath);
   const en = enPathOf(currentPath);
   if (lang === "hi") return { en, hi: currentPath };
-  // EN side: blog/learn deep routes fall back to their Hindi hub (never /hi/
-  // home for a page whose twin lives elsewhere).
-  const hi = hasHiTwin(en)
-    ? hiPathOf(en)
-    : en.startsWith("/astrology/learn/")
-      ? "/hi/astrology/learn/"
-      : "/hi/blog/";
+  // EN side: blog deep routes without explicit langSwitch fall back to their
+  // Hindi hub (never /hi/ home for a page whose twin lives elsewhere).
+  const hi = hasHiTwin(en) ? hiPathOf(en) : "/hi/blog/";
   return { en: currentPath, hi };
 }

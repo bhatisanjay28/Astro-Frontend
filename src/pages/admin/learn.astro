@@ -1,0 +1,395 @@
+---
+/** /admin/learn — Learn articles list (S27). Mirrors /admin/posts with
+ * URL-synced filters, sort_order ordering, highlight-only badge for Hindi
+ * placeholders without body prose yet, bulk publish/unpublish/trash,
+ * EN↔HI translation create/jump, and Trash restore + typed-slug purge. */
+import Admin from "../../layouts/Admin.astro";
+---
+
+<Admin title="Learn articles | Vyotish Admin" active="learn">
+  <h1>Learn articles</h1>
+  <p><a class="btn" href="/admin/learn/edit">+ New learn article</a></p>
+
+  <div class="tabs">
+    <button type="button" id="tab-live">All articles</button>
+    <button type="button" id="tab-trash">Trash</button>
+  </div>
+
+  <div class="bulkbar" id="bulkbar" hidden>
+    <span><span class="count" id="bulk-count">0</span> selected</span>
+    <button type="button" class="btn ghost" id="bulk-publish">Publish</button>
+    <button type="button" class="btn ghost" id="bulk-unpublish">Unpublish</button>
+    <button type="button" class="btn danger" id="bulk-trash">Trash</button>
+    <span class="autosave" id="bulk-note"></span>
+  </div>
+
+  <form id="filters" class="toolbar" role="search" aria-label="Filter learn articles">
+    <select id="f-status" aria-label="Article status">
+      <option value="">All statuses</option>
+      <option value="draft">Draft</option>
+      <option value="published">Published</option>
+      <option value="archived">Archived</option>
+    </select>
+    <select id="f-lang" aria-label="Article language">
+      <option value="">All languages</option>
+      <option value="en">English</option>
+      <option value="hi">हिन्दी</option>
+    </select>
+    <input id="f-q" type="search" aria-label="Search learn titles" placeholder="Search titles or slugs…" />
+    <select id="f-sort" aria-label="Sort learn articles">
+      <option value="sort_order.asc">Display order</option>
+      <option value="updated_at.desc">Recently updated</option>
+      <option value="updated_at.asc">Oldest updated</option>
+      <option value="title.asc">Title A–Z</option>
+      <option value="created_at.desc">Recently created</option>
+    </select>
+    <button type="submit" class="btn ghost">Apply</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th id="th-chk" style="width:28px"><input type="checkbox" id="chk-all" class="chk" aria-label="Select all on page" /></th>
+        <th>Title</th><th>Status &amp; content</th><th>Order</th><th>Pairing</th><th>Updated</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+  </table>
+  <div class="pager">
+    <button type="button" class="btn ghost" id="prev">← Prev</button>
+    <span id="page-info" role="status"></span>
+    <button type="button" class="btn ghost" id="next">Next →</button>
+  </div>
+</Admin>
+
+<script>
+  import { api, el, esc, fmtDate, requireSession, toast, logout } from "../../scripts/admin/api";
+  import { confirmDialog } from "../../scripts/admin/confirm";
+
+  interface LearnSibling {
+    id: string;
+    slug: string;
+    lang: string;
+    status: string;
+    has_body: boolean;
+  }
+  interface LearnItem {
+    id: string;
+    slug: string;
+    lang: string;
+    title: string;
+    description: string;
+    sort_order: number;
+    status: string;
+    has_body: boolean;
+    updated_at?: string;
+    sibling?: LearnSibling | null;
+  }
+  interface ListRes {
+    data?: { articles?: LearnItem[] };
+    meta?: { page: number; per_page: number; total: number };
+  }
+
+  interface State {
+    status: string;
+    lang: string;
+    q: string;
+    sort: string;
+    deleted: boolean;
+    page: number;
+  }
+  const readState = (): State => {
+    const p = new URLSearchParams(location.search);
+    return {
+      status: p.get("status") ?? "",
+      lang: p.get("lang") ?? "",
+      q: p.get("q") ?? "",
+      sort: p.get("sort") ?? "sort_order.asc",
+      deleted: p.get("deleted") === "true",
+      page: Math.max(1, Number(p.get("page") ?? "1") || 1),
+    };
+  };
+  let state = readState();
+  let caps = new Set<string>();
+  const PER_PAGE = 20;
+  const searchInput = el<HTMLInputElement>("#f-q")!;
+  const tbody = el<HTMLTableSectionElement>("#rows")!;
+  const pageInfo = el<HTMLElement>("#page-info")!;
+  const prev = el<HTMLButtonElement>("#prev")!;
+  const next = el<HTMLButtonElement>("#next")!;
+  let listRequest: AbortController | undefined;
+
+  function writeUrl(): void {
+    const p = new URLSearchParams();
+    if (state.status) p.set("status", state.status);
+    if (state.lang) p.set("lang", state.lang);
+    if (state.q) p.set("q", state.q);
+    if (state.sort !== "sort_order.asc") p.set("sort", state.sort);
+    if (state.deleted) p.set("deleted", "true");
+    if (state.page > 1) p.set("page", String(state.page));
+    history.replaceState(null, "", `/admin/learn${p.size ? `?${p}` : ""}`);
+  }
+
+  function syncView(): void {
+    const liveTab = el<HTMLButtonElement>("#tab-live")!;
+    const trashTab = el<HTMLButtonElement>("#tab-trash")!;
+    liveTab.classList.toggle("on", !state.deleted);
+    liveTab.setAttribute("aria-pressed", String(!state.deleted));
+    trashTab.classList.toggle("on", state.deleted);
+    trashTab.setAttribute("aria-pressed", String(state.deleted));
+    const chkHead = el<HTMLElement>("#th-chk");
+    if (chkHead) chkHead.hidden = state.deleted;
+    (el<HTMLInputElement>("#chk-all")!).checked = false;
+  }
+
+  const pill = (a: LearnItem): string => {
+    if (a.status === "published") return '<span class="pill pub">published</span>';
+    if (a.status === "archived") return '<span class="pill arch">archived</span>';
+    return `<span class="pill">${esc(a.status)}</span>`;
+  };
+
+  const row = (a: LearnItem): string => {
+    const langBadge =
+      a.lang === "hi" ? '<span class="badge">हि</span>' : '<span class="badge">EN</span>';
+    const bodyBadge = a.has_body
+      ? '<span class="badge used">Full</span>'
+      : '<span class="pill dr">Highlight only</span>';
+    const pairing = a.sibling
+      ? `<a href="/admin/learn/edit?id=${esc(a.sibling.id)}" style="color:var(--a-gold)">${a.sibling.lang === "hi" ? "हिन्दी" : "English"}</a><span class="sub">${esc(a.sibling.status)}${a.sibling.has_body ? "" : " · highlight"}</span>`
+      : '<span class="sub">Unpaired</span>';
+    const actions = state.deleted
+      ? `<button class="btn ghost" data-act="restore" data-id="${a.id}">Restore</button>
+         ${caps.has("posts.purge") ? `<button class="btn danger" data-act="purge" data-id="${a.id}" data-slug="${esc(a.slug)}" data-title="${esc(a.title)}">Delete forever</button>` : ""}`
+      : `<button class="btn ghost" data-act="${a.status === "published" ? "unpublish" : "publish"}" data-id="${a.id}">${a.status === "published" ? "Unpublish" : "Publish"}</button>
+         <button class="btn ghost" data-act="translate" data-id="${a.id}" data-lang="${esc(a.lang)}">${a.sibling ? "Open twin" : "Translate"}</button>
+         <button class="btn danger" data-act="trash" data-id="${a.id}" data-title="${esc(a.title)}">Trash</button>`;
+    return `<tr data-id="${a.id}">
+      ${state.deleted ? "" : `<td><input type="checkbox" class="chk row-chk" data-id="${a.id}" aria-label="Select ${esc(a.title)}" /></td>`}
+      <td><a href="/admin/learn/edit?id=${a.id}" style="color:var(--a-gold)">${esc(a.title)}</a><span class="sub">${esc(a.slug)}</span></td>
+      <td>${pill(a)} ${langBadge} ${bodyBadge}</td>
+      <td>${Number.isFinite(a.sort_order) ? a.sort_order : 0}</td>
+      <td>${pairing}</td>
+      <td>${fmtDate(a.updated_at)}</td>
+      <td class="row-actions">${actions}</td>
+    </tr>`;
+  };
+
+  async function load(): Promise<void> {
+    listRequest?.abort();
+    const request = new AbortController();
+    listRequest = request;
+    tbody.setAttribute("aria-busy", "true");
+    prev.disabled = true;
+    next.disabled = true;
+    const qs = new URLSearchParams({ page: String(state.page), per_page: String(PER_PAGE) });
+    if (state.status) qs.set("status", state.status);
+    if (state.lang) qs.set("lang", state.lang);
+    if (state.q) qs.set("q", state.q);
+    const [col, dir] = state.sort.split(".");
+    qs.set("sort", col ?? "sort_order");
+    qs.set("order", dir === "desc" ? "desc" : "asc");
+    if (state.deleted) qs.set("deleted", "true");
+
+    const res = await api<ListRes>(`/api/v1/admin/learn?${qs.toString()}`, {
+      signal: request.signal,
+    }).catch(() => null);
+    if (request.signal.aborted) return;
+    tbody.removeAttribute("aria-busy");
+    const columns = state.deleted ? 6 : 7;
+    if (!res?.ok) {
+      const msg = res?.body.error?.message ?? "try again";
+      tbody.innerHTML = `<tr><td colspan="${columns}" class="empty">Couldn't load learn articles — ${esc(msg)}</td></tr>`;
+      pageInfo.textContent = "Couldn't load learn articles.";
+      updateBulk();
+      return;
+    }
+    const articles = res.body.data?.articles ?? [];
+    const total = res.body.meta?.total ?? 0;
+    tbody.innerHTML =
+      articles.length > 0
+        ? articles.map(row).join("")
+        : `<tr><td colspan="${columns}" class="empty">${state.q ? "No learn articles match this search." : state.deleted ? "Trash is empty." : "No learn articles match these filters."}</td></tr>`;
+    const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+    pageInfo.textContent = `Page ${state.page} of ${pages} · ${total} article${total === 1 ? "" : "s"}`;
+    prev.disabled = state.page <= 1;
+    next.disabled = state.page >= pages;
+    updateBulk();
+  }
+
+  function refresh(changes: Partial<State>): void {
+    state = { ...state, page: 1, ...changes };
+    writeUrl();
+    syncView();
+    void load();
+  }
+
+  let qTimer: ReturnType<typeof setTimeout> | undefined;
+  function scheduleSearch(): void {
+    clearTimeout(qTimer);
+    const q = searchInput.value.trim();
+    if (q !== state.q) qTimer = setTimeout(() => refresh({ q }), 350);
+  }
+  searchInput.addEventListener("compositionstart", () => clearTimeout(qTimer));
+  searchInput.addEventListener("compositionend", scheduleSearch);
+  searchInput.addEventListener("input", (event) => {
+    if (!(event instanceof InputEvent && event.isComposing)) scheduleSearch();
+  });
+  function applyFilters(): void {
+    clearTimeout(qTimer);
+    refresh({
+      status: (el<HTMLSelectElement>("#f-status")!).value,
+      lang: (el<HTMLSelectElement>("#f-lang")!).value,
+      q: searchInput.value.trim(),
+      sort: (el<HTMLSelectElement>("#f-sort")!).value,
+    });
+  }
+  el<HTMLFormElement>("#filters")!.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    applyFilters();
+  });
+  for (const sel of ["#f-status", "#f-lang", "#f-sort"]) {
+    el<HTMLSelectElement>(sel)?.addEventListener("change", applyFilters);
+  }
+  el<HTMLButtonElement>("#tab-live")!.addEventListener("click", () => refresh({ deleted: false }));
+  el<HTMLButtonElement>("#tab-trash")!.addEventListener("click", () => refresh({ deleted: true }));
+  prev.addEventListener("click", () => refresh({ page: state.page - 1 }));
+  next.addEventListener("click", () => refresh({ page: state.page + 1 }));
+
+  const selected = (): string[] =>
+    [...document.querySelectorAll<HTMLInputElement>(".row-chk:checked")].map((c) => c.dataset.id ?? "");
+
+  function updateBulk(): void {
+    const n = selected().length;
+    (el<HTMLElement>("#bulkbar")!).hidden = n === 0 || state.deleted;
+    (el<HTMLElement>("#bulk-count")!).textContent = String(n);
+    (el<HTMLInputElement>("#chk-all")!).checked =
+      n > 0 && n === document.querySelectorAll<HTMLInputElement>(".row-chk").length;
+  }
+
+  document.addEventListener("change", (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.id === "chk-all") {
+      const on = (t as HTMLInputElement).checked;
+      for (const c of document.querySelectorAll<HTMLInputElement>(".row-chk")) c.checked = on;
+    }
+    if (t.classList.contains("chk")) updateBulk();
+  });
+
+  el<HTMLButtonElement>("#bulk-publish")!.addEventListener("click", () => void bulk("publish"));
+  el<HTMLButtonElement>("#bulk-unpublish")!.addEventListener("click", () => void bulk("unpublish"));
+  el<HTMLButtonElement>("#bulk-trash")!.addEventListener("click", () => void bulk("trash"));
+
+  async function bulk(action: "publish" | "unpublish" | "trash"): Promise<void> {
+    const ids = selected();
+    if (ids.length === 0) return;
+    const res = await api<{ data?: { results?: Array<{ id: string; ok: boolean; error?: string }> } }>(
+      "/api/v1/admin/learn/bulk",
+      { method: "POST", body: JSON.stringify({ action, ids }) },
+    );
+    if (!res.ok) {
+      toast(res.body.error?.message ?? "Bulk action failed", true);
+      return;
+    }
+    const results = res.body.data?.results ?? [];
+    const failed = results.filter((r) => !r.ok);
+    toast(
+      `Bulk ${action}: ${results.length - failed.length} ok${failed.length ? `, ${failed.length} failed` : ""}.`,
+      failed.length > 0,
+    );
+    await load();
+  }
+
+  document.addEventListener("click", async (ev) => {
+    const btn = (ev.target as HTMLElement).closest("button[data-act]") as HTMLElement | null;
+    if (!btn) return;
+    const { act, id, slug, title } = btn.dataset as {
+      act: string;
+      id: string;
+      slug?: string;
+      title?: string;
+    };
+    if (act === "purge") {
+      const okGo = await confirmDialog({
+        title: "Delete forever",
+        message: `“${title ?? slug}” will be permanently erased. This cannot be undone.`,
+        confirmText: "Delete forever",
+        danger: true,
+        requireText: slug ?? "",
+      });
+      if (!okGo) return;
+      const res = await api(`/api/v1/admin/learn/${id}?purge=true`, { method: "DELETE" });
+      toast(
+        res.ok ? "Learn article permanently deleted." : res.body.error?.message ?? "Purge failed",
+        !res.ok,
+      );
+      await load();
+      return;
+    }
+    if (act === "trash") {
+      const okGo = await confirmDialog({
+        title: "Move to trash",
+        message: `“${title}” moves to Trash — restore any time, or purge from the Trash view.`,
+        confirmText: "Move to trash",
+        danger: true,
+      });
+      if (!okGo) return;
+      const res = await api(`/api/v1/admin/learn/${id}`, { method: "DELETE" });
+      toast(res.ok ? "Moved to trash." : res.body.error?.message ?? "Trash failed", !res.ok);
+      await load();
+      return;
+    }
+    if (act === "restore") {
+      const res = await api(`/api/v1/admin/learn/${id}/restore`, { method: "POST" });
+      toast(
+        res.ok ? "Restored as a draft." : res.body.error?.message ?? "Restore failed",
+        !res.ok,
+      );
+      await load();
+      return;
+    }
+    if (act === "translate") {
+      const res = await api(`/api/v1/admin/learn/${id}/create-translation`, { method: "POST" });
+      if (res.ok) {
+        const createdId = (res.body.data as { id?: string } | undefined)?.id;
+        if (createdId) {
+          toast("Translation draft created.");
+          location.href = `/admin/learn/edit?id=${createdId}`;
+        }
+        return;
+      }
+      const err = res.body.error;
+      const sib = (err as unknown as { sibling?: { id?: string } } | undefined)?.sibling;
+      if (err?.code === "conflict" && sib?.id) {
+        location.href = `/admin/learn/edit?id=${sib.id}`;
+        return;
+      }
+      toast(err?.message ?? "Translation create failed", true);
+      return;
+    }
+    if (act === "publish" || act === "unpublish") {
+      const res = await api(`/api/v1/admin/learn/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({ status: act === "publish" ? "published" : "draft" }),
+      });
+      toast(
+        res.ok ? "Learn article updated." : res.body.error?.message ?? "Action failed",
+        !res.ok,
+      );
+      await load();
+    }
+  });
+
+  document.getElementById("admin-logout")?.addEventListener("click", () => logout());
+  (el<HTMLSelectElement>("#f-status")!).value = state.status;
+  (el<HTMLSelectElement>("#f-lang")!).value = state.lang;
+  searchInput.value = state.q;
+  (el<HTMLSelectElement>("#f-sort")!).value = state.sort;
+  syncView();
+  if (await requireSession()) {
+    caps = new Set<string>(
+      (window as unknown as { __vyotishAdmin?: { capabilities?: string[] } }).__vyotishAdmin
+        ?.capabilities ?? [],
+    );
+    await load();
+  }
+</script>

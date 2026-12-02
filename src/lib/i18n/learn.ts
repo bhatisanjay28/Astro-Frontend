@@ -1,8 +1,8 @@
 /**
- * S24 — Learn hub (/astrology/learn/) + article-page chrome. Article bodies
- * are original-language scholarship (same policy as blog): deep learn routes
- * have NO /hi twin, so the article page renders EN content under localized
- * chrome on /hi.
+ * S24 / S27 — Learn hub (/astrology/learn/ ↔ /hi/astrology/learn/) +
+ * bilingual article chrome. Articles are API-backed (Supabase learn_articles);
+ * Hindi editions may publish as topic highlights while full Hindi prose is
+ * being authored via Admin.
  */
 import type { Lang } from "../i18n";
 
@@ -17,6 +17,8 @@ export const LEARN_HUB: Record<
     ledePost: string;
     empty: string;
     cta: string;
+    highlightCta: string;
+    highlightBadge: string;
   }
 > = {
   en: {
@@ -29,6 +31,8 @@ export const LEARN_HUB: Record<
     ledePost: ".",
     empty: "Articles are being prepared — please check back shortly.",
     cta: "Read →",
+    highlightCta: "View overview →",
+    highlightBadge: "Overview · full article soon",
   },
   hi: {
     title: "वैदिक ज्योतिष सीखें — मौलिक लेख | Vyotish",
@@ -40,6 +44,8 @@ export const LEARN_HUB: Record<
     ledePost: "।",
     empty: "लेख तैयार किए जा रहे हैं — कृपया शीघ्र ही देखें।",
     cta: "पढ़ें →",
+    highlightCta: "संक्षेप देखें →",
+    highlightBadge: "संक्षेप · विस्तृत लेख शीघ्र",
   },
 };
 
@@ -54,31 +60,51 @@ export function learnLede(lang: Lang, calcHref: string): string {
 export const LEARN_ART: Record<
   Lang,
   {
+    siteSuffix: string;
     learnLabel: string;
+    breadcrumbLabel: string;
     moreH: string;
     practicePre: string;
     calcLink: string;
     practiceMid: string;
     kundliLink: string;
     practicePost: string;
+    comingSoonTitle: string;
+    comingSoonBody: string;
+    readOtherLang: string;
+    readingMin: (mins: number) => string;
   }
 > = {
   en: {
+    siteSuffix: "Vyotish Learn",
     learnLabel: "Learn",
+    breadcrumbLabel: "Breadcrumb",
     moreH: "Keep learning",
     practicePre: "Practice on the ",
     calcLink: "free calculators",
     practiceMid: " or generate your ",
     kundliLink: "free kundli",
     practicePost: ".",
+    comingSoonTitle: "Full article coming soon",
+    comingSoonBody:
+      "The topic highlight is live above. Detailed study notes for this lesson are being prepared and will appear here shortly.",
+    readOtherLang: "Read the full article in Hindi →",
+    readingMin: (mins: number) => `${mins} min read`,
   },
   hi: {
+    siteSuffix: "व्योतिष सीखें",
     learnLabel: "सीखें",
+    breadcrumbLabel: "पृष्ठ मार्ग",
     moreH: "सीखते रहें",
     practicePre: "",
     calcLink: "मुफ़्त कैलकुलेटर",
     practiceMid: " पर अभ्यास करें या अपनी ",
     kundliLink: "मुफ़्त कुंडली",
     practicePost: " बनाएँ।",
+    comingSoonTitle: "विस्तृत हिंदी लेख शीघ्र जोड़ा जा रहा है",
+    comingSoonBody:
+      "इस विषय का मुख्य संक्षेप ऊपर उपलब्ध है। विस्तृत हिंदी अध्ययन सामग्री तैयार की जा रही है और शीघ्र ही यहाँ प्रकाशित की जाएगी।",
+    readOtherLang: "अंग्रेज़ी में पूरा लेख पढ़ें →",
+    readingMin: (mins: number) => `${mins} मिनट का पठन`,
   },
 };

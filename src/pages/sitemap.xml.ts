@@ -7,17 +7,20 @@
  * S24 — bilingual coverage: every EN route with a prerendered /hi twin is
  * listed beside it with en/hi/x-default xhtml alternates (matching the
  * per-page hreflang tags Base.astro emits, driven by the same i18n helpers).
- * Learn articles, tag routes and /coming-soon stay EN-only — no fabricated
- * twins. Blog articles/categories ARE bilingual (redesign 2026-11-28):
+ * S27 — Learn articles are API-backed and bilingual: only editions with
+ * `has_body === true` enter the sitemap (highlight-only placeholders carry
+ * `noindex` and are omitted), and reciprocal EN↔HI alternates appear
+ * automatically once both editions have body content.
+ * Blog articles/categories ARE bilingual (redesign 2026-11-28):
  * pairs are matched by translation_group_id and category slug_hi; an
  * unpublished HI draft never appears. /blog/page/N is gone (load-more).
  */
-import { getCollection } from "astro:content";
 import { fetchPublishedBlogTags, MIN_INDEXED_POSTS } from "../lib/blog-agg";
 import {
   fetchAllBlogPosts,
   fetchAstrologers,
   fetchBlogCategories,
+  fetchLearnArticles,
   fetchPanchangCities,
   fetchPujas,
 } from "../lib/content";
@@ -101,16 +104,18 @@ interface Entry {
 }
 
 export async function GET() {
-  const [cities, posts, hiPosts, categories, tags, astrologers, pujas] = await Promise.all([
-    fetchPanchangCities(),
-    fetchAllBlogPosts("en"),
-    fetchAllBlogPosts("hi"),
-    fetchBlogCategories(),
-    fetchPublishedBlogTags(),
-    fetchAstrologers(),
-    fetchPujas(),
-  ]);
-  const learn = await getCollection("learn");
+  const [cities, posts, hiPosts, categories, tags, astrologers, pujas, learnEn, learnHi] =
+    await Promise.all([
+      fetchPanchangCities(),
+      fetchAllBlogPosts("en"),
+      fetchAllBlogPosts("hi"),
+      fetchBlogCategories(),
+      fetchPublishedBlogTags(),
+      fetchAstrologers(),
+      fetchPujas(),
+      fetchLearnArticles("en"),
+      fetchLearnArticles("hi"),
+    ]);
 
   const entries: Entry[] = [];
   // Twinned pairs: both twins listed, each carrying the full alternate set
@@ -129,9 +134,43 @@ export async function GET() {
   for (const a of astrologers ?? []) pair(`/consultations/${a.slug}`);
   for (const p of pujas ?? []) pair(`/poojan/${p.slug}`);
   for (const c of cities ?? []) pair(`/panchang/${c.slug}`);
-  // EN-only surfaces: learn articles (original-language scholarship, same
-  // policy as blog) and all deep blog routes.
-  for (const a of learn) entries.push({ loc: `/astrology/learn/${a.id}` });
+
+  // S27 — Learn articles: only editions with body content (has_body === true)
+  // are indexable. Highlight-only placeholders carry noindex and stay out of
+  // the sitemap; once both EN and HI have body content, reciprocal alternates
+  // emit automatically.
+  const indexedLearnEn = (learnEn ?? []).filter((a) => a.has_body);
+  const indexedLearnHi = (learnHi ?? []).filter((a) => a.has_body);
+  const learnHiByGroup = new Map<string, string>();
+  for (const a of indexedLearnHi) {
+    if (a.translation_group_id) learnHiByGroup.set(a.translation_group_id, a.slug);
+  }
+  for (const a of indexedLearnEn) {
+    const hiSlug = a.translation_group_id ? learnHiByGroup.get(a.translation_group_id) : undefined;
+    if (hiSlug) {
+      entries.push({
+        loc: `/astrology/learn/${a.slug}`,
+        hi: `/hi/astrology/learn/${hiSlug}`,
+        lastmod: a.updated_at ?? undefined,
+      });
+      entries.push({
+        loc: `/hi/astrology/learn/${hiSlug}`,
+        en: `/astrology/learn/${a.slug}`,
+        lastmod: a.updated_at ?? undefined,
+      });
+    } else {
+      entries.push({ loc: `/astrology/learn/${a.slug}`, lastmod: a.updated_at ?? undefined });
+    }
+  }
+  for (const a of indexedLearnHi) {
+    const paired =
+      !!a.translation_group_id &&
+      indexedLearnEn.some((e) => e.translation_group_id === a.translation_group_id);
+    if (!paired) {
+      entries.push({ loc: `/hi/astrology/learn/${a.slug}`, lastmod: a.updated_at ?? undefined });
+    }
+  }
+
   // Blog redesign: articles + categories are bilingual. An article pair
   // (matched by translation_group_id) lists BOTH editions with reciprocal
   // alternates; a single-language article lists EN-only (never a fabricated

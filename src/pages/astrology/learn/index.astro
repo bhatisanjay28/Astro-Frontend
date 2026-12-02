@@ -1,22 +1,25 @@
 ---
-import { getCollection } from "astro:content";
-/** /astrology/learn/ — Learn hub (Epic 4.5): original articles from the
- * Astro content collection. S24: dict-driven chrome; /hi twin renders Hindi
- * chrome around the same (original-language) article list. */
+/** /astrology/learn/ (and /hi/astrology/learn/) — Learn hub (S27):
+ * API-backed published Learn articles for the current language edition.
+ * Fails soft to an honest empty state if the API is unreachable (D12). */
 import Base from "../../../layouts/Base.astro";
+import { fetchLearnArticles } from "../../../lib/content";
 import { langFromPath, withLang } from "../../../lib/i18n";
 import { LEARN_HUB, learnLede } from "../../../lib/i18n/learn";
+import { publicPath } from "../../../lib/public-path";
 
 const lang = langFromPath(Astro.url.pathname);
+const hi = lang === "hi";
 const t = LEARN_HUB[lang];
 const here = Astro.url.pathname;
-const articles = (await getCollection("learn")).sort((a, b) => a.data.order - b.data.order);
+const articles = (await fetchLearnArticles(lang)) ?? [];
 const ledeHtml = learnLede(lang, withLang("/calculators", here));
+const baseHref = hi ? "/hi/astrology/learn" : "/astrology/learn";
 ---
 
 <Base title={t.title} description={t.description}>
   <section class="lrn">
-    <h1 class={lang === "hi" ? "hi-text" : ""}>{t.h1}</h1>
+    <h1 class={hi ? "hi-text" : ""}>{t.h1}</h1>
     <p class="lede" set:html={ledeHtml} />
     <div class="grid">
       {
@@ -24,10 +27,13 @@ const ledeHtml = learnLede(lang, withLang("/calculators", here));
           <p class="lede">{t.empty}</p>
         ) : (
           articles.map((a) => (
-            <a class="card" href={`/astrology/learn/${a.id}`}>
-              <span class="name">{a.data.title}</span>
-              <span class="desc">{a.data.description}</span>
-              <span class="cta">{t.cta}</span>
+            <a class="card" href={publicPath(`${baseHref}/${a.slug}`)}>
+              <span class="card-head">
+                <span class={`name${hi ? " hi-text" : ""}`}>{a.title}</span>
+                {!a.has_body && <span class="badge-soon">{t.highlightBadge}</span>}
+              </span>
+              <span class={`desc${hi ? " hi-text" : ""}`}>{a.description}</span>
+              <span class="cta">{a.has_body ? t.cta : t.highlightCta}</span>
             </a>
           ))
         )
@@ -44,7 +50,7 @@ const ledeHtml = learnLede(lang, withLang("/calculators", here));
   .grid { display: grid; gap: var(--space-3); margin-top: var(--space-5); grid-template-columns: 1fr; }
   @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
   .card {
-    display: flex; flex-direction: column; gap: 5px;
+    display: flex; flex-direction: column; gap: 6px;
     background: var(--bg-raised);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-card);
@@ -52,7 +58,16 @@ const ledeHtml = learnLede(lang, withLang("/calculators", here));
     text-decoration: none;
   }
   .card:hover { border-color: var(--border-gold-soft); }
+  .card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
   .name { color: var(--ivory); font-weight: 500; font-size: 15px; }
+  .badge-soon {
+    font-size: 11px;
+    color: var(--gold);
+    border: 1px solid var(--border-gold-soft);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
   .desc { color: var(--text-dim); font-size: 13px; line-height: 1.55; }
-  .cta { color: var(--gold); font-size: 12.5px; margin-top: var(--space-2); }
+  .cta { color: var(--gold); font-size: 12.5px; margin-top: auto; padding-top: var(--space-2); }
 </style>

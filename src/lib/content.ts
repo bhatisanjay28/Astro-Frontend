@@ -337,6 +337,66 @@ export async function fetchBlogTags(): Promise<BlogTag[] | null> {
   return body?.data.tags ?? null;
 }
 
+/* ------------------------------------------------------------------ */
+/* Learn articles (S27 — GET /api/v1/learn/*)                          */
+/* ------------------------------------------------------------------ */
+
+export interface LearnTranslation {
+  slug: string;
+  lang: "en" | "hi";
+  has_body: boolean;
+}
+
+export interface LearnArticleSummary {
+  id?: string;
+  slug: string;
+  lang: "en" | "hi";
+  translation_group_id?: string | null;
+  title: string;
+  description: string;
+  sort_order: number;
+  reading_minutes: number | null;
+  has_body: boolean;
+  updated_at?: string;
+}
+
+export interface LearnArticle extends LearnArticleSummary {
+  content_md: string;
+  seo_title: string | null;
+  seo_description: string | null;
+  canonical_url: string | null;
+  og_image_url: string | null;
+  created_at: string;
+  updated_at: string;
+  translations: LearnTranslation[];
+  related: Array<{
+    slug: string;
+    title: string;
+    description: string;
+    sort_order: number;
+    has_body: boolean;
+  }>;
+}
+
+export async function fetchLearnArticles(
+  lang: "en" | "hi" = "en",
+): Promise<LearnArticleSummary[] | null> {
+  const body = await getJson<{ data: { articles: LearnArticleSummary[] } }>(
+    `${API_BASE}/api/v1/learn/articles?lang=${lang}`,
+  );
+  return body?.data.articles ?? null;
+}
+
+export async function fetchLearnArticle(
+  slug: string,
+  lang: "en" | "hi" = "en",
+): Promise<LearnArticle | null> {
+  const body = await getJson<{ data: LearnArticle }>(
+    `${API_BASE}/api/v1/learn/articles/${encodeURIComponent(slug)}?lang=${lang}`,
+  );
+  return body?.data ?? null;
+}
+
 /* ---- Horoscope (Step 4) — resolve-current payloads for /horoscope/{sign}/{period} ---- */
 
 /** Structured page payload the generator composes (mirrors backend HoroscopePayload). */

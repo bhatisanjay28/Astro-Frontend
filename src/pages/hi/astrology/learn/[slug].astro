@@ -1,0 +1,21 @@
+---
+import LearnArticlePage from "../../../../components/learn/LearnArticlePage.astro";
+/** /hi/astrology/learn/{slug}/ — HI Learn article renderer (S27). Built from
+ * published HI rows returned by /api/v1/learn/articles?lang=hi (including
+ * highlight-only placeholders which render with noindex until filled). */
+import { fetchLearnArticle, fetchLearnArticles, type LearnArticle } from "../../../../lib/content";
+
+export async function getStaticPaths() {
+  const list = (await fetchLearnArticles("hi")) ?? [];
+  const paths: Array<{ params: { slug: string }; props: { article: LearnArticle } }> = [];
+  for (const summary of list) {
+    const article = await fetchLearnArticle(summary.slug, "hi");
+    if (article) paths.push({ params: { slug: article.slug }, props: { article } });
+  }
+  return paths;
+}
+
+const { article } = Astro.props as { article: LearnArticle };
+---
+
+<LearnArticlePage article={article} />

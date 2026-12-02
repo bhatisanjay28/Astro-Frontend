@@ -1,89 +1,20 @@
 ---
-import { type CollectionEntry, getCollection, render } from "astro:content";
-/** /astrology/learn/{slug} — article renderer (Epic 4.5). Articles are
- * original-language scholarship (blog policy): the body stays as authored;
- * S24 localizes the chrome around it, and learn deep routes have no /hi twin. */
-import Base from "../../../layouts/Base.astro";
-import { langFromPath, withLang } from "../../../lib/i18n";
-import { LEARN_ART } from "../../../lib/i18n/learn";
+import LearnArticlePage from "../../../components/learn/LearnArticlePage.astro";
+/** /astrology/learn/{slug}/ — EN Learn article renderer (S27). Built from
+ * published EN rows returned by /api/v1/learn/articles?lang=en. */
+import { fetchLearnArticle, fetchLearnArticles, type LearnArticle } from "../../../lib/content";
 
 export async function getStaticPaths() {
-  const articles = await getCollection("learn");
-  return articles.map((a) => ({ params: { slug: a.id }, props: { article: a } }));
+  const list = (await fetchLearnArticles("en")) ?? [];
+  const paths: Array<{ params: { slug: string }; props: { article: LearnArticle } }> = [];
+  for (const summary of list) {
+    const article = await fetchLearnArticle(summary.slug, "en");
+    if (article) paths.push({ params: { slug: article.slug }, props: { article } });
+  }
+  return paths;
 }
 
-const { article } = Astro.props as { article: CollectionEntry<"learn"> };
-const { Content } = await render(article);
-const t = LEARN_ART[langFromPath(Astro.url.pathname)];
-const here = Astro.url.pathname;
-
-const others = (await getCollection("learn"))
-  .filter((a) => a.id !== article.id)
-  .sort((a, b) => a.data.order - b.data.order)
-  .slice(0, 3);
+const { article } = Astro.props as { article: LearnArticle };
 ---
 
-<Base
-  title={`${article.data.title} | Vyotish Learn`}
-  description={article.data.description}
->
-  <article class="art">
-    <nav class="crumbs" aria-label="Breadcrumb">
-      <a href={withLang("/astrology/learn/", here)}>{t.learnLabel}</a>
-      <span>/</span>
-      <span>{article.data.title}</span>
-    </nav>
-    <h1>{article.data.title}</h1>
-    <p class="lede">{article.data.description}</p>
-
-    <div class="prose">
-      <Content />
-    </div>
-
-    <aside class="more">
-      <h2>{t.moreH}</h2>
-      <ul>
-        {
-          others.map((o) => (
-            <li>
-              <a href={`/astrology/learn/${o.id}`}>{o.data.title}</a>
-            </li>
-          ))
-        }
-      </ul>
-      <p>
-        {t.practicePre}<a href={withLang("/calculators", here)}>{t.calcLink}</a>{t.practiceMid}<a href={withLang("/kundli", here)}>{t.kundliLink}</a>{t.practicePost}
-      </p>
-    </aside>
-  </article>
-</Base>
-
-<style>
-  .art { max-width: 760px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); }
-  .crumbs { display: flex; gap: var(--space-2); font-size: 13px; color: var(--text-dim); margin-bottom: var(--space-3); }
-  .crumbs a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
-  h1 { font-family: var(--font-display); color: var(--ivory); font-size: clamp(26px, 5vw, 36px); }
-  .lede { color: var(--text-muted); font-size: 15px; margin-top: var(--space-2); line-height: 1.6; }
-  .prose { margin-top: var(--space-6); border-top: 1px solid var(--color-border); padding-top: var(--space-5); }
-  /* Markdown-rendered content (from <Content />) carries no Astro scope
-     attribute, so plain scoped descendant rules never matched it — the gold
-     h2s, muted body text and table styling below were silently dead until the
-     2026-11-20 UX audit. :global() under the scoped .prose restores them. */
-  .prose :global(h2) { font-family: var(--font-display); color: var(--gold); font-size: 20px; margin: var(--space-6) 0 var(--space-3); }
-  .prose :global(h3) { color: var(--ivory); font-size: 16px; margin: var(--space-4) 0 var(--space-2); }
-  .prose :global(p), .prose :global(li) { color: var(--text-muted); font-size: 14.5px; line-height: 1.75; max-width: 68ch; }
-  .prose :global(p) { margin: var(--space-3) 0; }
-  .prose :global(a) { color: var(--gold); }
-  .prose :global(ul), .prose :global(ol) { margin: var(--space-3) 0 var(--space-3) var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }
-  /* block + overflow-x: wide reference tables scroll inside the article at
-     small widths instead of pushing the page wide (UX audit F2) */
-  .prose :global(table) { display: block; width: 100%; border-collapse: collapse; font-size: 13.5px; margin: var(--space-4) 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .prose :global(th) { text-align: left; color: var(--gold); padding: 6px 8px; border-bottom: 1px solid var(--color-border-strong); font-weight: 600; }
-  .prose :global(td) { padding: 6px 8px; border-bottom: 1px solid var(--color-border); color: var(--text-muted); }
-  .prose :global(strong) { color: var(--ivory); }
-  .more { margin-top: var(--space-7); border-top: 1px solid var(--color-border-strong); padding-top: var(--space-4); }
-  .more h2 { font-family: var(--font-display); color: var(--gold); font-size: 17px; margin-bottom: var(--space-2); }
-  .more li { margin-left: var(--space-4); color: var(--text-muted); font-size: 14px; }
-  .more a { color: var(--gold); }
-  .more p { margin-top: var(--space-3); font-size: 13.5px; color: var(--text-dim); }
-</style>
+<LearnArticlePage article={article} />

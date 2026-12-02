@@ -1,0 +1,559 @@
+---
+/** /admin/learn/edit — create/edit a Learn article (S27). Mirrors
+ * /admin/posts/edit with topic highlight (description), display order
+ * (sort_order), Markdown toolbar + live sanitised preview, 30s draft autosave,
+ * unsaved-changes confirm dialog, SEO metadata, and EN↔HI translation panel. */
+import Admin from "../../../layouts/Admin.astro";
+---
+
+<Admin title="Edit learn article | Vyotish Admin" active="learn">
+  <h1 id="heading">New learn article</h1>
+  <form id="form" novalidate>
+    <div id="form-error" class="form-error" role="alert" hidden></div>
+    <div class="grid2">
+      <div>
+        <label for="title">Title *</label>
+        <input id="title" required maxlength="200" />
+        <label for="slug">Slug (blank → from title; same slug allowed across English &amp; Hindi)</label>
+        <input
+          id="slug"
+          title="Letters/numbers separated by single hyphens — Devanagari allowed"
+          placeholder="e.g. the-12-rashis"
+        />
+        <label for="description">Topic highlight / summary (≤500 chars)</label>
+        <textarea id="description" maxlength="500" style="min-height:85px"></textarea>
+        <label for="sort_order">Display order (lower appears first)</label>
+        <input id="sort_order" type="number" min="-1000" max="10000" value="0" />
+        <label for="lang">Language</label>
+        <select id="lang">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <label for="status">Status</label>
+        <select id="status">
+          <option value="draft">Draft</option>
+          <option value="published">Published</option>
+          <option value="archived">Archived</option>
+        </select>
+        <p id="publish-note" class="sub" role="status" hidden></p>
+        <label for="seo_title">SEO title (optional override)</label>
+        <input id="seo_title" maxlength="200" />
+        <label for="seo_description">SEO description (optional override)</label>
+        <textarea id="seo_description" maxlength="320" style="min-height:60px"></textarea>
+        <label for="canonical_url">Canonical URL (leave blank normally)</label>
+        <input id="canonical_url" />
+        <label for="og_image_url">OG image URL (optional)</label>
+        <input id="og_image_url" />
+      </div>
+      <div>
+        <label for="content_md">Body (Markdown — required to publish English; optional for Hindi highlights)</label>
+        <div class="md-toolbar" id="md-tools">
+          <button type="button" data-md="h2" title="Heading">H2</button>
+          <button type="button" data-md="h3" title="Subheading">H3</button>
+          <button type="button" data-md="b" title="Bold">B</button>
+          <button type="button" data-md="i" title="Italic"><i>I</i></button>
+          <button type="button" data-md="link" title="Link">Link</button>
+          <button type="button" data-md="ul" title="Bullet list">• List</button>
+          <button type="button" data-md="quote" title="Quote">❝</button>
+          <button type="button" data-md="code" title="Inline code">&lt;/&gt;</button>
+          <button type="button" data-md="table" title="Table">Table</button>
+          <button type="button" data-md="hr" title="Divider">— Divider</button>
+        </div>
+        <textarea id="content_md" style="min-height:320px"></textarea>
+        <label>Preview (rendered + sanitised like the public Learn page)</label>
+        <div id="preview" class="preview"><span class="sub">Start typing to preview.</span></div>
+      </div>
+    </div>
+    <p style="margin-top:18px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <button type="submit" class="btn" id="save">Save article</button>
+      <a class="btn ghost" href="/admin/learn">Back</a>
+      <a class="btn ghost" id="public-link" target="_blank" rel="noopener" hidden>View public page ↗</a>
+      <span id="save-state" class="pill" hidden></span>
+      <span id="autosave-state" class="autosave" role="status"></span>
+    </p>
+  </form>
+
+  <section class="card" id="xlate-panel" style="margin-top:18px" hidden>
+    <h2 style="margin-top:0">Translation (English ↔ हिन्दी)</h2>
+    <p id="xlate-status" class="sub"></p>
+    <p id="xlate-actions" style="margin-bottom:0"></p>
+  </section>
+</Admin>
+
+<style is:global>
+  #publish-note[hidden],
+  #form-error[hidden],
+  #public-link[hidden],
+  #save-state[hidden],
+  #xlate-panel[hidden] {
+    display: none;
+  }
+  .form-error {
+    background: rgba(163, 51, 51, 0.16);
+    border: 1px solid #a33;
+    color: #f2c9c9;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 0 0 14px;
+    font-size: 13px;
+  }
+  #publish-note.warn {
+    color: #e0a23c;
+  }
+  #publish-note.info {
+    color: #8fc98f;
+  }
+  .pv-article {
+    background: var(--bg-card, #241c12);
+    border: 1px solid var(--border, #3a2f1f);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .pv-title {
+    font-size: 22px;
+    line-height: 1.25;
+    margin: 0 0 8px;
+  }
+  .pv-desc {
+    color: var(--tx-dim, #c9bfa9);
+    font-size: 14px;
+    margin: 0 0 14px;
+  }
+  .pv-soon {
+    border: 1px dashed var(--a-gold, #d8a04a);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--tx-dim, #c9bfa9);
+  }
+  .pv-body h2 {
+    font-size: 18px;
+    color: var(--a-gold, #d8a04a);
+    margin: 18px 0 8px;
+  }
+  .pv-body h3 {
+    font-size: 15px;
+    margin: 14px 0 6px;
+  }
+  .pv-body p,
+  .pv-body li {
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  .pv-body table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12.5px;
+    overflow-x: auto;
+    display: block;
+  }
+  .pv-body th,
+  .pv-body td {
+    border: 1px solid var(--border, #3a2f1f);
+    padding: 6px 8px;
+    text-align: left;
+  }
+</style>
+
+<script>
+  import { api, el, esc, requireSession, toast, logout } from "../../../scripts/admin/api";
+  import { confirmDialog } from "../../../scripts/admin/confirm";
+  import { renderArticle } from "../../../lib/markdown";
+
+  const id = new URLSearchParams(location.search).get("id");
+  el<HTMLHeadingElement>("#heading")!.textContent = id ? "Edit learn article" : "New learn article";
+
+  interface Sibling {
+    id: string;
+    slug: string;
+    lang: string;
+    status: string;
+    has_body: boolean;
+  }
+  interface LoadedLearn {
+    title?: string;
+    slug?: string;
+    description?: string;
+    content_md?: string;
+    sort_order?: number;
+    lang?: string;
+    status?: string;
+    has_body?: boolean;
+    seo_title?: string | null;
+    seo_description?: string | null;
+    canonical_url?: string | null;
+    og_image_url?: string | null;
+    sibling?: Sibling | null;
+  }
+
+  const formError = el<HTMLDivElement>("#form-error")!;
+  function setFormError(msg: string): void {
+    formError.textContent = msg;
+    formError.hidden = !msg;
+  }
+
+  async function load(): Promise<void> {
+    if (!id) return;
+    const res = await api<{ data?: LoadedLearn }>(`/api/v1/admin/learn/${id}`);
+    if (!res.ok) {
+      const msg = res.body.error?.message ?? "Learn article not found";
+      setFormError(msg);
+      toast(msg, true);
+      return;
+    }
+    const a = res.body.data ?? {};
+    const set = (sel: string, v: unknown) => {
+      const n = el<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(sel);
+      if (n) n.value = typeof v === "string" ? v : v == null ? "" : String(v);
+    };
+    set("#title", a.title);
+    set("#slug", a.slug);
+    set("#description", a.description);
+    set("#sort_order", a.sort_order ?? 0);
+    set("#content_md", a.content_md);
+    set("#lang", a.lang === "hi" ? "hi" : "en");
+    set("#status", typeof a.status === "string" ? a.status : "draft");
+    set("#seo_title", a.seo_title);
+    set("#seo_description", a.seo_description);
+    set("#canonical_url", a.canonical_url);
+    set("#og_image_url", a.og_image_url);
+    updatePublishNote();
+    updatePublicLink();
+    updateXlatePanel(a.sibling ?? null);
+    markSnapshot();
+    void renderPreview();
+  }
+
+  function currentBody(): Record<string, unknown> {
+    const val = (sel: string) =>
+      el<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(sel)?.value.trim() ?? "";
+    const orderRaw = val("#sort_order");
+    const sortOrder = orderRaw === "" ? 0 : Number.parseInt(orderRaw, 10);
+    return {
+      title: val("#title"),
+      slug: val("#slug") || undefined,
+      description: val("#description"),
+      content_md: (el<HTMLTextAreaElement>("#content_md")!).value.trim(),
+      sort_order: Number.isFinite(sortOrder) ? sortOrder : 0,
+      lang: val("#lang") || "en",
+      status: val("#status") || "draft",
+      seo_title: val("#seo_title"),
+      seo_description: val("#seo_description"),
+      canonical_url: val("#canonical_url"),
+      og_image_url: val("#og_image_url"),
+    };
+  }
+
+  function publishCheck(): {
+    blocked: boolean;
+    kind: "warn" | "info" | "none";
+    text: string;
+    focus?: string;
+  } {
+    const lang = (el<HTMLSelectElement>("#lang")!).value;
+    const status = (el<HTMLSelectElement>("#status")!).value;
+    const body = (el<HTMLTextAreaElement>("#content_md")!).value.trim();
+    const desc = (el<HTMLTextAreaElement>("#description")!).value.trim();
+    if (status !== "published") return { blocked: false, kind: "none", text: "" };
+    if (lang === "en" && body.length === 0) {
+      return {
+        blocked: true,
+        kind: "warn",
+        text: "English learn articles require body content before publishing.",
+        focus: "#content_md",
+      };
+    }
+    if (lang === "hi" && body.length === 0 && desc.length === 0) {
+      return {
+        blocked: true,
+        kind: "warn",
+        text: "Published Hindi topics need at least a topic highlight or body content.",
+        focus: "#description",
+      };
+    }
+    if (lang === "hi" && body.length === 0) {
+      return {
+        blocked: false,
+        kind: "info",
+        text: "Publishing as a highlight-only Hindi page (live with noindex until body content is added).",
+      };
+    }
+    return { blocked: false, kind: "none", text: "" };
+  }
+
+  function clearInvalid(): void {
+    for (const sel of ["#title", "#description", "#content_md"]) {
+      el<HTMLElement>(sel)?.removeAttribute("aria-invalid");
+    }
+  }
+
+  function updatePublishNote(): void {
+    const note = el<HTMLElement>("#publish-note")!;
+    const check = publishCheck();
+    note.textContent = check.text;
+    note.className = check.kind === "none" ? "sub" : `sub ${check.kind}`;
+    note.hidden = check.kind === "none";
+    if (!check.blocked) clearInvalid();
+  }
+
+  for (const sel of ["#lang", "#status", "#content_md", "#description"]) {
+    el<HTMLElement>(sel)!.addEventListener(sel === "#lang" || sel === "#status" ? "change" : "input", () => {
+      updatePublishNote();
+      updatePublicLink();
+    });
+  }
+
+  el<HTMLFormElement>("#form")!.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    setFormError("");
+    clearInvalid();
+    const titleInput = el<HTMLInputElement>("#title")!;
+    if (!titleInput.value.trim()) {
+      setFormError("Title is required.");
+      titleInput.setAttribute("aria-invalid", "true");
+      titleInput.focus();
+      return;
+    }
+    const check = publishCheck();
+    if (check.blocked) {
+      setFormError(check.text);
+      toast(check.text, true);
+      const target = check.focus ? el<HTMLElement>(check.focus) : null;
+      if (target) {
+        target.setAttribute("aria-invalid", "true");
+        target.focus();
+      }
+      return;
+    }
+    const res = await api<{ data?: { id?: string; slug?: string } }>(
+      `/api/v1/admin/learn${id ? `/${id}` : ""}`,
+      {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(currentBody()),
+      },
+    );
+    if (res.ok) {
+      toast("Saved.");
+      if (res.body.data?.slug) (el<HTMLInputElement>("#slug")!).value = res.body.data.slug;
+      markSnapshot();
+      updatePublicLink();
+      if (!id && res.body.data?.id) {
+        location.href = `/admin/learn/edit?id=${res.body.data.id}`;
+      } else if (id) {
+        void (async () => {
+          const again = await api<{ data?: LoadedLearn }>(`/api/v1/admin/learn/${id}`);
+          if (again.ok) updateXlatePanel(again.body.data?.sibling ?? null);
+        })();
+      }
+    } else {
+      const err = res.body.error;
+      const details = err?.details;
+      const msg =
+        Array.isArray(details) && details.length > 0
+          ? (details as Array<{ field: string; message: string }>)
+              .map((d) => `${d.field}: ${d.message}`)
+              .join(" · ")
+          : err?.message ?? "Save failed";
+      setFormError(msg);
+      toast(msg, true);
+    }
+  });
+
+  function updatePublicLink(): void {
+    const link = el<HTMLAnchorElement>("#public-link")!;
+    const slug = (el<HTMLInputElement>("#slug")!).value.trim();
+    const status = (el<HTMLSelectElement>("#status")!).value;
+    if (!slug || status !== "published") {
+      link.hidden = true;
+      return;
+    }
+    link.hidden = false;
+    const prefix = (el<HTMLSelectElement>("#lang")!).value === "hi" ? "/hi/astrology/learn" : "/astrology/learn";
+    link.href = `${prefix}/${slug}/`;
+  }
+
+  const xlatePanel = el<HTMLElement>("#xlate-panel")!;
+  function updateXlatePanel(sibling: Sibling | null): void {
+    if (!id) {
+      xlatePanel.hidden = true;
+      return;
+    }
+    xlatePanel.hidden = false;
+    const status = el<HTMLElement>("#xlate-status")!;
+    const actions = el<HTMLElement>("#xlate-actions")!;
+    if (sibling) {
+      const langName = sibling.lang === "hi" ? "हिन्दी" : "English";
+      const live =
+        sibling.status === "published"
+          ? ` · <a href="${sibling.lang === "hi" ? "/hi/astrology/learn" : "/astrology/learn"}/${esc(sibling.slug)}/" target="_blank" rel="noopener">public page ↗</a>`
+          : "";
+      const bodyState = sibling.has_body ? "full content" : "highlight only";
+      status.innerHTML = `${langName} edition exists — <a href="/admin/learn/edit?id=${esc(sibling.id)}">open it</a> (${esc(sibling.status)}, ${bodyState}${live}).`;
+      actions.innerHTML = "";
+      return;
+    }
+    const myLang = (el<HTMLSelectElement>("#lang")!).value || "en";
+    const target = myLang === "hi" ? "English" : "हिन्दी";
+    status.textContent =
+      "No paired edition yet. Creating one links the same slug and display order into a draft — write the translated highlight and body by hand.";
+    actions.innerHTML = `<button type="button" class="btn ghost" id="xlate-create">Create ${target} edition</button>`;
+  }
+
+  xlatePanel.addEventListener("click", async (ev) => {
+    const btn = (ev.target as HTMLElement).closest("#xlate-create") as HTMLElement | null;
+    if (!btn || !id) return;
+    btn.setAttribute("disabled", "");
+    const res = await api(`/api/v1/admin/learn/${id}/create-translation`, { method: "POST" });
+    if (res.ok) {
+      const createdId = (res.body.data as { id?: string } | undefined)?.id;
+      if (createdId) {
+        toast("Translation draft created.");
+        location.href = `/admin/learn/edit?id=${createdId}`;
+      }
+      return;
+    }
+    const err = res.body.error;
+    if (err?.code === "conflict") {
+      const sib = (err as unknown as { sibling?: { id?: string } } | undefined)?.sibling;
+      toast("The sibling-language edition already exists.", true);
+      if (sib?.id) location.href = `/admin/learn/edit?id=${sib.id}`;
+      else void load();
+      return;
+    }
+    toast(err?.message ?? "Translation create failed", true);
+    btn.removeAttribute("disabled");
+  });
+
+  function mdEdit(kind: string): void {
+    const ta = el<HTMLTextAreaElement>("#content_md")!;
+    const s = ta.selectionStart;
+    const e = ta.selectionEnd;
+    const sel = ta.value.slice(s, e);
+    if (kind === "b") ta.setRangeText(`**${sel || "bold"}**`, s, e, "end");
+    else if (kind === "i") ta.setRangeText(`*${sel || "italic"}*`, s, e, "end");
+    else if (kind === "code") ta.setRangeText(`\`${sel || "code"}\``, s, e, "end");
+    else if (kind === "link") ta.setRangeText(`[${sel || "link text"}](/kundli)`, s, e, "end");
+    else if (kind === "hr") ta.setRangeText(`\n\n---\n\n`, s, e, "end");
+    else if (kind === "table")
+      ta.setRangeText(
+        `\n| Column | Column | Column |\n| --- | --- | --- |\n| Cell | Cell | Cell |\n`,
+        s,
+        e,
+        "end",
+      );
+    else if (kind === "h2" || kind === "h3" || kind === "quote" || kind === "ul") {
+      const prefix = kind === "h2" ? "## " : kind === "h3" ? "### " : kind === "quote" ? "> " : "- ";
+      const lineStart = ta.value.lastIndexOf("\n", s - 1) + 1;
+      ta.setRangeText(prefix, lineStart, lineStart, "end");
+    }
+    ta.focus();
+    updatePublishNote();
+    void renderPreview();
+  }
+  el<HTMLDivElement>("#md-tools")!.addEventListener("click", (ev) => {
+    const b = (ev.target as HTMLElement).closest("button[data-md]") as HTMLElement | null;
+    if (b) mdEdit(b.dataset.md ?? "");
+  });
+
+  let pvTimer: ReturnType<typeof setTimeout> | undefined;
+  async function renderPreview(): Promise<void> {
+    const body = el<HTMLTextAreaElement>("#content_md")!.value;
+    const desc = el<HTMLTextAreaElement>("#description")!.value.trim();
+    const title = el<HTMLInputElement>("#title")!.value.trim() || "Untitled";
+    const box = el<HTMLDivElement>("#preview")!;
+    if (!body.trim() && !desc) {
+      box.innerHTML = '<span class="sub">Start typing to preview.</span>';
+      return;
+    }
+    try {
+      const html = body.trim() ? (await renderArticle(body)).html : "";
+      box.innerHTML = `<article class="pv-article">
+        <h3 class="pv-title">${esc(title)}</h3>
+        ${desc ? `<p class="pv-desc">${esc(desc)}</p>` : ""}
+        ${
+          html.trim()
+            ? `<div class="pv-body">${html}</div>`
+            : `<div class="pv-soon">Highlight-only preview — full article body not written yet (publishes with <code>noindex</code> on Hindi until body content is added).</div>`
+        }
+      </article>`;
+    } catch {
+      box.innerHTML = '<span class="sub">Preview unavailable.</span>';
+    }
+  }
+
+  for (const sel of ["#content_md", "#title", "#description"]) {
+    el<HTMLElement>(sel)!.addEventListener("input", () => {
+      if (pvTimer !== undefined) clearTimeout(pvTimer);
+      pvTimer = setTimeout(() => void renderPreview(), 300);
+    });
+  }
+
+  let snapshot = "";
+  let savedStatus = "";
+  const markSnapshot = (): void => {
+    snapshot = JSON.stringify(currentBody());
+    savedStatus = (el<HTMLSelectElement>("#status")!).value;
+  };
+  const setAutosave = (msg: string, bad = false): void => {
+    const n = el<HTMLSpanElement>("#autosave-state")!;
+    n.textContent = msg;
+    n.className = bad ? "autosave err" : "autosave";
+  };
+  let autosaveBusy = false;
+  setInterval(async () => {
+    if (!id || autosaveBusy || snapshot === "") return;
+    const st = (el<HTMLSelectElement>("#status")!).value;
+    if (st !== savedStatus) {
+      setAutosave("Status changed — press Save to apply");
+      return;
+    }
+    if (st !== "draft") return;
+    if (JSON.stringify(currentBody()) === snapshot) return;
+    autosaveBusy = true;
+    setAutosave("Autosaving…");
+    const res = await api(`/api/v1/admin/learn/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(currentBody()),
+    });
+    autosaveBusy = false;
+    if (res.ok) {
+      markSnapshot();
+      setAutosave(
+        `Autosaved ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`,
+      );
+    } else {
+      setAutosave("Autosave failed — save manually", true);
+    }
+  }, 30_000);
+
+  const dirty = (): boolean => snapshot !== "" && JSON.stringify(currentBody()) !== snapshot;
+  let leaveConfirmed = false;
+  window.addEventListener("beforeunload", (ev) => {
+    if (leaveConfirmed || !dirty()) return;
+    ev.preventDefault();
+    ev.returnValue = "";
+  });
+  document.addEventListener("click", (ev) => {
+    if (!dirty() || ev.defaultPrevented) return;
+    const a = (ev.target as HTMLElement).closest('a[href^="/"]') as HTMLAnchorElement | null;
+    if (!a || a.target === "_blank") return;
+    ev.preventDefault();
+    void confirmDialog({
+      title: "Unsaved changes",
+      message: "You have unsaved changes. Leave this editor without saving?",
+      confirmText: "Leave without saving",
+      danger: true,
+    }).then((go) => {
+      if (go) {
+        leaveConfirmed = true;
+        location.href = a.href;
+      }
+    });
+  });
+
+  document.getElementById("admin-logout")?.addEventListener("click", () => logout());
+  if (!id) markSnapshot();
+  if (await requireSession()) {
+    if (id) await load();
+  }
+</script>

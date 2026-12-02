@@ -13,11 +13,15 @@ import Admin from "../../layouts/Admin.astro";
 
   <div class="grid2">
     <a class="card link" href="/admin/posts?status=published"><h2>Published posts</h2><p class="stat" id="s-posts">…</p><span class="hint" id="h-posts"></span></a>
-    <a class="card link" href="/admin/media"><h2>Media items</h2><p class="stat" id="s-media">…</p><span class="hint">images uploaded to the library</span></a>
+    <a class="card link" href="/admin/learn?status=published"><h2>Learn articles</h2><p class="stat" id="s-learn">…</p><span class="hint" id="h-learn"></span></a>
   </div>
   <div class="grid2">
+    <a class="card link" href="/admin/media"><h2>Media items</h2><p class="stat" id="s-media">…</p><span class="hint">images uploaded to the library</span></a>
     <a class="card link" href="/admin/catalog?tab=astrologers"><h2>Active astrologers</h2><p class="stat" id="s-astro">…</p><span class="hint" id="h-astro"></span></a>
+  </div>
+  <div class="grid2">
     <a class="card link" href="/admin/catalog?tab=poojas"><h2>Active poojas</h2><p class="stat" id="s-pujas">…</p><span class="hint">listed on the public pooja page</span></a>
+    <a class="card link" href="/admin/audit"><h2>Audit trail</h2><p class="stat stat-plain">every admin action is logged</p><span class="hint">who changed what, and when</span></a>
   </div>
   <h2>Inbox</h2>
   <div class="grid2">
@@ -27,12 +31,12 @@ import Admin from "../../layouts/Admin.astro";
   <h2>Audience</h2>
   <div class="grid2">
     <a class="card link" href="/admin/subscribers"><h2>Active subscribers</h2><p class="stat" id="s-subs">…</p><span class="hint" id="h-subs"></span></a>
-    <a class="card link" href="/admin/audit"><h2>Audit trail</h2><p class="stat stat-plain">every admin action is logged</p><span class="hint">who changed what, and when</span></a>
   </div>
 
   <h2>Quick actions</h2>
   <p class="quick">
     <a class="btn" href="/admin/posts/edit">+ Write a new post</a>
+    <a class="btn ghost" href="/admin/learn/edit">+ New learn article</a>
     <a class="btn ghost" href="/admin/inbox?older_than=24h">Review requests older than 24h</a>
   </p>
 </Admin>
@@ -60,6 +64,7 @@ import Admin from "../../layouts/Admin.astro";
 
   interface Stats {
     posts: { published: number; draft: number; trashed: number };
+    learn?: { published: number; draft: number; trashed: number };
     astrologers: { active: number; inactive: number; unconsented: number };
     pujas: { active: number };
     inbox: { new: number; older_24h: number; scheduled_today: number; closed_7d: number };
@@ -79,6 +84,13 @@ import Admin from "../../layouts/Admin.astro";
   function render(s: Stats): void {
     set("#s-posts", String(s.posts.published));
     setHint("#h-posts", `${s.posts.draft} draft${s.posts.draft === 1 ? "" : "s"} waiting`);
+    if (s.learn) {
+      set("#s-learn", String(s.learn.published));
+      setHint("#h-learn", `${s.learn.draft} draft${s.learn.draft === 1 ? "" : "s"} waiting`);
+    } else {
+      set("#s-learn", "—");
+      setHint("#h-learn", "");
+    }
     set("#s-media", String(s.media.count));
     set("#s-astro", String(s.astrologers.active));
     // closeout C1: consent-NULL actives are unlisted from the public directory —
@@ -123,6 +135,7 @@ import Admin from "../../layouts/Admin.astro";
   function markUnavailable(): void {
     for (const id of [
       "#s-posts",
+      "#s-learn",
       "#s-media",
       "#s-astro",
       "#s-pujas",
