@@ -141,7 +141,7 @@ const selectClass =
           </div>
         </div>
         <p class="mt-3 text-center">
-          <a href={lp("/kundli")} class={`font-label text-label-sm font-semibold text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1 ${hi ? "hi-text" : ""}`}>
+          <a href={lp("/kundli/")} data-kundli-full-report class={`font-label text-label-sm font-semibold text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1 ${hi ? "hi-text" : ""}`}>
             {t.hkFullReport}
           </a>
         </p>
@@ -190,7 +190,8 @@ const selectClass =
   import { KUNDLI_REPORT } from "../../lib/i18n/kundli";
   import { installFormValidation } from "../../scripts/form-validation";
   import { drawKundliChart, grahaLabel } from "../../scripts/kundli-chart";
-  import { chartStyle, type KundliData, readKundliBirth, requestKundli } from "../../scripts/kundli-request";
+  import { saveKundliHandoff } from "../../scripts/kundli-handoff";
+  import { chartStyle, type KundliBirth, type KundliData, readKundliBirth, requestKundli } from "../../scripts/kundli-request";
 
   function installPreview(root: HTMLElement, form: HTMLFormElement) {
     const lang = root.dataset.lang === "hi" ? "hi" : "en";
@@ -203,7 +204,14 @@ const selectClass =
     const styleInput = form.querySelector<HTMLSelectElement>("[data-chart-style]")!;
     const occurrenceField = form.querySelector<HTMLElement>("[data-hk-occurrence]")!;
     const occurrence = occurrenceField.querySelector("select")!;
+    const fullReport = result.querySelector<HTMLAnchorElement>("[data-kundli-full-report]");
     let last: KundliData | undefined;
+    let previewInput: { birth: KundliBirth; placeLabel: string } | undefined;
+
+    fullReport?.addEventListener("click", (event) => {
+      if (!previewInput || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      saveKundliHandoff({ ...previewInput, style: chartStyle(styleInput.value) });
+    });
 
     function renderChart(data: KundliData) {
       const style = chartStyle(styleInput.value);
@@ -248,6 +256,8 @@ const selectClass =
       }
       result.classList.add("hidden");
       last = undefined;
+      previewInput = undefined;
+      const placeLabel = form.querySelector<HTMLInputElement>("[data-place-input]")?.value.trim() || birth.tz;
       submit.disabled = true;
       status.textContent = report.loading;
       try {
@@ -270,6 +280,7 @@ const selectClass =
           data.grahas.find(({ id, planet }) => id === "Moon" || planet === "Moon" || planet === "चंद्र")?.sign ?? "—";
         root.querySelector("[data-dasha]")!.textContent = data.dasha.current?.mahadasha_lord ?? "—";
         last = data;
+        previewInput = { birth, placeLabel };
         result.classList.remove("hidden");
         status.textContent = report.ready;
         window.vyTrack?.("kundli_generated");

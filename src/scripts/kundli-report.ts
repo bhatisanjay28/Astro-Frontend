@@ -1,4 +1,7 @@
 import { KUNDLI, KUNDLI_REPORT } from "../lib/i18n/kundli";
+import "./date-time-picker";
+import { takeKundliHandoff } from "./kundli-handoff";
+import "./place-picker";
 import { drawKundliChart, grahaLabel } from "./kundli-chart";
 import {
   chartStyle,
@@ -288,4 +291,25 @@ export function installKundliReport(page: HTMLElement, form: HTMLFormElement) {
       if (output.hidden) status.textContent = "";
     }
   });
+
+  const handoff = takeKundliHandoff();
+  if (!handoff) return;
+  const date = form.querySelector("#k-date");
+  const time = form.querySelector("#k-time");
+  const place = form.querySelector<HTMLInputElement>("[data-place-input]");
+  const coordinates = form.querySelector<HTMLInputElement>('[data-place-role="combined"]');
+  if (!date || !time || !place || !coordinates) return;
+  const { birth, placeLabel, style } = handoff;
+  window.vyDateTime.set(date, birth.date);
+  window.vyDateTime.set(time, birth.time);
+  place.value = placeLabel;
+  coordinates.value = [birth.lat, birth.lng, birth.tz].join(",");
+  window.vyPlacePicker.rebind();
+  select.value = chartStyle(style);
+  if (birth.time_disambiguation) {
+    occurrenceLabel.hidden = false;
+    occurrence.disabled = false;
+    occurrence.value = birth.time_disambiguation;
+  }
+  form.requestSubmit();
 }

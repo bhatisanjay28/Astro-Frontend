@@ -54,7 +54,7 @@ export interface KundliData {
   engine_version: string;
 }
 
-type Birth = {
+export type KundliBirth = {
   date: string;
   time: string;
   lat: number;
@@ -69,7 +69,7 @@ export type KundliResponse = {
   error?: { details?: { reason?: "ambiguous_time" | "nonexistent_time" } };
 };
 
-export function readKundliBirth(form: HTMLFormElement): Birth | null {
+export function readKundliBirth(form: HTMLFormElement): KundliBirth | null {
   const fields = new FormData(form);
   const [lat, lng, tz] = String(fields.get("city") || "").split(",");
   if (!lat || !lng || !tz || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng)))
@@ -85,7 +85,7 @@ export function readKundliBirth(form: HTMLFormElement): Birth | null {
   };
 }
 
-export async function requestKundli(api: string, lang: string, birth: Birth, full = false) {
+export async function requestKundli(api: string, lang: string, birth: KundliBirth, full = false) {
   const query = new URLSearchParams({ lang });
   if (full) query.set("report", "full");
   const response = await fetch(`${api}/api/v1/kundli?${query}`, {
