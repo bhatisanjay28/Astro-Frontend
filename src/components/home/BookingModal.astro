@@ -1,6 +1,7 @@
 ---
 import { type Lang, withLang } from "../../lib/i18n";
 import { HOME } from "../../lib/i18n/home";
+import { phonePattern } from "../../lib/phone";
 /**
  * Consultation booking modal — home design (D11) trigger wiring. Submits to
  * the live Epic 5.2 endpoint POST /api/v1/requests/consultation (201 = stored
@@ -48,7 +49,7 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <FieldLabel forId="bk-phone" label={t.bmPhone} required class={`block font-label text-label-sm font-medium mb-1 text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} />
-          <input id="bk-phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+91 98765 43210" class="w-full px-3 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm" />
+          <input id="bk-phone" type="tel" inputmode="tel" autocomplete="tel" pattern={phonePattern} required placeholder="+91 98765 43210" class="w-full px-3 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm" />
         </div>
         <div>
           <FieldLabel forId="bk-email" label={t.bmEmail} optional optionalText={` ${t.optional}`} class={`block font-label text-label-sm font-medium mb-1 text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} />
@@ -206,10 +207,7 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 </script>
 
 <script>
-  // S18 — shared validation gate: name/phone required + the DPDP consent
-  // checkbox; email stays optional (privacy policy + backend contract — a
-  // filled email still gets a native type=email format check); topic/window
-  // selects carry defaults, preferred date is optional.
+  // Validate required name, phone and consent, plus the format of any supplied email.
   // S24 — validation messages follow the page language (Base sets html[lang]).
   import { installFormValidation } from "../../scripts/form-validation";
   import { HOME } from "../../lib/i18n/home";
@@ -222,6 +220,7 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
       text: [
         { el: bmForm.querySelector<HTMLInputElement>("#bk-name")!, required: true, message: t.bmErrName },
         { el: bmForm.querySelector<HTMLInputElement>("#bk-phone")!, required: true, message: t.bmErrPhone },
+        { el: bmForm.querySelector<HTMLInputElement>("#bk-email")! },
       ],
       check: [{ el: bmForm.querySelector<HTMLInputElement>("#consent-check")! }],
     });

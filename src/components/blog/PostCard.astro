@@ -37,13 +37,7 @@ const minutes = post.reading_minutes ?? null;
   <span class="b-card-media">
     {
       img ? (
-        <img
-          src={img}
-          alt={post.alt_text ?? post.title}
-          loading="lazy"
-          width="640"
-          height="360"
-        />
+        <img src={img} alt="" loading="lazy" width="640" height="360" />
       ) : (
         <span class="b-card-media-fallback material-symbols-outlined" aria-hidden="true">
           auto_stories

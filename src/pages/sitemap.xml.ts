@@ -15,7 +15,7 @@
  * pairs are matched by translation_group_id and category slug_hi; an
  * unpublished HI draft never appears. /blog/page/N is gone (load-more).
  */
-import { fetchPublishedBlogTags, MIN_INDEXED_POSTS } from "../lib/blog-agg";
+import { MIN_INDEXED_POSTS } from "../lib/blog-agg";
 import {
   fetchAllBlogPosts,
   fetchAstrologers,
@@ -104,13 +104,12 @@ interface Entry {
 }
 
 export async function GET() {
-  const [cities, posts, hiPosts, categories, tags, astrologers, pujas, learnEn, learnHi] =
+  const [cities, posts, hiPosts, categories, astrologers, pujas, learnEn, learnHi] =
     await Promise.all([
       fetchPanchangCities(),
       fetchAllBlogPosts("en"),
       fetchAllBlogPosts("hi"),
       fetchBlogCategories(),
-      fetchPublishedBlogTags(),
       fetchAstrologers(),
       fetchPujas(),
       fetchLearnArticles("en"),
@@ -219,9 +218,6 @@ export async function GET() {
     } else if (hiIndexed) {
       entries.push({ loc: `/hi/blog/category/${c.slug_hi}` });
     }
-  }
-  for (const { tag, total } of tags) {
-    if (total >= MIN_INDEXED_POSTS) entries.push({ loc: `/blog/tag/${tag.slug}` });
   }
 
   const url = (path: string) => new URL(publicPath(path), SITE).href.replace(/&/g, "&amp;");

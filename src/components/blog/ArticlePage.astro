@@ -18,6 +18,7 @@ import { blogImage } from "../../lib/blog-images";
 import { type BlogPost, categoryForLang } from "../../lib/content";
 import { langFromPath } from "../../lib/i18n";
 import { BLOG_CARD, BLOG_UI } from "../../lib/i18n/hubs";
+import { editorialImageAlt } from "../../lib/image-alt";
 import { renderArticle } from "../../lib/markdown";
 import { canonicalUrl, publicPath } from "../../lib/public-path";
 
@@ -185,7 +186,7 @@ const jsonLd = [
             <img
               class="hero"
               src={post.featured_image_url}
-              alt={post.alt_text ?? post.title}
+              alt={editorialImageAlt(post.alt_text)}
               width={image?.width ?? 1200}
               height={image?.height ?? 675}
               fetchpriority="high"

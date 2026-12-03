@@ -94,6 +94,6 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
       }
       if (tsTries++ < 15) setTimeout(initTs, 300);
     };
-    initTs();
+    form.addEventListener("focusin", initTs, { once: true });
   }
 </script>

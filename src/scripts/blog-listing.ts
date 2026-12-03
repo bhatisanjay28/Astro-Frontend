@@ -69,7 +69,7 @@ function initListing(root: HTMLElement): void {
   function cardHtml(p: SearchPost): string {
     const cat = p.category_id ? catNames[p.category_id] : undefined;
     const img = p.featured_image_url
-      ? `<img src="${esc(p.featured_image_url)}" alt="${esc(p.alt_text ?? p.title)}" loading="lazy" width="640" height="360" onerror="this.style.display='none'" />`
+      ? `<img src="${esc(p.featured_image_url)}" alt="" loading="lazy" width="640" height="360" onerror="this.style.display='none'" />`
       : `<span class="b-card-media-fallback material-symbols-outlined" aria-hidden="true">auto_stories</span>`;
     const date = p.publish_at ? dateFmt.format(new Date(p.publish_at)) : "";
     const minutes = p.reading_minutes ?? null;

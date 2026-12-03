@@ -46,6 +46,7 @@ const MSG = {
     name: "Please enter your name.",
     phone: "Please enter your phone number.",
     phoneFormat: "Enter a phone number with 7 to 15 digits.",
+    emailFormat: "Enter a valid email address.",
     place: "Please select your place of birth from the list.",
     checkbox: "Please confirm to continue.",
     summary: (n: number) => `Please fix ${n} ${n === 1 ? "field" : "fields"} to continue.`,
@@ -55,6 +56,7 @@ const MSG = {
     name: "कृपया अपना नाम दर्ज करें।",
     phone: "कृपया अपना फ़ोन नंबर दर्ज करें।",
     phoneFormat: "कृपया 7 से 15 अंकों वाला फ़ोन नंबर दर्ज करें।",
+    emailFormat: "कृपया एक मान्य ईमेल पता दर्ज करें।",
     place: "कृपया सूची से अपनी जन्म स्थली चुनें।",
     checkbox: "कृपया आगे बढ़ने के लिए पुष्टि करें।",
     summary: (n: number) => `कृपया जारी रखने के लिए ${n} फ़ील्ड ठीक करें।`,
@@ -161,10 +163,11 @@ export function installFormValidation(
           ? (r.message ?? (r.el.name === "name" ? msg().name : msg().requiredText))
           : null;
       }
-      if (r.el.type === "tel" && !r.invalid) {
+      if (r.el.type === "tel") {
         const digits = value.replace(/\D/g, "").length;
         if (!/^\+?[\d\s()-]+$/.test(value) || digits < 7 || digits > 15) return msg().phoneFormat;
       }
+      if (r.el.type === "email" && r.el.validity.typeMismatch) return msg().emailFormat;
       return r.invalid?.(value) ?? null;
     };
     const errEl = ensureErrEl(r.el);
@@ -271,7 +274,7 @@ export function installFormValidation(
       if (total === 0) return; // valid — page handler proceeds
 
       e.preventDefault();
-      e.stopPropagation(); // the page fetch handler must not run
+      e.stopImmediatePropagation(); // block other listeners on this form as well
       summary.textContent = msg().summary(total);
       summary.hidden = false;
       // focus the FIRST error in DOM order (dt fields already show the

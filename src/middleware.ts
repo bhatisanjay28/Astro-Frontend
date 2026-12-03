@@ -24,7 +24,8 @@ export const onRequest = defineMiddleware(async ({ request, redirect, url }, nex
     (request.method === "GET" || request.method === "HEAD") &&
     !url.search &&
     !request.headers.has("Authorization") &&
-    !request.headers.has("Cookie");
+    !request.headers.has("Cookie") &&
+    !request.headers.has("Cf-Access-Jwt-Assertion");
   const cacheKey = new Request(url.href);
   let cache: Cache | undefined;
   if (cacheEligible && request.method === "GET") {
@@ -76,6 +77,7 @@ export const onRequest = defineMiddleware(async ({ request, redirect, url }, nex
   ) {
     try {
       await cache.put(cacheKey, secured.clone());
+      secured.headers.set("Server-Timing", 'vyotish-edge;desc="MISS"');
     } catch {
       // Cache write failures must not change the public response.
     }

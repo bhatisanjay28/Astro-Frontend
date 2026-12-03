@@ -525,7 +525,7 @@ import Admin from "../../../layouts/Admin.astro";
     else if (kind === "code") ta.setRangeText(`\`${sel || "code"}\``, s, e, "end");
     else if (kind === "link") ta.setRangeText(`[${sel || "link text"}](https://vyotish.com/)`, s, e, "end");
     else if (kind === "image")
-      ta.setRangeText(`![${sel || "alt text"}](https:// "caption")`, s, e, "end");
+      ta.setRangeText(`![${sel}](https:// "caption")`, s, e, "end");
     else if (kind === "hr") ta.setRangeText(`\n\n---\n\n`, s, e, "end");
     else if (kind === "table")
       ta.setRangeText(

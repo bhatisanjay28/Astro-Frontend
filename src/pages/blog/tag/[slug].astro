@@ -1,7 +1,7 @@
 ---
 import PostCard from "../../../components/blog/PostCard.astro";
 import Base from "../../../layouts/Base.astro";
-import { fetchPublishedBlogTags, MIN_INDEXED_POSTS } from "../../../lib/blog-agg";
+import { fetchPublishedBlogTags } from "../../../lib/blog-agg";
 import type { BlogPostSummary, BlogTag } from "../../../lib/content";
 
 /** /blog/tag/{slug} — all published posts carrying one tag (Epic 6.3). */
@@ -13,15 +13,24 @@ export async function getStaticPaths() {
   }));
 }
 
-const { tag, posts, total } = Astro.props as {
+const { tag, posts } = Astro.props as {
   tag: BlogTag;
   posts: BlogPostSummary[];
-  total: number;
 };
+const seenImages = new Set<string>();
+const cards = posts.map((post) => {
+  const image = post.featured_image_url;
+  if (!image) return post;
+  const url = URL.parse(image, Astro.url.origin);
+  const key = url?.href ?? image;
+  if (seenImages.has(key)) return { ...post, featured_image_url: null };
+  seenImages.add(key);
+  return post;
+});
 ---
 
 <Base
-  noindex={total < MIN_INDEXED_POSTS}
+  noindex
   title={`Articles tagged “${tag.name}” | Vyotish Blog`}
   description={`All Vyotish articles tagged ${tag.name} — original Vedic astrology education.`}
 >
@@ -36,7 +45,7 @@ const { tag, posts, total } = Astro.props as {
         <p class="empty">No articles carry this tag yet — check back shortly.</p>
       ) : (
         <div class="grid">
-          {posts.map((p) => (
+          {cards.map((p) => (
             <PostCard post={p} hrefOverride={`/${p.lang === "hi" ? "hi/" : ""}blog/${p.slug}/`} />
           ))}
         </div>

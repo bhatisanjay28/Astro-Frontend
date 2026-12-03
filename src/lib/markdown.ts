@@ -17,6 +17,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
+import { editorialImageAlt } from "./image-alt";
 
 export interface TocEntry {
   id: string;
@@ -136,6 +137,8 @@ function prepareArticle(node: Element | Root, media: ArticleMedia): void {
           // Keep media that does not match the hero.
         }
       }
+      const alt = child.properties.alt;
+      if (typeof alt === "string") child.properties.alt = editorialImageAlt(alt);
       child.properties.loading = "lazy";
     }
     if (child.tagName === "a" && typeof child.properties.href === "string") {

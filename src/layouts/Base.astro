@@ -18,6 +18,7 @@ import UtilityBar from "../components/UtilityBar.astro";
 import { hasHiTwin, hiPathOf, langFromPath, switcherHrefs } from "../lib/i18n";
 import { BASE_CHROME } from "../lib/i18n/chrome";
 import { canonicalUrl as canonicalDocument } from "../lib/public-path";
+import { searchDescription, searchTitle } from "../lib/search-metadata";
 
 interface Props {
   title: string;
@@ -44,8 +45,8 @@ interface Props {
 }
 
 const {
-  title,
-  description,
+  title: rawTitle,
+  description: rawDescription,
   lockDark = false,
   chrome = true,
   canonical,
@@ -56,6 +57,8 @@ const {
   langSwitch,
   translated,
 } = Astro.props;
+const title = searchTitle(rawTitle);
+const description = searchDescription(rawDescription);
 const canonicalUrl = canonicalDocument(canonical ?? Astro.url.pathname);
 const themeLock = lockDark ? "dark" : null;
 

@@ -23,7 +23,7 @@ const { lang = "en", initial } = Astro.props;
 const t = HOME[lang];
 const hi = lang === "hi";
 const dayButton =
-  "px-3 py-1.5 rounded font-label text-label-sm font-medium text-light-outline dark:text-dark-outline hover:text-light-on-surface dark:hover:text-dark-on-surface aria-pressed:bg-light-surface dark:aria-pressed:bg-dark-surface aria-pressed:text-light-primary dark:aria-pressed:text-dark-primary aria-pressed:font-semibold aria-pressed:shadow-xs";
+  "min-h-[44px] px-3 py-1.5 rounded font-label text-label-sm font-medium text-light-outline dark:text-dark-outline hover:text-light-on-surface dark:hover:text-dark-on-surface aria-pressed:bg-light-surface dark:aria-pressed:bg-dark-surface aria-pressed:text-light-primary dark:aria-pressed:text-dark-primary aria-pressed:font-semibold aria-pressed:shadow-xs";
 ---
 
 <section id="panchang" data-lang={lang} class="py-10 px-4 sm:px-8 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/30 bg-light-surface dark:bg-dark-surface">
