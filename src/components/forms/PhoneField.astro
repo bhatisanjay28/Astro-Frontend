@@ -1,0 +1,194 @@
+---
+import { type CountryCode, getCountryCallingCode, isSupportedCountry } from "libphonenumber-js/max";
+import { DEFAULT_PHONE_COUNTRY, phoneLengthLabel } from "../../lib/phone";
+import { phoneFlagUrl } from "../../lib/phone-flags";
+import FieldLabel from "./FieldLabel.astro";
+
+interface Props {
+  id: string;
+  name?: string;
+  label: string;
+  labelClass?: string;
+  lang?: "en" | "hi";
+  defaultCountry?: CountryCode;
+}
+const { id, name = "phone", label, labelClass, lang = "en" } = Astro.props;
+const configured = Astro.props.defaultCountry ?? import.meta.env.PUBLIC_PHONE_DEFAULT_COUNTRY;
+const country = configured && isSupportedCountry(configured) ? configured : DEFAULT_PHONE_COUNTRY;
+const countryName = new Intl.DisplayNames([lang], { type: "region" }).of(country);
+const hi = lang === "hi";
+const countryLabel = hi ? "देश का डायल कोड" : "Country calling code";
+const searchLabel = hi ? "देश या डायल कोड खोजें" : "Search country or dial code";
+---
+
+<div class="phone-field" data-phone-field data-country={country} data-lang={lang}>
+  <FieldLabel forId={id} label={label} required class={labelClass} />
+  <div class="phone-control" data-phone-control>
+    <button
+      class="country-trigger"
+      type="button"
+      aria-expanded="false"
+      aria-controls={`${id}-picker`}
+      aria-labelledby={`${id}-country-label ${id}-country-value`}
+      data-phone-trigger
+    >
+      <span id={`${id}-country-label`} class="sr-only">{countryLabel}</span>
+      <img class="country-flag" src={phoneFlagUrl(country)} width="20" height="15" alt="" data-phone-flag />
+      <span id={`${id}-country-value`} class="country-value">
+        <span class="country-name" data-phone-country-name>{countryName}</span>
+        <span data-phone-dial>+{getCountryCallingCode(country)}</span>
+      </span>
+      <span class="material-symbols-outlined country-caret" aria-hidden="true">expand_more</span>
+    </button>
+    <input
+      id={id}
+      class="national-number"
+      type="tel"
+      inputmode="numeric"
+      autocomplete="tel-national"
+      required
+      aria-describedby={`${id}-hint`}
+      data-phone-national
+    />
+  </div>
+  <p class="phone-hint" id={`${id}-hint`} data-phone-hint>
+    {phoneLengthLabel(country)} {hi ? "अंक" : "digits"}
+  </p>
+  <p class="phone-error" id={`${id}-err`} role="status"></p>
+  <div id={`${id}-picker`} class="country-picker" data-phone-picker hidden>
+    <label class="sr-only" for={`${id}-country-search`}>{searchLabel}</label>
+    <input
+      id={`${id}-country-search`}
+      class="country-search"
+      type="search"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls={`${id}-countries`}
+      placeholder={searchLabel}
+      autocomplete="off"
+      data-phone-search
+    />
+    <div id={`${id}-countries`} class="country-list" role="listbox" aria-label={countryLabel} data-phone-options></div>
+    <p class="phone-hint" role="status" data-phone-empty hidden>
+      {hi ? "कोई देश नहीं मिला" : "No matching countries"}
+    </p>
+  </div>
+  <input type="hidden" name={name} data-phone-e164 />
+</div>
+
+<style>
+  .phone-field {
+    min-width: 0;
+    color: var(--color-text);
+    font: var(--text-body-sm)/1.5 var(--font-body);
+  }
+  .phone-control {
+    display: grid;
+    grid-template-columns: fit-content(58%) minmax(0, 1fr);
+    min-height: var(--target-min);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-DEFAULT);
+    background: var(--color-bg);
+  }
+  .country-trigger, .national-number {
+    min-width: 0;
+    padding: 0.5rem 0.65rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .country-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-inline-end: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-DEFAULT) 0 0 var(--radius-DEFAULT);
+    background: var(--color-tint);
+    cursor: pointer;
+  }
+  .country-trigger:hover, .country-trigger[aria-expanded="true"] {
+    background: var(--color-accent-soft);
+  }
+  .country-value {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .country-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .country-flag, .country-list :global(img) {
+    flex: none;
+    border-radius: 2px;
+  }
+  .country-caret {
+    flex: none;
+    font-size: 1rem;
+  }
+  .national-number {
+    width: 100%;
+    border-radius: 0 var(--radius-DEFAULT) var(--radius-DEFAULT) 0;
+    font-size: max(16px, var(--text-body-sm));
+  }
+  .phone-field :is(button, input):focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+  .phone-field .phone-hint {
+    margin: 0.25rem 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-label-sm);
+  }
+  .phone-field .phone-error:empty {
+    margin: 0;
+  }
+  .country-picker {
+    margin-top: 0.375rem;
+    padding: 0.5rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-DEFAULT);
+    background: var(--color-bg);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+  }
+  .country-search {
+    width: 100%;
+    min-height: var(--target-min);
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-DEFAULT);
+    color: inherit;
+    font: inherit;
+    font-size: max(16px, var(--text-body-sm));
+  }
+  .country-list {
+    max-height: min(14rem, 32vh);
+    overflow: auto;
+    margin-top: 0.25rem;
+  }
+  .country-list :global([role="option"]) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: var(--target-min);
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--radius-DEFAULT);
+    cursor: pointer;
+  }
+  .country-list :global([aria-selected="true"]) {
+    font-weight: 600;
+  }
+  .country-list :global([data-active]), .country-list :global([role="option"]:hover) {
+    background: var(--color-accent-soft);
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+</style>

@@ -1,7 +1,6 @@
 ---
 import { langFromPath } from "../lib/i18n";
 import { BOOKING_FORM } from "../lib/i18n/booking-form";
-import { phonePattern } from "../lib/phone";
 /**
  * Shared booking-request form (Epic 5.2/5.3). `kind: consultation|puja`
  * selects the endpoint + extra fields. Posts to the backend API (D12) and
@@ -11,6 +10,7 @@ import { phonePattern } from "../lib/phone";
  */
 import DateField from "./DateField.astro";
 import FieldLabel from "./forms/FieldLabel.astro";
+import PhoneField from "./forms/PhoneField.astro";
 import RequiredNote from "./forms/RequiredNote.astro";
 
 interface Props {
@@ -52,9 +52,8 @@ const subjects = t.subjects[kind];
     <FieldLabel forId="bk-name" label={t.yourName} required class={labelClass} />
     <input class={inputClass} id="bk-name" name="name" type="text" required minlength="2" maxlength="120" />
   </div>
-  <div>
-    <FieldLabel forId="bk-phone" label={t.phone} required class={labelClass} />
-    <input class={inputClass} id="bk-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" pattern={phonePattern} required placeholder="+91 98765 43210" />
+  <div class="sm:col-span-2">
+    <PhoneField id="bk-phone" label={t.phone} labelClass={labelClass} lang={pageLang} />
   </div>
   <div>
     <label class={labelClass} for="bk-email">{t.emailOptional}</label>
@@ -138,6 +137,7 @@ const subjects = t.subjects[kind];
 
 <script>
   import { installFormValidation } from "../scripts/form-validation";
+  import { installPhoneField } from "../scripts/phone-field";
   import { langFromPath } from "../lib/i18n";
   import { BOOKING_FORM } from "../lib/i18n/booking-form";
 
@@ -156,7 +156,7 @@ const subjects = t.subjects[kind];
     installFormValidation(form, {
       text: [
         { el: form.querySelector<HTMLInputElement>("#bk-name")!, required: true, message: t.errName },
-        { el: form.querySelector<HTMLInputElement>("#bk-phone")!, required: true, message: t.errPhone },
+        installPhoneField(form),
         { el: form.querySelector<HTMLInputElement>("#bk-email")! },
       ],
     });

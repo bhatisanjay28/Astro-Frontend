@@ -3,6 +3,7 @@ import type { ExtraField } from "../../components/calculators/BirthForm.astro";
 import BirthForm from "../../components/calculators/BirthForm.astro";
 import DateField from "../../components/DateField.astro";
 import FieldLabel from "../../components/forms/FieldLabel.astro";
+import PhoneField from "../../components/forms/PhoneField.astro";
 import RequiredNote from "../../components/forms/RequiredNote.astro";
 import PlaceField from "../../components/PlaceField.astro";
 /**
@@ -313,8 +314,6 @@ export function getStaticPaths() {
           label: "Mobile number",
           label_hi: "मोबाइल नंबर",
           type: "text",
-          placeholder: "10 digits (or +91 …)",
-          placeholder_hi: "10 अंक (या +91 …)",
           required: true,
         },
       ],
@@ -524,7 +523,7 @@ const here = Astro.url.pathname;
               </div>
             )}
             {tool.extraFields?.filter((f) => f.name !== "name").map((f) => (
-              <div class={f.type === "date" || f.type === "time" ? "col-span-2 sm:col-span-1" : ""}>
+              <div class={tool.kind === "mobile" ? "col-span-2 sm:col-span-3" : f.type === "date" || f.type === "time" ? "col-span-2 sm:col-span-1" : ""}>
                 {f.options ? (
                   <div>
                     <FieldLabel forId={`bf-${f.name}`} label={fLabel(f)} required={f.required === true} optional={f.required !== true} optionalText={t.optionalSuffix} class="lbl" />
@@ -552,6 +551,8 @@ const here = Astro.url.pathname;
                     required={f.required === true}
                     hour12={f.hour12 !== false}
                   />
+                ) : f.name === "digits" && tool.kind === "mobile" ? (
+                  <PhoneField id="bf-digits" name="digits" label={fLabel(f)} labelClass="lbl" lang={lang} />
                 ) : (
                   <div>
                     <FieldLabel forId={`bf-${f.name}`} label={fLabel(f)} required={f.required === true} optional={f.required !== true} optionalText={t.optionalSuffix} class="lbl" />
@@ -595,7 +596,7 @@ const here = Astro.url.pathname;
     import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
   const form = document.querySelector<HTMLFormElement>("form[data-calc-endpoint]");
   const box = document.querySelector<HTMLElement>("[data-calc-result]");
-  if (form && box) {
+  async function initCalculator(form: HTMLFormElement, box: HTMLElement) {
     const toolSlug = location.pathname.split("/").filter(Boolean).pop() ?? "";
     const placeRequired = form.getAttribute("data-place-required") === "true";
     // S24 — UI strings follow the page language; option values/endpoints stay EN
@@ -604,15 +605,19 @@ const here = Astro.url.pathname;
     // S18 — shared validation gate: dt + required-place come from markup; text
     // rules derive from the native required attrs (first/second name, plate,
     // digits). The gate blocks before this handler's fetch ever runs.
-    installFormValidation(form, {
-      text: [...form.querySelectorAll<HTMLInputElement>("input[required]")]
-        .filter((el) => el.type !== "hidden")
-        .map((el) => ({
-          el,
-          required: true,
-          message: el.id === "bf-name" ? T.nameMsg : undefined,
-        })),
-    });
+    const text = [...form.querySelectorAll<HTMLInputElement>("input[required]")]
+      .filter((el) => el.type !== "hidden" && !el.matches("[data-phone-national]"))
+      .map((el) => ({
+        el,
+        required: true,
+        message: el.id === "bf-name" ? T.nameMsg : undefined,
+      }));
+    if (form.querySelector("[data-phone-field]")) {
+      const { installPhoneField } = await import("../../scripts/phone-field");
+      installFormValidation(form, { text: [...text, installPhoneField(form)] });
+    } else {
+      installFormValidation(form, { text });
+    }
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -687,6 +692,7 @@ const here = Astro.url.pathname;
         });
     });
   }
+  if (form && box) void initCalculator(form, box);
 </script>
 
 <style>

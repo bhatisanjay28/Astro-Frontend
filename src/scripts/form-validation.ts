@@ -33,7 +33,7 @@ import { pendingPlaceSelections } from "./place-picker";
 interface Rule {
   el: HTMLElement;
   errEl: HTMLElement;
-  message: string | null;
+  styleTarget?: HTMLElement;
   /** returns the error message for the CURRENT value, or null when valid */
   validate: () => string | null;
   /** element to focus when this field is the first error */
@@ -44,8 +44,7 @@ const MSG = {
   en: {
     requiredText: "This field is required.",
     name: "Please enter your name.",
-    phone: "Please enter your phone number.",
-    phoneFormat: "Enter a phone number with 7 to 15 digits.",
+    nameLength: "Name must be 2 to 120 characters.",
     emailFormat: "Enter a valid email address.",
     place: "Please select your place of birth from the list.",
     checkbox: "Please confirm to continue.",
@@ -54,8 +53,7 @@ const MSG = {
   hi: {
     requiredText: "यह फ़ील्ड आवश्यक है।",
     name: "कृपया अपना नाम दर्ज करें।",
-    phone: "कृपया अपना फ़ोन नंबर दर्ज करें।",
-    phoneFormat: "कृपया 7 से 15 अंकों वाला फ़ोन नंबर दर्ज करें।",
+    nameLength: "नाम 2 से 120 अक्षरों का होना चाहिए।",
     emailFormat: "कृपया एक मान्य ईमेल पता दर्ज करें।",
     place: "कृपया सूची से अपनी जन्म स्थली चुनें।",
     checkbox: "कृपया आगे बढ़ने के लिए पुष्टि करें।",
@@ -104,13 +102,13 @@ function ensureErrEl(el: HTMLElement): HTMLElement {
   return err;
 }
 
-function wireDescribedBy(el: HTMLElement, errId: string): void {
-  const existing = el.getAttribute("aria-describedby");
-  if (existing && !existing.split(/\s+/).includes(errId)) {
-    el.setAttribute("aria-describedby", `${existing} ${errId}`);
-  } else if (!existing) {
-    el.setAttribute("aria-describedby", errId);
-  }
+function describeError(el: HTMLElement, errId: string, invalid: boolean): void {
+  const ids = (el.getAttribute("aria-describedby") ?? "")
+    .split(/\s+/)
+    .filter((id) => id && id !== errId);
+  if (invalid) ids.push(errId);
+  if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+  else el.removeAttribute("aria-describedby");
 }
 
 /** invalid dt roots inside the form — state already enforced by the picker */
@@ -130,6 +128,8 @@ function dtErrors(form: HTMLFormElement): HTMLElement[] {
 
 export interface TextRule {
   el: HTMLInputElement;
+  /** Outer border for a visually joined control. */
+  styleTarget?: HTMLElement;
   required?: boolean;
   /** message override for the required case (defaults by name/kind) */
   message?: string;
@@ -163,27 +163,28 @@ export function installFormValidation(
           ? (r.message ?? (r.el.name === "name" ? msg().name : msg().requiredText))
           : null;
       }
-      if (r.el.type === "tel") {
-        const digits = value.replace(/\D/g, "").length;
-        if (!/^\+?[\d\s()-]+$/.test(value) || digits < 7 || digits > 15) return msg().phoneFormat;
+      if (
+        r.el.name === "name" &&
+        r.el.minLength === 2 &&
+        r.el.maxLength === 120 &&
+        (value.length < r.el.minLength || value.length > r.el.maxLength)
+      ) {
+        return msg().nameLength;
       }
       if (r.el.type === "email" && r.el.validity.typeMismatch) return msg().emailFormat;
       return r.invalid?.(value) ?? null;
     };
     const errEl = ensureErrEl(r.el);
-    wireDescribedBy(r.el, errEl.id);
     if (r.required) r.el.setAttribute("aria-required", "true");
-    entries.push({ el: r.el, errEl, message: null, validate, focusEl: r.el });
+    entries.push({ el: r.el, errEl, styleTarget: r.styleTarget, validate, focusEl: r.el });
   }
 
   for (const r of rules.check ?? []) {
     const errEl = ensureErrEl(r.el);
-    wireDescribedBy(r.el, errEl.id);
     r.el.setAttribute("aria-required", "true");
     entries.push({
       el: r.el,
       errEl,
-      message: null,
       validate: () => (r.el.checked ? null : (r.message ?? msg().checkbox)),
       focusEl: r.el,
     });
@@ -200,25 +201,28 @@ export function installFormValidation(
     if (!status) continue;
     const validate = () =>
       pp.getAttribute("data-place-selected") === "true" ? null : (placeOverride ?? msg().place);
-    entries.push({ el: pp, errEl: status, message: null, validate, focusEl: input });
+    entries.push({ el: pp, errEl: status, validate, focusEl: input });
   }
 
   const show = (e: Rule, message: string) => {
-    e.errEl.textContent = message;
+    if (e.errEl.textContent !== message) e.errEl.textContent = message;
     e.errEl.classList.add("vy-err");
-    const ctrl = e.el.matches("input, select, textarea")
-      ? (e.el as HTMLInputElement)
-      : e.el.querySelector<HTMLInputElement>("[data-place-input]");
-    ctrl?.setAttribute("aria-invalid", "true");
-    if (ctrl) ctrl.classList.add("vy-invalid");
+    e.focusEl.setAttribute("aria-invalid", "true");
+    describeError(e.focusEl, e.errEl.id, true);
+    (e.styleTarget ?? e.focusEl).classList.add("vy-invalid");
   };
   const clear = (e: Rule) => {
     e.errEl.textContent = "";
-    const ctrl = e.el.matches("input, select, textarea")
-      ? (e.el as HTMLInputElement)
-      : e.el.querySelector<HTMLInputElement>("[data-place-input]");
-    ctrl?.removeAttribute("aria-invalid");
-    ctrl?.classList.remove("vy-invalid");
+    e.errEl.classList.remove("vy-err");
+    e.focusEl.removeAttribute("aria-invalid");
+    describeError(e.focusEl, e.errEl.id, false);
+    (e.styleTarget ?? e.focusEl).classList.remove("vy-invalid");
+  };
+  const revalidate = (entry: Rule) => {
+    const message = entry.validate();
+    if (message) show(entry, message);
+    else clear(entry);
+    return !!message;
   };
 
   const summary = (() => {
@@ -263,12 +267,7 @@ export function installFormValidation(
         }
         return;
       }
-      const failed: Rule[] = entries.filter((e) => {
-        const message = e.validate();
-        if (message) show(e, message);
-        else clear(e);
-        return !!message;
-      });
+      const failed = entries.filter(revalidate);
       const dtFails = dtErrors(form);
       const total = failed.length + dtFails.length;
       if (total === 0) return; // valid — page handler proceeds
@@ -316,6 +315,7 @@ export function installFormValidation(
       : entry.el.querySelector<HTMLElement>("[data-place-input]");
     ctrl?.removeAttribute("aria-invalid");
     ctrl?.classList.remove("vy-invalid");
+    if (ctrl) describeError(ctrl, entry.errEl.id, false);
     if (entry.errEl.classList.contains("vy-err")) {
       entry.errEl.textContent = "";
       entry.errEl.classList.remove("vy-err");
@@ -331,10 +331,19 @@ export function installFormValidation(
       const ctrl = entry.el.matches("input, select, textarea")
         ? (entry.el as HTMLElement)
         : entry.el.querySelector<HTMLElement>("[data-place-input]");
-      if (ctrl && (ctrl === target || ctrl.contains(target))) {
-        const message = entry.validate();
-        if (message) show(entry, message);
-      }
+      if (ctrl && (ctrl === target || ctrl.contains(target))) revalidate(entry);
+    }
+  });
+
+  form.addEventListener("change", (e) => {
+    const entry = entries.find(({ el }) => el === e.target && el.matches("[data-phone-national]"));
+    if (entry) revalidate(entry);
+  });
+
+  form.addEventListener("reset", () => {
+    summary.hidden = true;
+    for (const entry of entries) {
+      if (!entry.el.matches("[data-place-field]")) clear(entry);
     }
   });
 }

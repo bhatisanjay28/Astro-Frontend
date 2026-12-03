@@ -1,7 +1,6 @@
 ---
 import { type Lang, withLang } from "../../lib/i18n";
 import { HOME } from "../../lib/i18n/home";
-import { phonePattern } from "../../lib/phone";
 /**
  * Consultation booking modal — home design (D11) trigger wiring. Submits to
  * the live Epic 5.2 endpoint POST /api/v1/requests/consultation (201 = stored
@@ -15,6 +14,7 @@ import { phonePattern } from "../../lib/phone";
  */
 import DateField from "../DateField.astro";
 import FieldLabel from "../forms/FieldLabel.astro";
+import PhoneField from "../forms/PhoneField.astro";
 import RequiredNote from "../forms/RequiredNote.astro";
 
 interface Props {
@@ -43,18 +43,13 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
       <RequiredNote lang={lang} />
       <div>
         <FieldLabel forId="bk-name" label={t.bmName} required class={`block font-label text-label-sm font-medium mb-1 text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} />
-        <input id="bk-name" type="text" required placeholder={t.bmNamePlaceholder} class={`w-full px-3 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm ${hi ? "hi-text" : ""}`} />
+        <input id="bk-name" name="name" type="text" required minlength="2" maxlength="120" placeholder={t.bmNamePlaceholder} class={`w-full px-3 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm ${hi ? "hi-text" : ""}`} />
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <FieldLabel forId="bk-phone" label={t.bmPhone} required class={`block font-label text-label-sm font-medium mb-1 text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} />
-          <input id="bk-phone" type="tel" inputmode="tel" autocomplete="tel" pattern={phonePattern} required placeholder="+91 98765 43210" class="w-full px-3 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm" />
-        </div>
-        <div>
-          <FieldLabel forId="bk-email" label={t.bmEmail} optional optionalText={` ${t.optional}`} class={`block font-label text-label-sm font-medium mb-1 text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} />
-          <input id="bk-email" type="email" placeholder="you@email.com" class="w-full px-3 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm" />
-        </div>
+      <PhoneField id="bk-phone" label={t.bmPhone} lang={lang} labelClass={`block font-label text-label-sm font-medium mb-1 text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} />
+      <div>
+        <FieldLabel forId="bk-email" label={t.bmEmail} optional optionalText={` ${t.optional}`} class={`block font-label text-label-sm font-medium mb-1 text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`} />
+        <input id="bk-email" type="email" placeholder="you@email.com" class="w-full px-3 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm" />
       </div>
 
       <div>
@@ -151,15 +146,15 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
         // POST /api/v1/requests/consultation — 201 stores the request for
         // the team to follow up. Turnstile token first (single-use; the
         // widget resets itself after each read).
+        var payload = {
+          name: form.querySelector("#bk-name").value.trim(),
+          phone: form.querySelector("[data-phone-e164]").value,
+          email: form.querySelector("#bk-email").value.trim(),
+          topic: form.querySelector("#bk-topic").value,
+          preferred_date: form.querySelector("#bk-date").value,
+          preferred_time: form.querySelector("#bk-window").value,
+        };
         var send = function (turnstileToken) {
-          var payload = {
-            name: form.querySelector("#bk-name").value.trim(),
-            phone: form.querySelector("#bk-phone").value.trim(),
-            email: form.querySelector("#bk-email").value.trim(),
-            topic: form.querySelector("#bk-topic").value,
-            preferred_date: form.querySelector("#bk-date").value,
-            preferred_time: form.querySelector("#bk-window").value,
-          };
           if (turnstileToken) payload.turnstile_token = turnstileToken;
           fetch(apiBase + "/api/v1/requests/consultation", {
             method: "POST",
@@ -210,6 +205,7 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
   // Validate required name, phone and consent, plus the format of any supplied email.
   // S24 — validation messages follow the page language (Base sets html[lang]).
   import { installFormValidation } from "../../scripts/form-validation";
+  import { installPhoneField } from "../../scripts/phone-field";
   import { HOME } from "../../lib/i18n/home";
   const pageLang = document.documentElement.lang === "hi" ? "hi" : "en";
   const t = HOME[pageLang];
@@ -219,7 +215,7 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
     installFormValidation(bmForm, {
       text: [
         { el: bmForm.querySelector<HTMLInputElement>("#bk-name")!, required: true, message: t.bmErrName },
-        { el: bmForm.querySelector<HTMLInputElement>("#bk-phone")!, required: true, message: t.bmErrPhone },
+        installPhoneField(bmForm),
         { el: bmForm.querySelector<HTMLInputElement>("#bk-email")! },
       ],
       check: [{ el: bmForm.querySelector<HTMLInputElement>("#consent-check")! }],
