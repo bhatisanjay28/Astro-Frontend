@@ -2,6 +2,8 @@
 import type { Lang } from "../../lib/i18n";
 import { withLang } from "../../lib/i18n";
 import { HOME } from "../../lib/i18n/home";
+import { KUNDLI_REPORT } from "../../lib/i18n/kundli";
+import "../../styles/kundli.css";
 import DateField from "../DateField.astro";
 import RequiredNote from "../forms/RequiredNote.astro";
 /**
@@ -25,9 +27,13 @@ const hi = lang === "hi";
 const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
 const lp = (href: string) => withLang(href, Astro.url.pathname);
 const INCLUDES = t.hkIncludes;
+const report = KUNDLI_REPORT[lang];
+const label = "flex flex-col gap-1.5";
+const selectClass =
+  "w-full px-3.5 py-2.5 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-md";
 ---
 
-<section id="kundli-section" class="py-12 px-4 sm:px-8 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/30 bg-light-surface dark:bg-dark-surface">
+<section id="kundli-section" data-api={apiBase} data-lang={lang} class="py-12 px-4 sm:px-8 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/30 bg-light-surface dark:bg-dark-surface">
   <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
     <!-- Left: Form -->
     <div class="lg:col-span-7 bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-6 md:p-8">
@@ -42,41 +48,14 @@ const INCLUDES = t.hkIncludes;
         {t.hkSub}
       </p>
 
-      <form class="space-y-4" data-kundli-form>
+      <form class="space-y-4" data-kundli-form method="post" autocomplete="off">
         <RequiredNote lang={lang} />
-        <!-- Full Name — never sent to the API (payload is date/time/place), so
-             it is optional per the S18 marker rule -->
-        <label class="flex flex-col gap-1.5">
-          <span class={`font-label text-label-md font-medium text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`}>{t.hkName} {t.optional}</span>
-          <input type="text" placeholder={t.hkNamePlaceholder} class={`w-full px-3.5 py-2.5 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface focus-visible:ring-2 focus-visible:ring-light-primary font-body text-body-md ${hi ? "hi-text" : ""}`} />
-        </label>
-
-        <!-- Gender & Chart Style Toggle -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label class="flex flex-col gap-1.5">
-            <span class={`font-label text-label-md font-medium text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`}>{t.hkGender}</span>
-            <select data-gender class={`w-full px-3.5 py-2.5 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface focus-visible:ring-2 focus-visible:ring-light-primary font-body text-body-md ${hi ? "hi-text" : ""}`}>
-              <option value="male">{t.gender.male}</option>
-              <option value="female">{t.gender.female}</option>
-              <option value="other">{t.gender.other}</option>
-            </select>
-          </label>
-
-          <label class="flex flex-col gap-1.5">
-            <span class={`font-label text-label-md font-medium text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`}>{t.hkStyle}</span>
-            <select data-chart-style class={`w-full px-3.5 py-2.5 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface focus-visible:ring-2 focus-visible:ring-light-primary font-body text-body-md ${hi ? "hi-text" : ""}`}>
-              <option value="north" selected>{t.styles.north}</option>
-              <option value="south">{t.styles.south}</option>
-              <option value="east">{t.styles.east}</option>
-            </select>
-          </label>
-        </div>
-
         <!-- Date and Time of Birth -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="flex flex-col gap-1.5">
             <DateField
               id="hk-dob"
+              name="date"
               label={t.hkDob}
               labelClass={`font-label text-label-md font-medium text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`}
               required
@@ -88,6 +67,7 @@ const INCLUDES = t.hkIncludes;
             <DateField
               mode="time"
               id="hk-tob"
+              name="time"
               label={t.hkTob}
               labelClass={`font-label text-label-md font-medium text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`}
               required
@@ -102,9 +82,27 @@ const INCLUDES = t.hkIncludes;
             variant="combined"
             inputId="hk-place"
             label={t.hkPlace}
-            names={{ combined: "hk-city" }}
+            names={{ combined: "city" }}
           />
           <span class={`font-body text-body-sm text-light-outline dark:text-dark-outline ${hi ? "hi-text" : ""}`}>{t.hkPlaceNote}</span>
+        </div>
+        <label class={label}>
+          <span>{t.hkStyle}</span>
+          <select data-chart-style class={selectClass}>
+            <option value="north">{t.styles.north}</option>
+            <option value="south">{t.styles.south}</option>
+            <option value="east">{t.styles.east}</option>
+          </select>
+        </label>
+        <div data-hk-occurrence hidden>
+          <label class={label}>
+            <span>{report.occurrence}</span>
+            <select name="time_disambiguation" class={selectClass} disabled>
+              <option value="">{report.choose}</option>
+              <option value="earlier">{report.earlier}</option>
+              <option value="later">{report.later}</option>
+            </select>
+          </label>
         </div>
 
         <!-- Submit Button -->
@@ -115,10 +113,10 @@ const INCLUDES = t.hkIncludes;
           </button>
         </div>
 
-        <!-- Privacy Guarantee (Section 15) -->
         <p class={`text-center font-body text-body-sm text-light-outline dark:text-dark-outline pt-2 ${hi ? "hi-text" : ""}`}>
-          🔒 {t.hkPrivacy}
+          {report.privacy} <a class="underline" href={lp("/privacy")}>{report.privacyLink}</a>
         </p>
+        <p data-hk-status class="sr-only" role="status"></p>
       </form>
 
       <!-- Live result panel (design-equivalent quick data + chart) -->
@@ -179,7 +177,7 @@ const INCLUDES = t.hkIncludes;
         <p class={`font-body text-body-sm text-light-outline dark:text-dark-outline mb-3 ${hi ? "hi-text" : ""}`}>
           {t.hkMatchSub}
         </p>
-        <a href={lp("/kundli#matching")} class={`font-label text-label-sm font-semibold text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1 ${hi ? "hi-text" : ""}`}>
+        <a href={lp("/matching")} class={`font-label text-label-sm font-semibold text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1 ${hi ? "hi-text" : ""}`}>
           {t.hkMatchCta}
         </a>
       </div>
@@ -187,149 +185,107 @@ const INCLUDES = t.hkIncludes;
   </div>
 </section>
 
-<script define:vars={{ apiBase, errPlace: t.hkErrPlace, errCalc: t.hkErrCalc, styleLabels: t.styleLabels, lang }}>
-  (function () {
-    var API = apiBase;
-    var root = document.querySelector("#kundli-section");
-    if (!root) return;
-    var form = root.querySelector("[data-kundli-form]");
-    var result = root.querySelector("[data-kundli-result]");
-    var errEl = root.querySelector("[data-kundli-error]");
-    var submit = root.querySelector("[data-kundli-submit]");
+<script>
+  import { HOME } from "../../lib/i18n/home";
+  import { KUNDLI_REPORT } from "../../lib/i18n/kundli";
+  import { installFormValidation } from "../../scripts/form-validation";
+  import { drawKundliChart, grahaLabel } from "../../scripts/kundli-chart";
+  import { chartStyle, type KundliData, readKundliBirth, requestKundli } from "../../scripts/kundli-request";
 
-    var SIGNS = ["Mesha","Vrishabha","Mithuna","Karka","Simha","Kanya","Tula","Vrishchika","Dhanu","Makara","Kumbha","Meena"];
-    var ABBR = { Sun: "Su", Moon: "Mo", Mars: "Ma", Mercury: "Me", Jupiter: "Ju", Venus: "Ve", Saturn: "Sa", Rahu: "Ra", Ketu: "Ke" };
+  function installPreview(root: HTMLElement, form: HTMLFormElement) {
+    const lang = root.dataset.lang === "hi" ? "hi" : "en";
+    const t = HOME[lang];
+    const report = KUNDLI_REPORT[lang];
+    const result = root.querySelector<HTMLElement>("[data-kundli-result]")!;
+    const status = root.querySelector<HTMLElement>("[data-hk-status]")!;
+    const error = root.querySelector<HTMLElement>("[data-kundli-error]")!;
+    const submit = form.querySelector<HTMLButtonElement>("[data-kundli-submit]")!;
+    const styleInput = form.querySelector<HTMLSelectElement>("[data-chart-style]")!;
+    const occurrenceField = form.querySelector<HTMLElement>("[data-hk-occurrence]")!;
+    const occurrence = occurrenceField.querySelector("select")!;
+    let last: KundliData | undefined;
 
-    function esc(s) {
-      return String(s).replace(/[&<>"]/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]; });
+    function renderChart(data: KundliData) {
+      const style = chartStyle(styleInput.value);
+      const placements = data.grahas.map((graha) => ({
+        sign: graha.signIndex,
+        label: grahaLabel(graha.id || graha.planet, graha.retrograde, lang),
+      }));
+      const label = report.divisions.D1 + " · " + t.styleLabels[style];
+      root.querySelector("[data-chart-label]")!.textContent = t.styleLabels[style];
+      root.querySelector("[data-chart-box]")!.replaceChildren(
+        drawKundliChart(style, data.lagna.signIndex, placements, label, lang),
+      );
     }
 
-    function northChartSVG(houses) {
-      // 12-house North Indian diamond; house i -> sign name label
-      var box = function (x, y, lines, cls) {
-        return lines.map(function (t, k) {
-          return '<text x="' + x + '" y="' + (y + k * 13) + '" text-anchor="middle" class="' + cls + '" stroke="none">' + esc(t) + "</text>";
-        }).join("");
-      };
-      var lbl = "fill-current text-[10px]";
-      var sub = "fill-current text-[9px] opacity-80";
-      var cells = {
-        1: [100, 52, ["1. Lagna", houses[0]]], 2: [50, 38, ["2", houses[1]]], 3: [33, 66, ["3", houses[2]]],
-        4: [50, 98, ["4", houses[3]]], 5: [33, 132, ["5", houses[4]]], 6: [50, 158, ["6", houses[5]]],
-        7: [100, 146, ["7", houses[6]]], 8: [150, 158, ["8", houses[7]]], 9: [167, 132, ["9", houses[8]]],
-        10: [150, 98, ["10", houses[9]]], 11: [167, 66, ["11", houses[10]]], 12: [150, 38, ["12", houses[11]]],
-      };
-      var text = "";
-      Object.keys(cells).forEach(function (h) {
-        var c = cells[h];
-        text += box(c[0], c[1], c[2], h === "1" ? lbl : h === "1" ? lbl : lbl) ;
-      });
-      return '<svg viewBox="0 0 200 200" class="w-full h-full text-light-primary dark:text-dark-primary fill-none" stroke="currentColor">' +
-        '<rect x="5" y="5" width="190" height="190" stroke-width="1.5"/>' +
-        '<line x1="5" y1="5" x2="195" y2="195" stroke-width="1"/><line x1="195" y1="5" x2="5" y2="195" stroke-width="1"/>' +
-        '<polygon points="100,5 195,100 100,195 5,100" stroke-width="1.5"/>' +
-        text + "</svg>";
+    function showError(message: string) {
+      error.textContent = message;
+      error.classList.remove("hidden");
     }
 
-    function southChartSVG(houses) {
-      // South Indian: fixed-sign grid 4x4; positions per classic layout
-      var grid = [
-        [11, 0, 1, 2],
-        [10, -1, -1, 3],
-        [9, -1, -1, 4],
-        [8, 7, 6, 5],
-      ];
-      var cell = 50;
-      var out = "";
-      for (var r = 0; r < 4; r++) {
-        for (var cIdx = 0; cIdx < 4; cIdx++) {
-          var sign = grid[r][cIdx];
-          if (sign < 0) continue;
-          var x = cIdx * cell + cell / 2, y = r * cell + 16;
-          var signName = SIGNS[sign];
-          var planets = houses[sign] || "";
-          out += '<rect x="' + cIdx * cell + '" y="' + r * cell + '" width="' + cell + '" height="' + cell + '" stroke-width="1"/>';
-          out += '<text x="' + x + '" y="' + y + '" text-anchor="middle" class="fill-current text-[9px] opacity-70" stroke="none">' + esc(signName) + "</text>";
-          if (planets) out += '<text x="' + x + '" y="' + (y + 14) + '" text-anchor="middle" class="fill-current text-[10px]" stroke="none">' + esc(planets) + "</text>";
-        }
+    styleInput.addEventListener("change", () => { if (last) renderChart(last); });
+    form.addEventListener("input", (event) => {
+      if (event.target !== occurrence && event.target !== styleInput) {
+        occurrence.value = "";
+        occurrence.disabled = true;
+        occurrenceField.hidden = true;
       }
-      return '<svg viewBox="0 0 200 200" class="w-full h-full text-light-primary dark:text-dark-primary fill-none" stroke="currentColor">' + out + "</svg>";
-    }
-
-    function eastChartSVG(houses) {
-      // East Indian: fixed-sign 4x4 with centre spanned cells (simplified faithful layout)
-      return southChartSVG(houses); // grid identical; labelled "East Indian"
-    }
-
-    function renderChart(style, lagnaSignIdx, planetSigns) {
-      // houses[signIdx] = comma-joined planet abbreviations
-      var houses = SIGNS.map(function () { return ""; });
-      Object.keys(planetSigns).forEach(function (p) {
-        var s = planetSigns[p];
-        if (houses[s]) houses[s] += ", ";
-        houses[s] += p;
-      });
-      var box = root.querySelector("[data-chart-box]");
-      if (!box) return;
-      var svg = style === "south" ? southChartSVG(houses) : style === "east" ? eastChartSVG(houses) : northChartSVG(houses.map(function (h, i) { return i === lagnaSignIdx ? h + " ▲" : h; }));
-      box.innerHTML = svg;
-      var label = root.querySelector("[data-chart-label]");
-      if (label) label.textContent = styleLabels[style] || styleLabels.north;
-    }
-
-    if (form) {
-      form.addEventListener("submit", function (e) {
-        e.preventDefault();
-        if (errEl) errEl.classList.add("hidden");
-        // PlaceField fills "lat,lng,tz" into the combined hidden input
-        var placeRaw = (root.querySelector('[data-place-role="combined"]') || {}).value || "";
-        var parts = placeRaw.split(",");
-        if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
-          if (errEl) { errEl.textContent = errPlace; errEl.classList.remove("hidden"); }
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      error.classList.add("hidden");
+      const birth = readKundliBirth(form);
+      if (!birth) {
+        showError(t.hkErrPlace);
+        return;
+      }
+      if (!birth.date || !birth.time) return;
+      if (!occurrence.disabled && !birth.time_disambiguation) {
+        showError(report.timeFold);
+        occurrence.focus();
+        return;
+      }
+      result.classList.add("hidden");
+      last = undefined;
+      submit.disabled = true;
+      status.textContent = report.loading;
+      try {
+        const response = await requestKundli(root.dataset.api!, lang, birth);
+        const data = response.data;
+        if (!data) {
+          const reason = response.error?.details?.reason;
+          showError(reason === "ambiguous_time" ? report.timeFold :
+            reason === "nonexistent_time" ? report.timeGap : t.hkErrCalc);
+          if (reason === "ambiguous_time") {
+            occurrenceField.hidden = false;
+            occurrence.disabled = false;
+            occurrence.focus();
+          }
           return;
         }
-        var body = {
-          date: root.querySelector("[data-dob]").value,
-          time: root.querySelector("[data-tob]").value,
-          lat: Number(parts[0]),
-          lng: Number(parts[1]),
-          tz: parts[2],
-        };
-        var style = (root.querySelector("[data-chart-style]") || {}).value || "north";
-        if (submit) submit.disabled = true;
-        fetch(API + "/api/v1/kundli" + (lang === "hi" ? "?lang=hi" : ""), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-        })
-          .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-          .then(function (res) {
-            var d = res.data || {};
-            if (result) result.classList.remove("hidden");
-            var lag = d.lagna || {};
-            if (root.querySelector("[data-lagna]")) root.querySelector("[data-lagna]").textContent = lag.sign || (SIGNS[lag.signIndex] || "—");
-            var moon = (d.grahas || []).filter(function (p) { return p.planet === "Moon"; })[0];
-            if (root.querySelector("[data-moon]")) root.querySelector("[data-moon]").textContent = moon ? moon.sign : "—";
-            var dasha = d.dasha && d.dasha.current;
-            if (root.querySelector("[data-dasha]")) root.querySelector("[data-dasha]").textContent = dasha ? dasha.mahadasha_lord : "—";
-            var planetSigns = {};
-            (d.grahas || []).forEach(function (p) { planetSigns[ABBR[p.planet] || p.planet.slice(0, 2)] = p.signIndex; });
-            renderChart(style, lag.signIndex != null ? lag.signIndex : 0, planetSigns);
-          })
-          .catch(function () {
-            if (errEl) { errEl.textContent = errCalc; errEl.classList.remove("hidden"); }
-          })
-          .then(function () { if (submit) submit.disabled = false; });
-      });
-    }
-  })();
-</script>
+        renderChart(data);
+        root.querySelector("[data-lagna]")!.textContent = data.lagna.sign;
+        root.querySelector("[data-moon]")!.textContent =
+          data.grahas.find(({ id, planet }) => id === "Moon" || planet === "Moon" || planet === "चंद्र")?.sign ?? "—";
+        root.querySelector("[data-dasha]")!.textContent = data.dasha.current?.mahadasha_lord ?? "—";
+        last = data;
+        result.classList.remove("hidden");
+        status.textContent = report.ready;
+        window.vyTrack?.("kundli_generated");
+      } catch {
+        showError(t.hkErrCalc);
+      } finally {
+        submit.disabled = false;
+        if (!last) status.textContent = "";
+      }
+    });
+  }
 
-<script>
-  // S18 — shared validation gate (module script). dt fields + the required
-  // place are markup-driven; the full name is optional (never sent) and the
-  // gender/style selects carry defaults, so neither needs a rule.
-  import { installFormValidation } from "../../scripts/form-validation";
-  const hkForm = document.querySelector<HTMLFormElement>("[data-kundli-form]");
-  if (hkForm) installFormValidation(hkForm);
+  const root = document.querySelector<HTMLElement>("#kundli-section");
+  const form = root?.querySelector<HTMLFormElement>("[data-kundli-form]");
+  if (root && form) {
+    installFormValidation(form);
+    installPreview(root, form);
+  }
 </script>

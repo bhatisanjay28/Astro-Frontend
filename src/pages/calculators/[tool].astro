@@ -469,7 +469,7 @@ const here = Astro.url.pathname;
             extraFields={tool.extraFields}
           />
         ) : tool.kind === "transits" ? (
-          <form class="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end" data-calc-endpoint={tool.endpoint} data-place-required="true" autocomplete="off">
+          <form method="post" class="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end" data-calc-endpoint={tool.endpoint} data-place-required="true" autocomplete="off">
             <div class="col-span-2 sm:col-span-3"><RequiredNote /></div>
             <div class="col-span-2 sm:col-span-3">
               <PlaceField variant="separate" inputId="bf-place" label={t.place} />
@@ -478,6 +478,7 @@ const here = Astro.url.pathname;
           </form>
         ) : (
           <form
+            method="post"
             class="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end"
             data-calc-endpoint={tool.endpoint}
             data-place-required={tool.kind === "date-place" ? "false" : undefined}
@@ -640,28 +641,31 @@ const here = Astro.url.pathname;
         return;
       }
 
-      const qs = new URLSearchParams();
+      const fields: Record<string, string> = {};
       new FormData(form).forEach((value, key) => {
-        if (String(value).trim() !== "") qs.set(key, String(value).trim());
+        if (String(value).trim() !== "") fields[key] = String(value).trim();
       });
       // optional-place pages: place coordinates only count when picked
       if (latField && !latField.value) {
-        qs.delete("lat");
-        qs.delete("lng");
-        qs.delete("tz");
-        qs.delete("time");
+        delete fields.lat;
+        delete fields.lng;
+        delete fields.tz;
+        delete fields.time;
       }
 
       const base = form.getAttribute("data-calc-endpoint") ?? "";
       const placeLabel = placeInput?.value.trim();
       // S24 — hi pages ask the backend for Hindi values + interpretations
-      const qsFull = new URLSearchParams(qs);
-      if (document.documentElement.lang === "hi") qsFull.set("lang", "hi");
-      const url =
-        apiBase + base + (base.indexOf("?") >= 0 ? "&" : "?") + qsFull.toString();
+      if (document.documentElement.lang === "hi") fields.lang = "hi";
+      const url = apiBase + base;
       box.setAttribute("aria-busy", "true");
       box.innerHTML = `<p class="hint">${esc(T.calculating)}</p>`;
-      fetch(url)
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fields),
+        cache: "no-store",
+      })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
         .then(({ ok, j }) => {
           box.removeAttribute("aria-busy");

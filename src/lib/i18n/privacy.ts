@@ -27,7 +27,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         heading: "Personal data we collect",
         paragraphs: ["This is the complete list of what we ask for, feature by feature:"],
         bullets: [
-          "<strong>Kundli, matching, panchang, muhurat and calculator tools:</strong> birth date, birth time, birth place and, where a tool requires it, gender. These inputs are used to compute your result <strong>and are not stored in our database</strong> — the calculation happens, the result is shown to you, and the inputs are not saved on our servers (city-name lookups are cached as public reference data, with nothing linking them to you).",
+          "<strong>Kundli, matching, panchang, muhurat and calculator tools:</strong> the inputs each tool needs, such as birth date, time and place, are used to calculate and return a result. Kundli and matching request bodies are not saved in the application database. Calculator forms on the site send inputs in the request body. Older API clients can still send inputs in request URLs, which may appear in operational logs. City lookups are cached as reference data.",
           "<strong>Consultation booking requests:</strong> your name, phone number, email address (optional), consultation topic, preferred date and time, and your message. Birth details are not collected through the booking form in this phase; when we introduce them for astrologer preparation, they will be taken only behind a separate, explicit consent tick — never assumed.",
           "<strong>Pooja booking requests:</strong> your name, phone number, email address (optional), gotra (if you choose to provide it), preferred date, location, language and message.",
           "<strong>Newsletter:</strong> your email address only. You can unsubscribe at any time.",
@@ -65,7 +65,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           "We never sell or rent your personal data. We share it only where the task needs it, with:",
         ],
         bullets: [
-          "<strong>Our infrastructure providers, under contract:</strong> Supabase (database and authentication), Cloudflare (website delivery, cookieless Web Analytics, security and DDoS protection), and the Google Places API (city-name suggestions while you type a birth place — Google receives the characters you type into that field only).",
+          "<strong>Infrastructure providers:</strong> Supabase (database and authentication) and Cloudflare (hosting, security and cookieless Web Analytics). Google Places can receive locality search text, a session token and the selected place identifier. The Google Time Zone API receives coordinates and the current timestamp to resolve a timezone. These lookup requests do not send birth dates or times.",
           "<strong>Your astrologer or pujari:</strong> the booking details needed to prepare and conduct your consultation or pooja — nothing beyond what the booking contains.",
           "<strong>Google Analytics 4:</strong> pseudonymous usage events, only if you accepted analytics.",
           "<strong>Legal disclosures:</strong> where disclosure is required by law or a lawful order of a court or government authority.",
@@ -85,7 +85,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           "<strong>Consultation and pooja requests:</strong> up to 24 months after the request is closed, then erased (or longer only if a law requires it).",
           "<strong>Newsletter subscriptions:</strong> until you unsubscribe.",
           "<strong>Security and server logs:</strong> short-retention operational logs on our hosting platform; if longer retention ever becomes necessary, we will state it here first.",
-          "<strong>Tool inputs (kundli, calculators, matching):</strong> not stored at all.",
+          "<strong>Tool inputs:</strong> the Kundli and matching applications do not retain request bodies as saved records. URLs from older API clients may appear in operational logs.",
           "<strong>Panchang and astronomical caches:</strong> these are computed results keyed by date and city — they contain no personal data.",
         ],
         note: [
@@ -168,7 +168,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         heading: "हम कौन-सा व्यक्तिगत डेटा एकत्र करते हैं",
         paragraphs: ["सुविधा-दर-सुविधा, यह है वह पूरी सूची जो हम माँगते हैं:"],
         bullets: [
-          "<strong>कुंडली, मिलान, पंचांग, मुहूर्त और कैलकुलेटर टूल:</strong> जन्म तिथि, जन्म समय, जन्म स्थान और जहाँ टूल माँगे, वहाँ लिंग। इन विवरणों का उपयोग आपका परिणाम गणित करने के लिए होता है <strong>और हमारे डेटाबेस में संग्रहीत नहीं किए जाते</strong> — गणना होती है, परिणाम आपको दिखता है, और विवरण हमारे सर्वर पर सहेजे नहीं जाते (शहर-नाम खोजें सार्वजनिक संदर्भ-डेटा के रूप में कैश होती हैं, उनका आपसे कोई संबंध नहीं जुड़ता)।",
+          "<strong>कुंडली, मिलान, पंचांग, मुहूर्त और कैलकुलेटर:</strong> हर टूल को आवश्यक विवरण, जैसे जन्म तिथि, समय और स्थान, परिणाम की गणना के लिए उपयोग होते हैं। कुंडली और मिलान के अनुरोध का मुख्य डेटा ऐप के डेटाबेस में सहेजा नहीं जाता। साइट पर कैलकुलेटर फ़ॉर्म विवरण अनुरोध के मुख्य भाग में भेजते हैं। पुराने API क्लाइंट विवरण URL में भेज सकते हैं, जो परिचालन लॉग में आ सकता है। शहर की जानकारी संदर्भ के लिए कैश होती है।",
           "<strong>परामर्श बुकिंग अनुरोध:</strong> आपका नाम, फ़ोन नंबर, ईमेल पता (वैकल्पिक), परामर्श का विषय, पसंदीदा तिथि और समय, और आपका संदेश। इस चरण में बुकिंग फ़ॉर्म के ज़रिए जन्म विवरण एकत्र नहीं किए जाते; जब हम ज्योतिषी की तैयारी के लिए उन्हें जोड़ेंगे, वे केवल एक अलग, स्पष्ट सहमति चिह्न के पीछे ही लिए जाएँगे — कभी मान लिए नहीं जाएँगे।",
           "<strong>पूजा बुकिंग अनुरोध:</strong> आपका नाम, फ़ोन नंबर, ईमेल पता (वैकल्पिक), गोत्र (यदि आप देना चुनें), पसंदीदा तिथि, स्थान, भाषा और संदेश।",
           "<strong>न्यूज़लेटर:</strong> केवल आपका ईमेल पता। आप किसी भी समय सदस्यता रद्द कर सकते हैं।",
@@ -206,7 +206,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           "हम आपका व्यक्तिगत डेटा कभी बेचते या किराए पर नहीं देते। केवल वहीं साझा करते हैं जहाँ काम को आवश्यकता हो, इनके साथ:",
         ],
         bullets: [
-          "<strong>हमारे अवसंरचना-प्रदाता, अनुबंध के अंतर्गत:</strong> Supabase (डेटाबेस और प्रमाणीकरण), Cloudflare (वेबसाइट वितरण, कुकी-रहित Web Analytics, सुरक्षा और DDoS संरक्षण), और Google Places API (जन्म स्थान टाइप करते समय शहर-नाम सुझाव — Google को केवल वही अक्षर मिलते हैं जो आप उस फ़ील्ड में टाइप करते हैं)।",
+          "<strong>अवसंरचना प्रदाता:</strong> Supabase डेटाबेस और प्रमाणीकरण के लिए तथा Cloudflare होस्टिंग, सुरक्षा और कुकी-रहित Web Analytics के लिए। Google Places को स्थान की खोज, सत्र टोकन और चुने गए स्थान का पहचानकर्ता मिल सकता है। Google Time Zone API को समय क्षेत्र के लिए निर्देशांक और वर्तमान समय मिलता है। इन खोज अनुरोधों में जन्म तिथि या जन्म समय नहीं भेजे जाते।",
           "<strong>आपके ज्योतिषी या पुजारी:</strong> आपके परामर्श या पूजा की तैयारी और आयोजन के लिए आवश्यक बुकिंग विवरण — बुकिंग में जो है उससे आगे कुछ नहीं।",
           "<strong>Google Analytics 4:</strong> गुमनाम उपयोग-घटनाएँ, केवल तभी जब आपने विश्लेषण स्वीकार किया हो।",
           "<strong>कानूनी प्रकटीकरण:</strong> जहाँ कानून या न्यायालय या सरकारी प्राधिकरण का विधिसम्मत आदेश प्रकटीकरण अपेक्षित करे।",
@@ -226,7 +226,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
           "<strong>परामर्श और पूजा अनुरोध:</strong> अनुरोध बंद होने के बाद 24 मास तक, फिर मिटा दिया जाता है (कानून माँगे तो उससे अधिक)।",
           "<strong>न्यूज़लेटर सदस्यताएँ:</strong> जब तक आप सदस्यता नहीं रद्द करते।",
           "<strong>सुरक्षा और सर्वर लॉग:</strong> हमारी होस्टिंग प्लेटफ़ॉर्म पर अल्प-अवधि के परिचालन लॉग; यदि कभी लंबा संरक्षण आवश्यक हो, हम पहले यहीं उसे लिखेंगे।",
-          "<strong>टूल-विवरण (कुंडली, कैलकुलेटर, मिलान):</strong> बिल्कुल संग्रहीत नहीं।",
+          "<strong>टूल के विवरण:</strong> कुंडली और मिलान ऐप अनुरोधों के मुख्य डेटा को रिकॉर्ड के रूप में सहेजते नहीं हैं। पुराने API क्लाइंट के अनुरोध URL परिचालन लॉग में आ सकते हैं।",
           "<strong>पंचांग और खगोलीय कैश:</strong> ये तिथि और शहर से कुंजित गणित परिणाम हैं — इनमें कोई व्यक्तिगत डेटा नहीं है।",
         ],
         note: [

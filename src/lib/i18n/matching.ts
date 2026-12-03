@@ -27,9 +27,6 @@ export const MATCHING: Record<
     errFields: string;
     matching: string;
     fail: string;
-    okPre: string;
-    okTh: string;
-    warnPre: string;
     thKoota: string;
     thPoints: string;
     thDetail: string;
@@ -53,7 +50,7 @@ export const MATCHING: Record<
     description:
       "36-guna Ashtakoota marriage matching with per-koota explanations, plus classical Manglik checks from Lagna, Moon and Venus — computed by the Vyotish engine.",
     h1: "Kundli Matching",
-    lede: "Classical Ashtakoota milan — eight kootas, 36 gunas, accept ≥ 18 — plus Manglik dosha from Lagna, Moon and Venus. Everything computes in the Vyotish backend; details are never stored.",
+    lede: "Compare two birth charts using eight traditional Ashtakoota factors for a score out of 36. The report also checks Manglik placements from Lagna, Moon and Venus.",
     boy: "Boy",
     girl: "Girl",
     boyDate: "Boy birth date",
@@ -64,13 +61,10 @@ export const MATCHING: Record<
     girlPlace: "Girl birth place",
     submit: "Match Kundlis",
     hint: "The Ashtakoota table and Manglik verdicts appear here.",
-    fine: "Verification note: koota tables follow widely published variants and are indicative. Matching supports life decisions — consult a qualified astrologer for a full reading.",
+    fine: "This score describes a traditional astrological method. Scoring rules vary across schools and these results do not predict relationship outcomes.",
     errFields: "Please pick both birth dates and select each birth place from the suggestions.",
     matching: "Matching 36 gunas across 8 kootas…",
     fail: "Match computation failed.",
-    okPre: "Acceptable match — ",
-    okTh: "threshold ",
-    warnPre: "Below threshold — ",
     thKoota: "Koota",
     thPoints: "Points",
     thDetail: "Detail",
@@ -93,7 +87,7 @@ export const MATCHING: Record<
     description:
       "36 गुण अष्टकूट विवाह मिलान — प्रत्येक कूट की व्याख्या के साथ, और लग्न, चंद्र तथा शुक्र से शास्त्रीय मांगलिक जाँच — व्योतिष इंजन द्वारा गणना।",
     h1: "कुंडली मिलान",
-    lede: "शास्त्रीय अष्टकूट मिलान — आठ कूट, 36 गुण, 18 या अधिक स्वीकार्य — साथ में लग्न, चंद्र और शुक्र से मांगलिक दोष जाँच। पूरी गणना व्योतिष बैकएंड में होती है; विवरण कभी संग्रहीत नहीं होते।",
+    lede: "अष्टकूट के आठ पारंपरिक कारकों से दो कुंडलियों की तुलना करें और 36 में से अंक देखें। लग्न, चंद्र और शुक्र से मांगलिक स्थिति भी जाँची जाती है।",
     boy: "वर",
     girl: "वधू",
     boyDate: "वर की जन्म तिथि",
@@ -104,13 +98,10 @@ export const MATCHING: Record<
     girlPlace: "वधू का जन्म स्थान",
     submit: "कुंडलियाँ मिलाएँ",
     hint: "अष्टकूट तालिका और मांगलिक निष्कर्ष यहाँ दिखाई देंगे।",
-    fine: "सत्यापन टिप्पणी: कूट तालिकाएँ व्यापक रूप से प्रकाशित रूपों के अनुसार हैं और संकेतात्मक हैं। मिलान जीवन के निर्णयों में सहायक है — पूर्ण वाचन के लिए योग्य ज्योतिषी से परामर्श करें।",
+    fine: "ये अंक एक पारंपरिक ज्योतिष पद्धति पर आधारित हैं। अलग-अलग परंपराओं में नियम बदल सकते हैं। ये परिणाम संबंध के भविष्य का अनुमान नहीं लगाते।",
     errFields: "कृपया दोनों जन्म-तिथियाँ चुनें और प्रत्येक जन्म स्थान सुझावों में से चुनें।",
     matching: "8 कूटों में 36 गुण मिलाए जा रहे हैं…",
     fail: "मिलान गणना असफल रही।",
-    okPre: "स्वीकार्य मिलान — ",
-    okTh: "देहलीज़ ",
-    warnPre: "देहलीज़ से कम — ",
     thKoota: "कूट",
     thPoints: "अंक",
     thDetail: "विवरण",

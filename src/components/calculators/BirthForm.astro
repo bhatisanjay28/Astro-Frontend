@@ -2,7 +2,7 @@
 /**
  * Shared calculator input form (Epic 4.4/4.6). The page supplies `endpoint`
  * (+ optional extra fields); the page's own script renders results into
- * [data-calc-result]. GET endpoints → cache-friendly, no-PII (PRD §10).
+ * [data-calc-result]. The client sends birth inputs in a JSON POST.
  */
 export interface ExtraField {
   name: string;
@@ -51,6 +51,7 @@ const labelClass =
 ---
 
 <form
+  method="post"
   class="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end"
   data-calc-endpoint={endpoint}
   data-place-required="true"

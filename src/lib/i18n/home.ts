@@ -108,11 +108,7 @@ export const HOME: Record<
     hkNoSignup: string;
     hkH2: string;
     hkSub: string;
-    hkName: string;
-    hkNamePlaceholder: string;
     optional: string;
-    hkGender: string;
-    gender: { male: string; female: string; other: string };
     hkStyle: string;
     styles: { north: string; south: string; east: string };
     styleLabels: { north: string; south: string; east: string };
@@ -121,7 +117,6 @@ export const HOME: Record<
     hkPlace: string;
     hkPlaceNote: string;
     hkSubmit: string;
-    hkPrivacy: string;
     hkResultTitle: string;
     hkLagna: string;
     hkMoon: string;
@@ -272,11 +267,7 @@ export const HOME: Record<
     hkH2: "Generate Free Janam Kundli",
     hkSub:
       "Enter exact date, time and location of birth. Your chart is computed with the open-source astronomy-engine library, using Lahiri Ayanamsha.",
-    hkName: "Full Name (पूरा नाम)",
-    hkNamePlaceholder: "e.g. Ramesh Kumar",
     optional: "(optional)",
-    hkGender: "Gender (लिंग)",
-    gender: { male: "Male (पुरुष)", female: "Female (महिला)", other: "Other" },
     hkStyle: "Chart Style (शैली)",
     styles: {
       north: "North Indian (उत्तरी)",
@@ -287,15 +278,13 @@ export const HOME: Record<
     hkDob: "Date of Birth (जन्म तिथि)",
     hkTob: "Time of Birth (जन्म समय)",
     hkPlace: "Place of Birth (जन्म स्थान)",
-    hkPlaceNote: "Auto-resolves latitude, longitude, and historical IANA time zone",
-    hkSubmit: "Calculate Janam Kundli Now",
-    hkPrivacy:
-      "🔒 Your birth details are used strictly for calculation. We never sell data, send spam, or ask for OTPs.",
-    hkResultTitle: "Your Kundli",
+    hkPlaceNote: "Select a place to use its coordinates and timezone.",
+    hkSubmit: "Generate Kundli Preview",
+    hkResultTitle: "Your Kundli Preview",
     hkLagna: "Lagna (Asc)",
     hkMoon: "Moon Sign",
     hkDasha: "Current Dasha",
-    hkIncludesH: "What Your Free Kundli Includes:",
+    hkIncludesH: "What the Full Kundli Report Includes",
     hkIncludes: [
       {
         strong: "Lagna & Navamsha Charts:",
@@ -303,7 +292,7 @@ export const HOME: Record<
       },
       {
         strong: "Planetary Degrees:",
-        text: " Exact degrees, Nakshatra padas, retrograde status, and combustion for 9 grahas.",
+        text: " Sidereal longitudes, Nakshatra padas, retrograde status, and combustion where applicable.",
       },
       {
         strong: "Vimshottari Dasha:",
@@ -311,7 +300,7 @@ export const HOME: Record<
       },
       {
         strong: "Major Dosha Analysis:",
-        text: " Unbiased mathematical check for Manglik Dosha, Kaal Sarp, and Shani Sade Sati.",
+        text: " Traditional rule checks for Manglik Dosha, Kaal Sarp, and Shani Sade Sati.",
       },
       {
         strong: "Ashtakoota Matching:",
@@ -320,8 +309,7 @@ export const HOME: Record<
     ],
     hkMatchTitle: "Kundli Matching (गुण मिलान)",
     hkMatchPoints: "36 Points",
-    hkMatchSub:
-      "Match boy and girl birth charts with authentic Ashtakoota methodology (Varna, Vashya, Tara, Yoni, Graha Maitri, Gana, Bhakoot, Nadi).",
+    hkMatchSub: "Compare two birth charts using eight traditional Ashtakoota factors.",
     hkMatchCta: "Open Kundli Matching Tool →",
     hkFullReport: "Open the full Kundli report →",
     hkErrPlace: "Please pick your birth place from the suggestions list.",
@@ -470,40 +458,36 @@ export const HOME: Record<
     hkH2: "मुफ्त जन्म कुंडली बनाएँ",
     hkSub:
       "जन्म की सटीक तिथि, समय और स्थान भरें। आपकी कुंडली ओपन-सोर्स astronomy-engine लाइब्रेरी से लहरी अयनांश पर गणित होती है।",
-    hkName: "पूरा नाम",
-    hkNamePlaceholder: "जैसे रमेश कुमार",
     optional: "(वैकल्पिक)",
-    hkGender: "लिंग",
-    gender: { male: "पुरुष", female: "महिला", other: "अन्य" },
     hkStyle: "कुंडली शैली",
     styles: { north: "उत्तर भारतीय", south: "दक्षिण भारतीय", east: "पूर्व भारतीय" },
     styleLabels: { north: "उत्तर भारतीय", south: "दक्षिण भारतीय", east: "पूर्व भारतीय" },
     hkDob: "जन्म तिथि",
     hkTob: "जन्म समय",
     hkPlace: "जन्म स्थान",
-    hkPlaceNote: "अक्षांश, देशांतर और उस समय का IANA समय क्षेत्र स्वतः जुड़ता है",
-    hkSubmit: "अभी जन्म कुंडली बनाएँ",
-    hkPrivacy:
-      "🔒 आपके जन्म विवरण केवल गणना के लिए उपयोग होते हैं। हम डेटा नहीं बेचते, स्पैम नहीं भेजते और OTP नहीं मांगते।",
-    hkResultTitle: "आपकी कुंडली",
+    hkPlaceNote: "निर्देशांक और समय क्षेत्र के लिए जन्म स्थान चुनें।",
+    hkSubmit: "कुंडली की झलक देखें",
+    hkResultTitle: "आपकी कुंडली की झलक",
     hkLagna: "लग्न (Asc)",
     hkMoon: "चन्द्र राशि",
     hkDasha: "वर्तमान दशा",
-    hkIncludesH: "आपकी मुफ्त कुंडली में क्या-क्या मिलेगा:",
+    hkIncludesH: "पूर्ण जन्म कुंडली रिपोर्ट में क्या मिलेगा",
     hkIncludes: [
       { strong: "लग्न और नवमांश कुंडली:", text: " D-1 और D-9 वर्ग कुंडलियाँ — स्वच्छ, रिस्पॉन्सिव SVG आरेख।" },
-      { strong: "ग्रहों के अंश:", text: " 9 ग्रहों के सटीक अंश, नक्षत्र-पाद, वक्री स्थिति और अस्त स्थिति।" },
+      {
+        strong: "ग्रहों के अंश:",
+        text: " निरयन रेखांश, नक्षत्र-पाद, वक्री गति और जहाँ लागू हो वहाँ अस्त स्थिति।",
+      },
       { strong: "विंशोत्तरी दशा:", text: " 120 वर्ष तक की पूर्ण महादशा, अंतर्दशा और प्रत्यंतर्दशा अवधि।" },
       {
         strong: "प्रमुख दोष विश्लेषण:",
-        text: " मांगलिक दोष, काल सर्प और शनि साढ़े साती की निष्पक्ष गणितीय जाँच।",
+        text: " मांगलिक दोष, काल सर्प और शनि साढ़ेसाती की पारंपरिक नियमों से जाँच।",
       },
       { strong: "अष्टकूटा मिलान:", text: " बिना रजिस्ट्रेशन 36 गुण मिलान यंत्र।" },
     ],
     hkMatchTitle: "कुंडली मिलान",
     hkMatchPoints: "36 गुण",
-    hkMatchSub:
-      "वर-वधू की कुंडलियों का प्रामाणिक अष्टकूटा मिलान (वर्ण, वश्य, तारा, योनि, ग्रह मैत्री, गण, भकूट, नाड़ी)।",
+    hkMatchSub: "अष्टकूट के आठ पारंपरिक कारकों से दो जन्म कुंडलियों की तुलना करें।",
     hkMatchCta: "कुंडली मिलान यंत्र खोलें →",
     hkFullReport: "पूर्ण कुंडली रिपोर्ट खोलें →",
     hkErrPlace: "कृपया सुझाव सूची से अपना जन्म स्थान चुनें।",

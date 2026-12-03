@@ -11,11 +11,13 @@ import PlaceField from "../components/PlaceField.astro";
  */
 import Base from "../layouts/Base.astro";
 import { langFromPath } from "../lib/i18n";
+import { KUNDLI_REPORT } from "../lib/i18n/kundli";
 import { MATCHING } from "../lib/i18n/matching";
 
 const lang = langFromPath(Astro.url.pathname);
 const hi = lang === "hi";
 const t = MATCHING[lang];
+const report = KUNDLI_REPORT[lang];
 
 const labelClass =
   "block font-label text-label-sm font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1";
@@ -47,7 +49,7 @@ const GIRL = {
       {t.lede}
     </p>
 
-    <form id="match-form" class="panel" autocomplete="off">
+    <form id="match-form" class="panel" method="post" autocomplete="off">
       <RequiredNote lang={lang} />
       <div class="grid md:grid-cols-2 gap-6">
         {
@@ -74,6 +76,14 @@ const GIRL = {
                 inputId={`${p.prefix}-place`}
                 ids={{ lat: `${p.prefix}-lat`, lng: `${p.prefix}-lng`, tz: `${p.prefix}-tz` }}
               />
+              <div data-match-occurrence hidden>
+                <label for={`${p.prefix}-occurrence`}>{report.occurrence}</label>
+                <select id={`${p.prefix}-occurrence`} disabled>
+                  <option value="">{report.choose}</option>
+                  <option value="earlier">{report.earlier}</option>
+                  <option value="later">{report.later}</option>
+                </select>
+              </div>
             </fieldset>
           ))
         }
@@ -93,13 +103,20 @@ const GIRL = {
     <p class={`fine ${hi ? "hi-text" : ""}`}>
       {t.fine}
     </p>
+    <details class="match-method">
+      <summary>{hi ? "अष्टकूट के नियम" : "Ashtakoota scoring rules"}</summary>
+      <p>{hi
+        ? "आठ कूटों में वर्ण (1), वश्य (2), तारा (3), योनि (4), ग्रह मैत्री (5), गण (6), भकूट (7) और नाड़ी (8) शामिल हैं। व्योतिष वश्य, योनि और गण के लिए सरल अंक तालिकाएँ इस्तेमाल करता है। भकूट में 2/12, 5/9 और 6/8 राशि संबंधों के लिए 0 अंक मिलते हैं। राशि स्वामी समान हों या परस्पर मित्र हों तो 7 अंक मिलते हैं। अलग नाड़ी को 8 और समान नाड़ी को 0 अंक मिलते हैं। नाड़ी के लिए निरस्तीकरण लागू नहीं है।"
+        : "The eight scores are Varna (1), Vashya (2), Tara (3), Yoni (4), Graha Maitri (5), Gana (6), Bhakoot (7) and Nadi (8). Vyotish uses simplified Vashya, Yoni and Gana tables. Bhakoot gives 0 for 2/12, 5/9 and 6/8 Moon-sign relationships, with 7 restored for the same or mutually friendly sign rulers. Nadi gives 8 for different groups and 0 for the same group. This method applies no Nadi cancellation."}</p>
+    </details>
   </section>
 </Base>
 
 <script define:vars={{
   apiBase: import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev",
   errFields: t.errFields, matchingMsg: t.matching, fail: t.fail,
-  okPre: t.okPre, okTh: t.okTh, warnPre: t.warnPre,
+  scoreLabel: lang === "hi" ? "अष्टकूट अंक" : "Ashtakoota score",
+  timeGap: report.timeGap, timeFold: report.timeFold,
   thKoota: t.thKoota, thPoints: t.thPoints, thDetail: t.thDetail,
   manglikH3: t.manglikH3, yes: t.yes, no: t.no, cancelPre: t.cancelPre,
   rowBoyManglik: t.rowBoyManglik, rowGirlManglik: t.rowGirlManglik,
@@ -117,21 +134,32 @@ const GIRL = {
       });
     }
 
+    form.querySelectorAll("[data-match-occurrence]").forEach(function (wrapper) {
+      var occurrence = wrapper.querySelector("select");
+      wrapper.closest("fieldset").addEventListener("input", function (event) {
+        if (event.target === occurrence) return;
+        occurrence.value = "";
+        occurrence.disabled = true;
+        wrapper.hidden = true;
+      });
+    });
+
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var get = function (id) { var el = document.getElementById(id); return el ? String(el.value).trim() : ""; };
       function person(prefix) {
         return {
           date: get(prefix + "-date"),
-          time: get(prefix + "-time") || "12:00",
+          time: get(prefix + "-time"),
           lat: parseFloat(get(prefix + "-lat")),
           lng: parseFloat(get(prefix + "-lng")),
           tz: get(prefix + "-tz"),
+          time_disambiguation: get(prefix + "-occurrence") || undefined,
         };
       }
       var boy = person("boy");
       var girl = person("girl");
-      if (!boy.date || !girl.date || !boy.tz || !girl.tz || isNaN(boy.lat) || isNaN(girl.lat)) {
+      if (!boy.date || !girl.date || !boy.time || !girl.time || !boy.tz || !girl.tz || isNaN(boy.lat) || isNaN(girl.lat)) {
         box.innerHTML = "<p class='hint err'>" + esc(errFields) + "</p>";
         return;
       }
@@ -140,22 +168,29 @@ const GIRL = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ boy: boy, girl: girl }),
+        cache: "no-store",
       })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (r) {
           if (!r.ok || r.j.error) {
-            box.innerHTML = "<p class='hint err'>" + esc((r.j.error && r.j.error.message) || fail) + "</p>";
+            var details = r.j.error?.details;
+            var reason = details?.reason;
+            var message = reason === "ambiguous_time" ? timeFold : reason === "nonexistent_time" ? timeGap : fail;
+            box.innerHTML = "<p class='hint err'>" + esc(message) + "</p>";
+            if (reason === "ambiguous_time" && (details.person === "boy" || details.person === "girl")) {
+              var occurrence = document.getElementById(details.person + "-occurrence");
+              occurrence.closest("[data-match-occurrence]").hidden = false;
+              occurrence.disabled = false;
+              occurrence.focus();
+            }
             return;
           }
           var d = r.j.data;
           var a = d.ashtakoota;
           var rows = a.kootas.map(function (k) {
-            return "<tr><td>" + esc(k.koota.replace("_", " ")) + "</td><td>" + esc(k.points) + " / " + esc(k.max) + "</td><td>" + esc(k.detail) + "</td></tr>";
+            return "<tr><th scope='row'>" + esc(k.koota.replace("_", " ")) + "</th><td>" + esc(k.points) + " / " + esc(k.max) + "</td><td>" + esc(k.detail) + "</td></tr>";
           }).join("");
-          var pct = Math.round((a.total / a.max) * 100);
-          var verdict = a.acceptable
-            ? "<strong class='ok'>" + esc(okPre) + esc(a.total) + "/36 (" + esc(pct) + "%) ≥ " + esc(okTh) + esc(a.threshold) + "</strong>"
-            : "<strong class='warn'>" + esc(warnPre) + esc(a.total) + "/36 (" + esc(pct) + "%) &lt; " + esc(a.threshold) + "</strong>";
+          var verdict = "<strong>" + esc(scoreLabel) + " · " + esc(a.total) + " / " + esc(a.max) + "</strong>";
           var m = d.manglik;
           var manglikRows =
             "<div class='row'><span class='k'>" + esc(rowBoyManglik) + "</span><span class='v'>" + (m.boy.is_manglik ? esc(yes) : esc(no)) + (m.boy.cancelled ? esc(cancelPre) + esc(m.boy.cancellation_reason) + ")" : "") + "</span></div>" +
@@ -164,8 +199,8 @@ const GIRL = {
             "<div class='row'><span class='k'>" + esc(rowBoyProfile) + "</span><span class='v'>" + esc(moonLbl) + esc(a.boy.moon_sign) + " · " + esc(a.boy.moon_nakshatra) + esc(padaLbl) + esc(a.boy.moon_pada) + "</span></div>" +
             "<div class='row'><span class='k'>" + esc(rowGirlProfile) + "</span><span class='v'>" + esc(moonLbl) + esc(a.girl.moon_sign) + " · " + esc(a.girl.moon_nakshatra) + esc(padaLbl) + esc(a.girl.moon_pada) + "</span></div>";
           box.innerHTML =
-            "<div class='verdict'>" + verdict + "</div>" +
-            "<table><thead><tr><th>" + esc(thKoota) + "</th><th>" + esc(thPoints) + "</th><th>" + esc(thDetail) + "</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+            "<div class='verdict' id='match-score'>" + verdict + "</div>" +
+            "<div class='match-table' role='region' tabindex='0' aria-labelledby='match-score'><table><thead><tr><th scope='col'>" + esc(thKoota) + "</th><th scope='col'>" + esc(thPoints) + "</th><th scope='col'>" + esc(thDetail) + "</th></tr></thead><tbody>" + rows + "</tbody></table></div>" +
             "<h3>" + esc(manglikH3) + "</h3>" + manglikRows +
             "<p class='flagline'>" + esc(flagline) + "</p>";
           // consent-gated analytics; no-op unless GA4 is loaded
@@ -194,25 +229,34 @@ const GIRL = {
   fieldset.person { border: 1px solid var(--color-border); border-radius: 10px; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
   fieldset.person legend { color: var(--gold); font-family: var(--font-display); font-weight: 600; padding: 0 var(--space-2); font-size: 15px; }
   .result { margin-top: var(--space-5); background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-5); min-height: 80px; }
-  .hint { color: var(--text-dim); font-size: 13.5px; }
-  .hint.err { color: #e0806d; }
-  .verdict { font-size: 16px; color: var(--ivory); margin-bottom: var(--space-4); }
-  .ok { color: #7fce9d; }
-  .warn { color: #e0a06d; }
-  /* block + overflow-x: the 36-guna result table scrolls inside the card on
-     narrow phones instead of pushing the page wide (UX audit F2) */
-  table { display: block; width: 100%; border-collapse: collapse; font-size: 13.5px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  th { text-align: left; color: var(--gold); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--color-border-strong); }
-  td { padding: 6px 8px; border-bottom: 1px solid var(--color-border); color: var(--text-muted); vertical-align: top; }
-  td:first-child, td:nth-child(2) { color: var(--ivory); white-space: nowrap; }
-  .result h3 { color: var(--gold); font-family: var(--font-display); font-size: 15px; margin: var(--space-5) 0 var(--space-2); }
-  .row { display: grid; grid-template-columns: 160px 1fr; gap: var(--space-3); padding: 5px 0; border-bottom: 1px solid var(--color-border); }
-  /* narrow phones: stack label above value (UX audit F8) */
+  .result :global(.hint) { color: var(--text-dim); font-size: 13.5px; }
+  .result :global(.hint.err) { color: var(--color-error-text); }
+  .result :global(.verdict) { font-size: 16px; color: var(--ivory); margin-bottom: var(--space-4); }
+  .result :global(.match-table) { overflow: auto; }
+  .result :global(table) { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .result :global(th) { text-align: start; color: var(--gold); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--color-border-strong); }
+  .result :global(td) { padding: 6px 8px; border-bottom: 1px solid var(--color-border); color: var(--text-muted); vertical-align: top; }
+  .result :global(th[scope="row"]),
+  .result :global(td:nth-child(2)) { color: var(--ivory); white-space: nowrap; }
+  .result :global(h3) { color: var(--gold); font-family: var(--font-display); font-size: 15px; margin: var(--space-5) 0 var(--space-2); }
+  .result :global(.row) { display: grid; grid-template-columns: 160px 1fr; gap: var(--space-3); padding: 5px 0; border-bottom: 1px solid var(--color-border); }
   @media (max-width: 480px) {
-    .row { grid-template-columns: 1fr; gap: 2px; }
+    .result :global(.row) { grid-template-columns: 1fr; gap: 2px; }
   }
-  .k { color: var(--text-dim); font-size: 13px; }
-  .v { color: var(--ivory); font-size: 13.5px; }
-  .flagline { margin-top: var(--space-4); font-size: 12px; color: var(--text-dim); }
+  .result :global(.k) { color: var(--text-dim); font-size: 13px; }
+  .result :global(.v) { color: var(--ivory); font-size: 13.5px; }
+  .result :global(.flagline) { margin-top: var(--space-4); font-size: 12px; color: var(--text-dim); }
+  [data-match-occurrence] { color: var(--text-body); }
+  [data-match-occurrence] label { display: block; margin-bottom: var(--space-1); }
+  [data-match-occurrence] select {
+    min-height: var(--target-min);
+    background: var(--bg-raised);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-card);
+    padding-inline: var(--space-2);
+  }
+  .match-method { margin-top: var(--space-4); color: var(--text-muted); line-height: 1.6; }
+  .match-method summary { cursor: pointer; color: var(--text-body); }
+  .match-method p { margin-top: var(--space-2); }
   .fine { margin-top: var(--space-4); font-size: 12.5px; color: var(--text-faint); line-height: 1.6; }
 </style>
