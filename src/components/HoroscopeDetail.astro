@@ -3,7 +3,7 @@
  * Horoscope detail — main column of /horoscope/{sign}/{period}
  * (Horoscope Upgrade Step 4; design spec §1–§2, §4).
  *
- * Server-renders the generated payload fetched at build time (resolve-current
+ * Server-renders the generated payload fetched at request time (resolve-current
  * API): overview, thought strip, category cards, do/don't, best/testing day
  * pills, sky block, Sade Sati note, month table. Filled chips only where D4
  * allows (month table rows); category headings carry a small bandmark glyph
@@ -19,12 +19,11 @@ export interface Props {
   signEn: string;
   row: HoroscopeSignRow | null;
   blocks: HoroscopeBlocks;
-  range: { start: string; end: string } | null;
   lang?: HoroLang;
   signHi?: string;
 }
 
-const { period, signEn, row, blocks, range, lang = "en", signHi } = Astro.props;
+const { period, signEn, row, blocks, lang = "en", signHi } = Astro.props;
 const hi = lang === "hi";
 const payload: HoroscopePayload | null = row?.payload ?? null;
 
@@ -68,12 +67,16 @@ const phaseName = (ph: { label: string; label_hi: string }): string =>
   (hi ? ph.label_hi : ph.label).replace(hi ? /^साढ़े साती\s*—\s*/ : /^Sade Sati\s*—\s*/, "");
 const phaseMonths = (ph: { months_en: string; months_hi: string }): string =>
   hi ? ph.months_hi : ph.months_en;
-const fillWhy = (tpl: string, p: { planet: string; sign: string }): string =>
-  tpl.replace(/\{\{planet\}\}/g, p.planet).replace(/\{\{sign\}\}/g, p.sign);
 const fillNote = (tpl: string, phase: string, months: string): string =>
   tpl.replace(/\{\{phase\}\}/g, phase).replace(/\{\{months\}\}/g, months);
 
 const unavailable = DETAIL[lang].unavailable;
+const moonTime = new Intl.DateTimeFormat(hi ? "hi-IN" : "en-IN", {
+  timeZone: "Asia/Kolkata",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
 const hasLegacy = !!row && (row.overview || row.love || row.career || row.finance || row.health);
 const LEGACY: Array<[string, string]> = [
   ["love", DETAIL[lang].legacy_love],
@@ -138,6 +141,23 @@ const LEGACY: Array<[string, string]> = [
             })()}
           </h2>
           <p>{payload.overview.text}</p>
+          {isDaily && payload.moon && (
+            <details>
+              <summary>{hi ? "चंद्र गोचर (भारतीय समय)" : "Moon transit (IST)"}</summary>
+              <p>{hi ? "मध्यरात्रि में" : "At midnight"} · {payload.moon.sign[lang]} · {payload.moon.nakshatra[lang]}</p>
+              {payload.moon.changes.length > 0 && (
+                <ul>
+                  {payload.moon.changes.map((change) => (
+                    <li>
+                      <time datetime={change.at}>{moonTime.format(new Date(change.at))}</time>
+                      {" · "}{change.kind === "sign" ? (hi ? "राशि" : "Sign") : (hi ? "नक्षत्र" : "Nakshatra")}
+                      {" · "}{change[lang]}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          )}
         </div>
 
         {payload.thought && (

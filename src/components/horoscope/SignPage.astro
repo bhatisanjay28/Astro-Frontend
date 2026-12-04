@@ -63,6 +63,7 @@ const metaLine = (() => {
     return hi
       ? "नमूना रीडिंग — लाइव रीडिंग तैयार हो रही हैं"
       : "Sample reading — live readings are being prepared";
+  if (page.date_key === "rolling") return hi ? "बिना तारीख की रीडिंग" : "Undated reading";
   if (period === "yearly")
     return hi ? `वर्ष ${page.date_key} के लिए` : `Reading for ${page.date_key}`;
   if (period === "monthly") {
@@ -80,16 +81,16 @@ const metaLine = (() => {
 
 const lordLabel = hi ? `स्वामी: ${LORD_HI[sign.lord] ?? sign.lord}` : `Lord ${sign.lord}`;
 const lede = hi
-  ? `चंद्र राशि आधारित वैदिक राशिफल · ${lordLabel} · ${metaLine ?? "रीडिंग तैयार हो रही है"}`
-  : `Moon-sign based Vedic horoscope · ${lordLabel} · ${metaLine ?? "Reading being prepared"}`;
+  ? `चंद्र राशि आधारित वैदिक राशिफल · ${lordLabel} · ${metaLine ?? "रीडिंग तैयार हो रही है"}${row && !row.is_sample ? " · भारतीय समय" : ""}`
+  : `Moon-sign based Vedic horoscope · ${lordLabel} · ${metaLine ?? "Reading being prepared"}${row && !row.is_sample ? " · IST" : ""}`;
 
 /** S23 honesty label — the requested window's rows were unavailable at request time,
  * so this page serves the latest EARLIER reading (its real date is in the
  * meta line). The note says so plainly instead of showing a wrong date. */
 const staleNote = page?.stale
   ? hi
-    ? "नवीनतम उपलब्ध रीडिंग — आज की रीडिंग तैयार होते ही यहाँ दिखेगी।"
-    : "Latest available reading — today's reading will appear here as soon as it is prepared."
+    ? "चुनी गई अवधि की रीडिंग अभी तैयार हो रही है। नीचे उपलब्ध रीडिंग दिखाई गई है।"
+    : "The selected reading is being prepared. The available reading is shown below."
   : null;
 
 const titleTag = hi
@@ -139,7 +140,6 @@ const descTag = hi
           lang={lang}
           row={row}
           blocks={blocks}
-          range={page?.range ?? null}
         />
       </div>
       <HoroscopeSidebar
@@ -156,6 +156,7 @@ const descTag = hi
         <details class="how" open>
           <summary>{blocks.headers?.disclosure_title ?? (hi ? "यह कैसे निकाला जाता है" : "How we compute this")}</summary>
           <p>{blocks.disclosure.text}</p>
+          {blocks.disclosure.technical && <p>{blocks.disclosure.technical}</p>}
         </details>
       )
     }

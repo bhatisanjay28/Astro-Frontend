@@ -150,11 +150,11 @@ export const PERIOD_SIDEBAR_LABEL: Record<HoroLang, Record<string, string>> = {
 export const TRUST: Record<HoroLang, { title: string; body: string }> = {
   en: {
     title: "Team Vyotish",
-    body: "Composed from classical Jyotish rules (planetary strength, weekday lords and Sade Sati phases) and reviewed by our Jyotishi panel.",
+    body: "Vyotish uses traditional Vedic transits and prewritten phrases to compose each Moon-sign reading.",
   },
   hi: {
     title: "टीम व्योतिष",
-    body: "पारंपरिक ज्योतिष नियमों (ग्रह-बल, वार-स्वामी और साढ़े साती अवस्था) से रचित और हमारे ज्योतिषी पैनल द्वारा समीक्षित।",
+    body: "व्योतिष हर चंद्र राशि की रीडिंग के लिए पारंपरिक वैदिक गोचर और पहले से लिखे वाक्यों का उपयोग करता है।",
   },
 };
 

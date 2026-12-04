@@ -439,9 +439,19 @@ export interface HoroscopePayload {
     number: number;
     direction: { en: string; hi: string } | null;
     deity: { en: string; hi: string };
-    mantra: { hi: string; en: string };
+    mantra: {
+      hi: string;
+      en: string;
+      name?: { en: string; hi: string };
+      meaning?: { en: string; hi: string };
+    };
   };
   chandrashtama?: boolean;
+  moon?: {
+    sign: { en: string; hi: string };
+    nakshatra: { en: string; hi: string };
+    changes: Array<{ at: string; kind: "sign" | "nakshatra"; en: string; hi: string }>;
+  };
   best_days?: Array<{ date: string; planets_en: string[]; planets_hi: string[] }>;
   testing_day?: { date: string; planets_en: string[]; planets_hi: string[] };
   sky?: Array<{
@@ -466,7 +476,7 @@ export interface HoroscopePayload {
 /** Fixed page strings from content_blocks horoscope.* (migration 0013). */
 export interface HoroscopeBlocks {
   disclaimer?: { text: string };
-  disclosure?: { text: string };
+  disclosure?: { text: string; technical?: string };
   rating_labels?: { labels: Record<string, { label: string; glyph: string }> };
   lucky_why?: Record<string, string>;
   sadesati_note?: { text: string };

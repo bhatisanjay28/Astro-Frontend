@@ -52,12 +52,12 @@ const whyLine =
 const safeSwatch = (v: string): string | null => (/^#[0-9a-fA-F]{3,8}$/.test(v) ? v : null);
 
 const LABELS = hi
-  ? { number: "संख्या", colours: "रंग", direction: "दिशा", deity: "देवता", mantra: "मंत्र" }
+  ? { number: "संख्या", colours: "रंग", direction: "दिशा", deity: "संबद्ध देवता", mantra: "मंत्र" }
   : {
       number: "Number",
       colours: "Colours",
       direction: "Direction",
-      deity: "Deity",
+      deity: "Associated deity",
       mantra: "Mantra",
     };
 const ARIA = hi
@@ -113,9 +113,10 @@ const OTHER_PERIODS = ["yesterday", "daily", "tomorrow", "weekly", "monthly", "y
           </div>
         </dl>
         <div class="mantra">
-          <span class="lbl">{LABELS.mantra}</span>
-          <p lang="hi">{lucky.mantra.hi}</p>
-          <p class="tr">{lucky.mantra.en}</p>
+          <span class="lbl">{lucky.mantra.name ? pick(lucky.mantra.name) : LABELS.mantra}</span>
+          <p lang="sa-Deva">{lucky.mantra.hi}</p>
+          <p class="tr" lang="sa-Latn">{lucky.mantra.en}</p>
+          {lucky.mantra.meaning && <p>{pick(lucky.mantra.meaning)}</p>}
         </div>
       </section>
     )

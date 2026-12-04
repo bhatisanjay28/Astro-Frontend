@@ -8,6 +8,8 @@ import {
 } from "./lib/public-response";
 
 const publicRenderedPage = /^(?:\/(?:hi\/?)?|\/(?:hi\/)?horoscope\/[^/]+\/[^/]+\/?)$/;
+const horoscopePage = /^\/(?:hi\/)?horoscope\/[^/]+\/[^/]+\/$/;
+const horoscopeCacheDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
 type EdgeCacheStorage = CacheStorage & { default?: Cache };
 
 export const onRequest = defineMiddleware(async ({ request, redirect, url }, next) => {
@@ -26,7 +28,11 @@ export const onRequest = defineMiddleware(async ({ request, redirect, url }, nex
     !request.headers.has("Authorization") &&
     !request.headers.has("Cookie") &&
     !request.headers.has("Cf-Access-Jwt-Assertion");
-  const cacheKey = new Request(url.href);
+  const cacheUrl = new URL(url);
+  if (horoscopePage.test(url.pathname)) {
+    cacheUrl.searchParams.set("horoscope-day", horoscopeCacheDay.format());
+  }
+  const cacheKey = new Request(cacheUrl);
   let cache: Cache | undefined;
   if (cacheEligible && request.method === "GET") {
     try {
