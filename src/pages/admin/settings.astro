@@ -88,7 +88,7 @@ import Admin from "../../layouts/Admin.astro";
       : "";
     const navLink =
       key === "public.nav_config"
-        ? `<span id="nav-link">Structured editing lives on the <a href="/admin/nav">Navigation screen</a> — edit the raw JSON here only for emergencies.</span>`
+        ? `<span id="nav-link">Structured editing lives on the <a href="/admin/nav/">Navigation screen</a> — edit the raw JSON here only for emergencies.</span>`
         : "";
     const changed = payload.last_changed[key] ? `last changed ${fmtDate(payload.last_changed[key])}` : "never changed here";
     return `<div class="set-row">

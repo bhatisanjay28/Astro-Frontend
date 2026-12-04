@@ -82,7 +82,7 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
           sessionStorage.setItem("vyotish.admin.token", body.data.access_token);
           sessionStorage.setItem("vyotish.admin.refresh", body.data.refresh_token ?? "");
           sessionStorage.setItem("vyotish.admin.email", body.data.user?.email ?? email);
-          location.href = "/admin";
+          location.href = "/admin/";
         } catch {
           err.textContent = "Network error — is the backend reachable?";
           btn.disabled = false;

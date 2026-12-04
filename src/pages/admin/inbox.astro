@@ -1,696 +1,1839 @@
 ---
-/** /admin/inbox — Phase 2 rebuild. Tabs Consultations / Pooja requests /
- * Messages, role-aware search, status/SLA/test/archive filters, CSV export
- * and a detail drawer with the full workflow (verify gate, transition-map
- * status buttons, assignee, reschedule, notes, archive + test toggles).
- * The backend (requireCapability + workflow maps + PII masking) is the real
- * gate — this UI only mirrors what the API already enforces. */
+/** /admin/inbox — S29 request-management inbox. One unified table for
+ * consultation/puja/message submissions off GET /admin/inbox (the
+ * admin_inbox_requests view): the config-driven 5-status workflow, counters
+ * that double as filters, bulk ops, inline quick actions, and a
+ * Details/Notes/Activity drawer with attachments and optimistic locking.
+ * The backend is the real gate (staff scoping, reopen, PII masking); UI
+ * affordances key off /admin/me capabilities only. */
 import Admin from "../../layouts/Admin.astro";
 ---
 
 <Admin title="Inbox | Vyotish Admin" active="inbox">
   <h1>Inbox</h1>
+  <p>Consultation, puja and contact requests in one queue.</p>
 
-  <div class="tabs" role="tablist">
-    <button type="button" class="tab on" data-type="consultation" role="tab" aria-selected="true">Consultations</button>
-    <button type="button" class="tab" data-type="puja" role="tab" aria-selected="false">Pooja requests</button>
-    <button type="button" class="tab" data-type="message" role="tab" aria-selected="false">Messages</button>
+  <div class="tabs" id="ctabs"></div>
+
+  <div class="bulkbar" id="bulkbar" hidden>
+    <span><span class="count" id="bulk-count">0</span> selected</span>
+    <select id="b-status" aria-label="Bulk status"></select>
+    <button type="button" class="btn ghost" id="b-status-go">Set status</button>
+    <select id="b-assignee" aria-label="Bulk assignee"></select>
+    <button type="button" class="btn ghost" id="b-assignee-go">Assign</button>
+    <select id="b-priority" aria-label="Bulk priority"></select>
+    <button type="button" class="btn ghost" id="b-priority-go">Set priority</button>
+    <span class="autosave" id="bulk-note"></span>
   </div>
 
-  <form id="filters" class="toolbar">
-    <input id="f-q" type="search" placeholder="Search…" style="max-width:260px" />
-    <label class="chk"><input type="checkbox" id="f-older" /> &gt;24h</label>
-    <label class="chk"><input type="checkbox" id="f-test" /> test rows</label>
-    <label class="chk"><input type="checkbox" id="f-archived" /> archived</label>
+  <form id="filters" class="toolbar" role="search" aria-label="Filter requests">
+    <input id="f-q" type="search" aria-label="Search requests" placeholder="Search name, phone, email, subject…" />
+    <select id="f-type" aria-label="Request type">
+      <option value="">All types</option>
+      <option value="consultation">Consultations</option>
+      <option value="puja">Pujas</option>
+      <option value="message">Messages</option>
+    </select>
+    <select id="f-status" aria-label="Status"></select>
+    <select id="f-assignee" aria-label="Assignee">
+      <option value="">Anyone</option>
+      <option value="unassigned">Unassigned</option>
+      <option value="me">Assigned to me</option>
+    </select>
+    <select id="f-priority" aria-label="Priority">
+      <option value="">Any priority</option>
+      <option value="urgent">Urgent</option>
+      <option value="high">High</option>
+      <option value="normal">Normal</option>
+      <option value="low">Low</option>
+    </select>
+    <input id="f-from" type="date" aria-label="From date" />
+    <input id="f-to" type="date" aria-label="To date" />
+    <select id="f-sort" aria-label="Sort requests">
+      <option value="created_at.desc">Newest first</option>
+      <option value="created_at.asc">Oldest first</option>
+      <option value="updated_at.desc">Recently updated</option>
+      <option value="updated_at.asc">Least recently updated</option>
+      <option value="priority.desc">Priority (urgent first)</option>
+      <option value="priority.asc">Priority (low first)</option>
+      <option value="status.asc">Status A–Z</option>
+    </select>
+    <label class="chk-lab"><input type="checkbox" id="f-test" class="chk" /> Test</label>
+    <label class="chk-lab"><input type="checkbox" id="f-arch" class="chk" /> Archived</label>
+    <label class="chk-lab"><input type="checkbox" id="f-older" class="chk" /> Awaiting &gt;24h</label>
     <button type="submit" class="btn ghost">Apply</button>
-    <button type="button" class="btn ghost" id="export-csv" hidden>Export CSV</button>
+    <button type="button" class="btn ghost" id="export" hidden>Export CSV</button>
   </form>
 
-  <div id="chips" class="chips"></div>
+  <div id="chips" class="chips" hidden></div>
 
-  <table>
-    <thead id="list-head"></thead>
-    <tbody id="rows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+  <table id="list">
+    <thead>
+      <tr>
+        <th id="th-chk" style="width:28px"><input type="checkbox" id="chk-all" class="chk" aria-label="Select all on page" /></th>
+        <th>Request</th>
+        <th>Client</th>
+        <th>Subject</th>
+        <th>Status</th>
+        <th>Assignee</th>
+        <th>Priority</th>
+        <th>Created</th>
+        <th>Updated</th>
+        <th id="th-actions">Actions</th>
+      </tr>
+    </thead>
+    <tbody id="rows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
   </table>
-  <p class="hint" id="list-meta" style="margin-top:8px"></p>
+  <div class="pager">
+    <button type="button" class="btn ghost" id="prev">← Prev</button>
+    <span id="page-info" role="status"></span>
+    <button type="button" class="btn ghost" id="next">Next →</button>
+  </div>
 
-  <aside id="drawer" hidden role="dialog" aria-modal="true" aria-label="Item details">
+  <aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
     <div class="drawer-head">
-      <strong id="d-name"></strong>
-      <span id="d-status" class="pill"></span>
-      <button type="button" class="btn ghost" id="d-close" aria-label="Close details">✕</button>
-    </div>
-    <div id="d-badges" class="chips"></div>
-    <dl id="d-fields" class="fields"></dl>
-    <div id="d-contact" class="chips"></div>
-    <div id="d-actions">
-      <div class="chips" id="d-verify"></div>
-      <div class="chips" id="d-transitions"></div>
-      <div id="d-assign"></div>
-      <div id="d-resched"></div>
-      <div class="chips" id="d-toggles"></div>
-    </div>
-    <section id="d-notes-sec">
-      <h2>Notes</h2>
-      <ul id="d-notes" class="notes"></ul>
-      <div id="d-note-add">
-        <textarea id="d-note-body" placeholder="Add an internal note (never shown to visitors)…"></textarea>
-        <button type="button" class="btn ghost" id="d-note-save" data-act="note">Add note</button>
+      <div>
+        <h2 id="d-title">Request</h2>
+        <span class="sub" id="d-meta"></span>
+        <span id="d-badges"></span>
       </div>
-    </section>
+      <button type="button" class="btn ghost" id="d-close" aria-label="Close details">✕ Close</button>
+    </div>
+    <div class="d-controls" id="d-controls">
+      <label>Status
+        <select id="d-status" aria-label="Change status"></select>
+      </label>
+      <label>Assignee
+        <select id="d-assignee" aria-label="Change assignee"></select>
+      </label>
+      <label>Priority
+        <select id="d-priority" aria-label="Change priority"></select>
+      </label>
+      <button type="button" class="btn ghost" id="d-assign-me" hidden>Assign to me</button>
+      <span class="sub" id="d-reopen-hint" hidden>Reopening needs admin rights.</span>
+    </div>
+    <div class="d-close-note" id="d-close-note" hidden>
+      <label for="d-note-text">Resolution note (optional)</label>
+      <textarea id="d-note-text" rows="2" maxlength="500" placeholder="How was this resolved?"></textarea>
+      <div class="d-note-actions">
+        <button type="button" class="btn" id="d-note-apply">Update status</button>
+        <button type="button" class="btn ghost" id="d-note-cancel">Cancel</button>
+      </div>
+    </div>
+    <div class="tabs" id="d-tabs">
+      <button type="button" id="dt-details" class="on" aria-pressed="true">Details</button>
+      <button type="button" id="dt-notes" aria-pressed="false">Notes (<span id="d-note-count">0</span>)</button>
+      <button type="button" id="dt-activity" aria-pressed="false">Activity</button>
+    </div>
+    <div class="drawer-body">
+      <section id="pane-details"></section>
+      <section id="pane-notes" hidden>
+        <div id="d-notes-list"></div>
+        <form id="note-form">
+          <textarea id="note-body" rows="3" maxlength="2000" aria-label="Add an internal note" placeholder="Add an internal note… (@name notifies a teammate)"></textarea>
+          <span class="hint">@name notifies a teammate — notes are never shown to visitors.</span>
+          <button class="btn" type="submit">Add note</button>
+        </form>
+      </section>
+      <section id="pane-activity" hidden>
+        <ol id="d-activity" class="timeline"><li class="empty">Loading…</li></ol>
+      </section>
+    </div>
   </aside>
 </Admin>
 
 <style is:global>
-  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-  .tab { background: none; border: 1px solid var(--a-border); color: var(--a-dim); border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; }
-  .tab.on { color: var(--a-gold); border-color: var(--a-gold); background: rgba(212, 168, 67, 0.08); }
-  .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
-  .toolbar .chk { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; color: var(--a-dim); cursor: pointer; }
-  .toolbar .chk input { width: auto; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-  .chip { font-size: 12px; border: 1px solid var(--a-border); background: none; color: var(--a-dim); border-radius: 999px; padding: 3px 12px; cursor: pointer; font: inherit; font-size: 12px; }
-  .chip.on { color: var(--a-gold); border-color: var(--a-gold); }
-  .tag { font-size: 10px; border: 1px solid var(--a-border); border-radius: 999px; padding: 1px 7px; color: var(--a-dim); white-space: nowrap; }
-  .tag.sla { color: #e0b08a; border-color: #7a4a2f; }
-  .tag.test { color: #b0a8e0; border-color: #4a3f7a; }
-  tr.rowlink { cursor: pointer; }
-  tr.rowlink:hover td { background: rgba(212, 168, 67, 0.05); }
-  /* detail drawer (Sally mockup: right-side panel) */
-  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 92vw); background: var(--a-panel); border-left: 1px solid var(--a-border); padding: 20px; overflow-y: auto; z-index: 40; }
-  #drawer[hidden] { display: none; }
-  .drawer-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .drawer-head strong { flex: 1; font-size: 15px; }
-  .fields { margin: 12px 0; }
-  .fields div { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(58, 47, 31, 0.45); font-size: 13px; }
-  .fields dt { flex: 0 0 128px; color: var(--a-dim); margin: 0; }
-  .fields dd { margin: 0; flex: 1; word-break: break-word; white-space: pre-wrap; }
-  .notes { list-style: none; padding: 0; margin: 8px 0; }
-  .notes li { background: #241c13; border: 1px solid var(--a-border); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; }
-  .notes .meta { color: var(--a-dim); font-size: 11px; margin-top: 4px; }
-  #d-note-body { min-height: 64px; }
-  #d-note-add { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-  #d-assign, #d-resched { margin: 10px 0; }
-  #d-assign select, #d-resched input { max-width: 260px; }
+  /* Scoped CSS never matches script-rendered markup, so this page block is
+   * global (Astro lesson from the UX audit). */
+
+  .chk-lab {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    white-space: nowrap;
+    color: var(--a-dim);
+    font-size: 0.85rem;
+  }
+
+  /* ---- counter tabs ---- */
+  #ctabs .ct {
+    color: var(--a-dim);
+    font-size: 0.8rem;
+  }
+
+  /* ---- filter chips ---- */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0;
+  }
+  .chips .chipx {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    background: var(--a-panel);
+    border: 1px solid var(--a-border);
+    border-radius: 999px;
+    color: var(--a-text);
+    font-size: 0.8rem;
+    padding: 3px 10px;
+  }
+  .chips .chipx button {
+    background: none;
+    border: 0;
+    color: var(--a-dim);
+    cursor: pointer;
+    font-size: 0.9rem;
+    line-height: 1;
+    padding: 0;
+  }
+  .chips .chipx button:hover {
+    color: var(--a-text);
+  }
+
+  /* ---- table rows ---- */
+  #list tr.rowlink {
+    cursor: pointer;
+  }
+  #list tr.rowlink:focus-visible {
+    outline: 2px solid var(--a-gold);
+    outline-offset: -2px;
+  }
+  #list tr.unread td {
+    font-weight: 600;
+  }
+  #list .dot {
+    background: var(--a-gold);
+    border-radius: 50%;
+    display: inline-block;
+    height: 8px;
+    margin-right: 6px;
+    width: 8px;
+  }
+  #list tr:not(.unread) .dot {
+    visibility: hidden;
+  }
+  #list code {
+    background: none;
+    color: var(--a-dim);
+    font-size: 0.8rem;
+  }
+  #list .kind-tag {
+    color: var(--a-dim);
+    display: block;
+    font-size: 0.75rem;
+  }
+  #list .row-actions {
+    display: flex;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  #list .row-actions select {
+    max-width: 150px;
+  }
+  .avatar {
+    background: var(--a-border);
+    border-radius: 50%;
+    display: inline-block;
+    font-size: 0.7rem;
+    height: 20px;
+    line-height: 20px;
+    margin-right: 4px;
+    text-align: center;
+    width: 20px;
+  }
+
+  /* ---- status pills + priority chips ---- */
+  .pill.st-new {
+    border-color: var(--a-gold);
+    color: var(--a-gold);
+  }
+  .pill.st-in_progress {
+    border-color: #7fb3ff;
+    color: #7fb3ff;
+  }
+  .pill.st-waiting_on_client {
+    border-color: #f0b429;
+    color: #f0b429;
+  }
+  .pill.st-resolved {
+    border-color: #59c07a;
+    color: #59c07a;
+  }
+  .pill.st-closed {
+    color: var(--a-dim);
+  }
+  .prio {
+    border: 1px solid var(--a-border);
+    border-radius: 999px;
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 1px 8px;
+    text-transform: capitalize;
+  }
+  .prio.p-low {
+    color: var(--a-dim);
+  }
+  .prio.p-normal {
+    color: var(--a-text);
+  }
+  .prio.p-high {
+    border-color: #f0b429;
+    color: #f0b429;
+  }
+  .prio.p-urgent {
+    border-color: #e5484d;
+    color: #e5484d;
+  }
+
+  /* ---- skeletons ---- */
+  @keyframes skel {
+    0% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0 50%;
+    }
+  }
+  .skel {
+    animation: skel 1.2s ease infinite;
+    background: linear-gradient(90deg, var(--a-border) 25%, #2a2216 37%, var(--a-border) 63%);
+    background-size: 400% 100%;
+    border-radius: 6px;
+    display: block;
+    height: 12px;
+  }
+  #list td .skel {
+    margin: 4px 0;
+  }
+
+  /* ---- contact chips ---- */
+  .contact-chip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    background: var(--a-bg);
+    border: 1px solid var(--a-border);
+    border-radius: 999px;
+    color: var(--a-text);
+    font-size: 0.85rem;
+    margin: 2px 6px 2px 0;
+    padding: 3px 10px;
+  }
+  .contact-chip .cp {
+    background: none;
+    border: 0;
+    color: var(--a-dim);
+    cursor: pointer;
+    font-size: 0.78rem;
+    padding: 0;
+  }
+  .contact-chip .cp:hover {
+    color: var(--a-gold);
+  }
+  .contact-chip a {
+    color: var(--a-gold);
+    text-decoration: none;
+  }
+
+  /* ---- drawer ---- */
+  #drawer {
+    background: var(--a-panel);
+    border-left: 1px solid var(--a-border);
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.45);
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    position: fixed;
+    right: 0;
+    top: 0;
+    width: min(580px, 100vw);
+    z-index: 60;
+  }
+  /* display:flex above defeats the UA [hidden]{display:none} — re-guard */
+  #drawer[hidden] {
+    display: none;
+  }
+  .drawer-head {
+    border-bottom: 1px solid var(--a-border);
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 14px 16px;
+  }
+  .drawer-head h2 {
+    font-size: 1.05rem;
+    margin: 0 0 2px;
+  }
+  .d-controls {
+    border-bottom: 1px solid var(--a-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 16px;
+  }
+  .d-controls label {
+    color: var(--a-dim);
+    display: flex;
+    flex-direction: column;
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+  .d-close-note {
+    border-bottom: 1px solid var(--a-border);
+    padding: 10px 16px;
+  }
+  .d-close-note label {
+    color: var(--a-dim);
+    display: block;
+    font-size: 0.8rem;
+    margin-bottom: 4px;
+  }
+  .d-close-note textarea {
+    width: 100%;
+  }
+  .d-note-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  #d-tabs {
+    border-bottom: 1px solid var(--a-border);
+    padding: 8px 16px 0;
+  }
+  .drawer-body {
+    overflow-y: auto;
+    padding: 14px 16px 24px;
+  }
+  .drawer-body h3 {
+    color: var(--a-dim);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    margin: 16px 0 6px;
+    text-transform: uppercase;
+  }
+  .fields {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 130px 1fr;
+  }
+  .fields dt {
+    color: var(--a-dim);
+    font-size: 0.82rem;
+    padding-top: 2px;
+  }
+  .fields dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .attach-row {
+    align-items: center;
+    border: 1px solid var(--a-border);
+    border-radius: 8px;
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+  }
+  .attach-row .sub {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #attach-preview img {
+    border: 1px solid var(--a-border);
+    margin-top: 8px;
+    max-width: 100%;
+  }
+
+  /* ---- notes ---- */
+  .note {
+    border-bottom: 1px solid var(--a-border);
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
+  .note-head {
+    color: var(--a-dim);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .note-head .who {
+    color: var(--a-gold);
+  }
+  .note-body {
+    white-space: pre-wrap;
+  }
+  .note-body .mention {
+    color: var(--a-gold);
+    font-weight: 600;
+  }
+  .note-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .note-ta {
+    width: 100%;
+  }
+  #note-form {
+    border-top: 1px solid var(--a-border);
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  #note-form textarea {
+    width: 100%;
+  }
+  #note-form .hint {
+    color: var(--a-dim);
+    display: block;
+    font-size: 0.78rem;
+    margin: 4px 0 8px;
+  }
+
+  /* ---- activity timeline ---- */
+  .timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .timeline li {
+    border-left: 2px solid var(--a-border);
+    margin-left: 6px;
+    padding: 0 0 14px 14px;
+    position: relative;
+  }
+  .timeline li::before {
+    background: var(--a-border);
+    border-radius: 50%;
+    content: "";
+    height: 8px;
+    left: -5px;
+    position: absolute;
+    top: 4px;
+    width: 8px;
+  }
+  .timeline .tl-verb {
+    color: var(--a-gold);
+    font-weight: 600;
+  }
+  .timeline .tl-meta {
+    color: var(--a-dim);
+    display: block;
+    font-size: 0.78rem;
+    margin-top: 2px;
+  }
+
+  /* ---- responsive: stacked cards + full-width drawer ---- */
+  @media (max-width: 800px) {
+    #list thead {
+      display: none;
+    }
+    #list tr {
+      border: 1px solid var(--a-border);
+      border-radius: 10px;
+      display: block;
+      margin-bottom: 10px;
+      padding: 8px;
+    }
+    #list td {
+      display: flex;
+      gap: 8px;
+      padding: 3px 0;
+    }
+    #list td::before {
+      color: var(--a-dim);
+      content: attr(data-l);
+      flex: 0 0 84px;
+      font-size: 0.78rem;
+      padding-top: 2px;
+    }
+    #list td.td-nolabel::before {
+      content: "";
+      flex-basis: 0;
+    }
+    #drawer {
+      width: 100vw;
+    }
+    .fields {
+      grid-template-columns: 1fr;
+    }
+    .fields dt {
+      padding-top: 6px;
+    }
+  }
 </style>
 
 <script>
   import {
     API_BASE,
     api,
+    copyText,
     el,
     esc,
     fmtDate,
-    renderRows,
+    logout,
     requireSession,
     toast,
-    logout,
   } from "../../scripts/admin/api";
+  import { confirmDialog } from "../../scripts/admin/confirm";
 
-  type Kind = "consultation" | "puja" | "message";
+  interface Row {
+    kind: "consultation" | "puja" | "message";
+    id: string;
+    name: string | null;
+    phone: string | null;
+    email: string | null;
+    subject: string | null;
+    priority: string;
+    status: string;
+    assignee_id: string | null;
+    read_at: string | null;
+    is_test: boolean | null;
+    archived_at: string | null;
+    created_at: string;
+    updated_at: string;
+    unread?: boolean;
+  }
+  interface Workflow {
+    statuses: string[];
+    transitions: Record<string, string[]>;
+  }
+  interface ListRes {
+    data?: { requests: Row[] };
+    meta?: { page: number; per_page: number; total: number; workflow: Workflow };
+  }
+  interface Staff {
+    user_id: string;
+    display_name: string | null;
+    email: string | null;
+    role: string;
+  }
+  interface Note {
+    id: string;
+    body: string;
+    created_at: string;
+    updated_at: string;
+    author_id: string | null;
+    author?: { display_name: string | null } | null;
+  }
+  interface Attach {
+    id: string;
+    file_name: string;
+    mime: string | null;
+    size_bytes: number | null;
+    created_at: string;
+  }
+  interface DetailReq extends Row {
+    topic?: string | null;
+    preferred_date?: string | null;
+    preferred_time?: string | null;
+    birth_details?: string | null;
+    birth_details_consent?: boolean | null;
+    gotra?: string | null;
+    date?: string | null;
+    location?: string | null;
+    language?: string | null;
+    message?: string | null;
+    puja?: { name?: string | null } | null;
+    closed_reason?: string | null;
+    closed_at?: string | null;
+    scheduled_for?: string | null;
+    verified_at?: string | null;
+  }
+  interface DetailMsg {
+    id: string;
+    name: string | null;
+    phone?: string | null;
+    email: string | null;
+    subject: string | null;
+    message?: string | null;
+    status: string;
+    priority: string;
+    assignee_id: string | null;
+    read_at: string | null;
+    is_test: boolean | null;
+    archived_at: string | null;
+    created_at: string;
+    updated_at: string;
+    closed_reason?: string | null;
+  }
+  type DetailRow = DetailReq | DetailMsg;
+  interface DetailRes {
+    data?: {
+      type: Row["kind"];
+      request: DetailRow;
+      notes: Note[];
+      attachments: Attach[];
+      assignee: Staff | null;
+      workflow: { statuses: string[]; transitions: string[]; can_reopen: boolean };
+    };
+  }
+  interface CountersRes {
+    data?: Record<string, number>;
+    meta?: { workflow: Workflow };
+  }
+  interface BulkRes {
+    data?: { succeeded: number; failed: Array<{ id: string; error: string }> };
+  }
+  interface ActivityRes {
+    data?: {
+      events: Array<{
+        id: string;
+        action: string;
+        details: Record<string, unknown> | null;
+        created_at: string;
+        actor_name: string | null;
+      }>;
+    };
+  }
 
-  /** Frontend mirror of the backend transition maps (src/lib/inbox-flow.ts).
-   * The API remains the gate — these only decide which buttons to render. */
-  const REQUEST_NEXT: Record<string, string[]> = {
-    new: ["contacted", "scheduled", "cancelled", "closed"],
-    contacted: ["scheduled", "completed", "cancelled", "closed"],
-    scheduled: ["completed", "cancelled", "closed"],
-    completed: ["closed", "scheduled"],
-    closed: [],
-    cancelled: [],
+  // ---- constants ----------------------------------------------------------
+  const PER_PAGE = 25;
+  const KIND_LABEL: Record<Row["kind"], string> = {
+    consultation: "Consultation",
+    puja: "Puja",
+    message: "Message",
   };
-  const MESSAGE_NEXT: Record<string, string[]> = {
-    new: ["read", "closed", "cancelled"],
-    read: ["closed", "cancelled"],
-    closed: [],
-    cancelled: [],
+  const STATUS_LABEL: Record<string, string> = {
+    new: "New",
+    in_progress: "In Progress",
+    waiting_on_client: "Waiting on Client",
+    resolved: "Resolved",
+    closed: "Closed",
   };
-  const REQUEST_STATUSES = ["new", "contacted", "scheduled", "completed", "closed", "cancelled"];
-  const MESSAGE_STATUSES = ["new", "read", "closed", "cancelled"];
+  const RESOLUTION_STATUSES = ["resolved", "closed"];
+  const PRIORITY_VALUES = ["low", "normal", "high", "urgent"];
+  const DEFAULT_WORKFLOW: Workflow = {
+    statuses: ["new", "in_progress", "waiting_on_client", "resolved", "closed"],
+    transitions: {
+      new: ["in_progress", "closed"],
+      in_progress: ["waiting_on_client", "resolved", "closed"],
+      waiting_on_client: ["in_progress", "resolved", "closed"],
+      resolved: ["closed", "new"],
+      closed: ["new"],
+    },
+  };
+  const statusLabel = (s: string): string =>
+    STATUS_LABEL[s] ??
+    s
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
 
-  const caps = (): string[] =>
-    (window as unknown as { __vyotishAdmin?: { capabilities?: string[] } }).__vyotishAdmin
-      ?.capabilities ?? [];
-  const canPii = (): boolean => caps().includes("inbox.read_pii");
-  const canWrite = (): boolean => caps().includes("inbox.write");
+  // ---- state (URL-synced, posts.astro pattern) ----------------------------
+  interface State {
+    q: string;
+    type: string;
+    status: string;
+    assignee: string;
+    priority: string;
+    date_from: string;
+    date_to: string;
+    sort: string;
+    order: string;
+    older: boolean;
+    test: boolean;
+    archived: boolean;
+    page: number;
+  }
+  const readState = (): State => {
+    const p = new URLSearchParams(location.search);
+    return {
+      q: p.get("q") ?? "",
+      type: p.get("type") ?? "",
+      status: p.get("status") ?? "",
+      assignee: p.get("assignee") ?? "",
+      priority: p.get("priority") ?? "",
+      date_from: p.get("date_from") ?? "",
+      date_to: p.get("date_to") ?? "",
+      sort: p.get("sort") ?? "created_at",
+      order: p.get("order") ?? "desc",
+      older: p.get("older_than") === "24h",
+      test: p.get("test") === "true",
+      archived: p.get("archived") === "true",
+      page: Math.max(1, Number(p.get("page") ?? "1") || 1),
+    };
+  };
+  let state = readState();
+  let workflow: Workflow = DEFAULT_WORKFLOW;
+  let staff: Staff[] = [];
+  let caps = new Set<string>();
+  let myId = "";
 
-  const state = {
-    type: "consultation" as Kind,
-    q: "",
-    status: "",
-    older: false,
-    test: false,
-    archived: false,
-    shown: 0,
-    total: 0,
+  const searchInput = el<HTMLInputElement>("#f-q")!;
+  const tbody = el<HTMLTableSectionElement>("#rows")!;
+  const pageInfo = el<HTMLElement>("#page-info")!;
+  const prev = el<HTMLButtonElement>("#prev")!;
+  const next = el<HTMLButtonElement>("#next")!;
+  let listRequest: AbortController | undefined;
+
+  function writeUrl(): void {
+    const p = new URLSearchParams();
+    if (state.q) p.set("q", state.q);
+    if (state.type) p.set("type", state.type);
+    if (state.status) p.set("status", state.status);
+    if (state.assignee) p.set("assignee", state.assignee);
+    if (state.priority) p.set("priority", state.priority);
+    if (state.date_from) p.set("date_from", state.date_from);
+    if (state.date_to) p.set("date_to", state.date_to);
+    if (state.sort !== "created_at") p.set("sort", state.sort);
+    if (state.order !== "desc") p.set("order", state.order);
+    if (state.older) p.set("older_than", "24h");
+    if (state.test) p.set("test", "true");
+    if (state.archived) p.set("archived", "true");
+    if (state.page > 1) p.set("page", String(state.page));
+    history.replaceState(null, "", `/admin/inbox/${p.size ? `?${p}` : ""}`);
+  }
+
+  const staffName = (id: string | null | undefined): string =>
+    staff.find((s) => s.user_id === id)?.display_name ?? "Unknown";
+
+  // ---- rows ---------------------------------------------------------------
+  const pill = (status: string): string =>
+    `<span class="pill st-${esc(status)}">${esc(statusLabel(status))}</span>`;
+  const prio = (p: string): string => `<span class="prio p-${esc(p)}">${esc(p)}</span>`;
+
+  const initials = (name: string | null): string =>
+    (name ?? "?")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? "")
+      .join("") || "?";
+
+  const assigneeCell = (id: string | null): string => {
+    if (!id) return `<span class="sub">Unassigned</span>`;
+    const name = staffName(id);
+    return `<span class="avatar" aria-hidden="true">${esc(initials(name))}</span> ${esc(name)}`;
   };
 
-  const isMessage = (): boolean => state.type === "message";
-  const nextStatuses = (status: string): string[] =>
-    (isMessage() ? MESSAGE_NEXT : REQUEST_NEXT)[status] ?? [];
+  const contactSub = (r: Row): string => {
+    const bits = [r.phone, r.email].filter(Boolean).map((v) => esc(String(v)));
+    return bits.length > 0 ? `<span class="sub">${bits.join(" · ")}</span>` : "";
+  };
 
-  /* ------------------------------ list ------------------------------ */
-
-  function tableHead(): void {
-    const cols = isMessage()
-      ? ["Name", "Email", "Subject", "Message", "Status", "Received"]
-      : state.type === "puja"
-        ? ["Name", "Contact", "Puja", "Date", "Details", "Status", "Created"]
-        : ["Name", "Contact", "Topic", "Preferred", "Status", "Created"];
-    el<HTMLTableSectionElement>("#list-head")!.innerHTML = `<tr>${cols
-      .map((c) => `<th>${c}</th>`)
-      .join("")}</tr>`;
-  }
-
-  function chips(): void {
-    const wrap = el<HTMLDivElement>("#chips")!;
-    const statuses = isMessage() ? MESSAGE_STATUSES : REQUEST_STATUSES;
-    const all = ["", ...statuses];
-    wrap.innerHTML = all
-      .map(
-        (s) =>
-          `<button type="button" class="chip${state.status === s ? " on" : ""}" data-st="${s}">${s === "" ? "all" : s}</button>`,
-      )
-      .join("");
-  }
-
-  function badges(r: Record<string, unknown>): string {
-    const out: string[] = [];
-    const created = typeof r.created_at === "string" ? new Date(r.created_at).getTime() : 0;
-    const older24 =
-      created > 0 && Date.now() - created > 24 * 60 * 60 * 1000 && ["new", "contacted", "read"].includes(String(r.status));
-    if (older24) out.push('<span class="tag sla">&gt;24h</span>');
-    if (r.is_test === true) out.push('<span class="tag test">test</span>');
-    if (typeof r.archived_at === "string" && r.archived_at) out.push('<span class="tag">archived</span>');
-    return out.join(" ");
-  }
-
-  const contactCell = (r: Record<string, unknown>): string =>
-    `${esc(r.phone ?? "")}${r.email ? `<br>${esc(r.email)}` : ""}`;
-
-  const statusPill = (r: Record<string, unknown>): string =>
-    `<span class="pill ${r.status === "new" || r.status === "read" ? "dr" : "pub"}">${esc(r.status)}</span> ${badges(r)}`;
-
-  function rowHtml(r: Record<string, unknown>): string {
-    const kind = isMessage() ? "message" : state.type;
-    const cols = isMessage()
-      ? `<td>${esc(r.name)}</td><td>${esc(r.email ?? "")}</td><td>${esc(r.subject ?? "—")}</td><td style="max-width:240px">${esc(String(r.message ?? "").slice(0, 120))}</td><td>${statusPill(r)}</td><td>${fmtDate(r.created_at)}</td>`
-      : state.type === "puja"
-        ? `<td>${esc(r.name)}</td><td>${contactCell(r)}</td><td>${esc(r.puja_id ?? "—")}</td><td>${fmtDate(r.date)}</td><td>${esc([r.gotra, r.location, r.language].filter(Boolean).join(" · ") || "—")}</td><td>${statusPill(r)}</td><td>${fmtDate(r.created_at)}</td>`
-        : `<td>${esc(r.name)}</td><td>${contactCell(r)}</td><td>${esc(r.topic ?? "—")}</td><td>${fmtDate(r.preferred_date)} ${esc(r.preferred_time ?? "")}</td><td>${statusPill(r)}</td><td>${fmtDate(r.created_at)}</td>`;
-    return `<tr class="rowlink" data-kind="${kind}" data-id="${esc(r.id)}" tabindex="0">${cols}</tr>`;
-  }
-
-  function metaLine(): void {
-    const n = el<HTMLParagraphElement>("#list-meta")!;
-    n.textContent =
-      state.total > 0
-        ? `Showing ${state.shown} of ${state.total}`
+  function rowHtml(r: Row): string {
+    const canWrite = caps.has("inbox.write");
+    const transitions = workflow.transitions[r.status] ?? [];
+    const qaSelect = canWrite
+      ? `<select class="qa-status" data-kind="${r.kind}" data-id="${r.id}" data-updated="${esc(r.updated_at)}" aria-label="Change status of #${esc(r.id.slice(0, 8))}">
+          <option value="">Move to…</option>
+          ${transitions.map((s) => `<option value="${esc(s)}">${esc(statusLabel(s))}</option>`).join("")}
+        </select>`
+      : "";
+    const assignBtn =
+      canWrite && r.assignee_id !== myId
+        ? `<button type="button" class="btn ghost qa-assign" data-kind="${r.kind}" data-id="${r.id}" data-updated="${esc(r.updated_at)}">Assign to me</button>`
         : "";
+    return `<tr class="rowlink${r.unread ? " unread" : ""}" data-kind="${r.kind}" data-id="${r.id}" tabindex="0" aria-label="Open ${KIND_LABEL[r.kind]} request #${esc(r.id.slice(0, 8))}">
+      <td class="td-nolabel"><input type="checkbox" class="chk row-chk" data-kind="${r.kind}" data-id="${r.id}" aria-label="Select ${esc(r.name ?? `#${r.id.slice(0, 8)}`)}" /></td>
+      <td data-l="Request"><span class="dot" aria-hidden="true"></span><code>#${esc(r.id.slice(0, 8))}</code><span class="kind-tag">${KIND_LABEL[r.kind]}</span></td>
+      <td data-l="Client">${esc(r.name ?? "—")}${contactSub(r)}</td>
+      <td data-l="Subject">${esc(r.subject ?? "—")}</td>
+      <td data-l="Status">${pill(r.status)}</td>
+      <td data-l="Assignee">${assigneeCell(r.assignee_id)}</td>
+      <td data-l="Priority">${prio(r.priority)}</td>
+      <td data-l="Created">${fmtDate(r.created_at)}</td>
+      <td data-l="Updated">${fmtDate(r.updated_at)}</td>
+      <td class="row-actions" data-l="Actions">${qaSelect}${assignBtn}</td>
+    </tr>`;
   }
 
-  function queryString(extra: Record<string, string> = {}): string {
-    const qs = new URLSearchParams({ per_page: "50" });
+  const skelRows = (): string =>
+    Array.from(
+      { length: 6 },
+      () =>
+        `<tr aria-hidden="true">${Array.from(
+          { length: 10 },
+          (_, i) => `<td><span class="skel" style="width:${40 + ((i * 13) % 50)}%"></span></td>`,
+        ).join("")}</tr>`,
+    ).join("");
+
+  async function load(): Promise<void> {
+    listRequest?.abort();
+    const request = new AbortController();
+    listRequest = request;
+    tbody.setAttribute("aria-busy", "true");
+    tbody.innerHTML = skelRows();
+    prev.disabled = true;
+    next.disabled = true;
+    const qs = new URLSearchParams({ page: String(state.page), per_page: String(PER_PAGE) });
     if (state.q) qs.set("q", state.q);
+    if (state.type) qs.set("type", state.type);
     if (state.status) qs.set("status", state.status);
+    if (state.assignee) qs.set("assignee", state.assignee);
+    if (state.priority) qs.set("priority", state.priority);
+    if (state.date_from) qs.set("date_from", state.date_from);
+    if (state.date_to) qs.set("date_to", state.date_to);
+    qs.set("sort", state.sort);
+    qs.set("order", state.order);
     if (state.older) qs.set("older_than", "24h");
     if (state.test) qs.set("include_test", "true");
     if (state.archived) qs.set("archived", "true");
-    for (const [k, v] of Object.entries(extra)) qs.set(k, v);
-    return qs.toString();
+
+    const res = await api<ListRes>(`/api/v1/admin/inbox?${qs.toString()}`, {
+      signal: request.signal,
+    }).catch(() => null);
+    if (request.signal.aborted) return;
+    tbody.removeAttribute("aria-busy");
+    if (!res?.ok) {
+      const msg = res?.body.error?.message ?? "try again";
+      tbody.innerHTML = `<tr><td colspan="10" class="empty">Couldn't load the inbox — ${esc(msg)}. <button type="button" class="btn ghost" data-act="retry">Retry</button></td></tr>`;
+      pageInfo.textContent = "Couldn't load the inbox.";
+      updateBulk();
+      return;
+    }
+    workflow = res.body.meta?.workflow ?? workflow;
+    const rows = res.body.data?.requests ?? [];
+    const total = res.body.meta?.total ?? 0;
+    tbody.innerHTML =
+      rows.length > 0
+        ? rows.map(rowHtml).join("")
+        : `<tr><td colspan="10" class="empty">${
+            state.q
+              ? "No requests match this search."
+              : state.archived
+                ? "Nothing archived."
+                : "The inbox is empty — new public submissions land here."
+          }</td></tr>`;
+    const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+    pageInfo.textContent = `Page ${state.page} of ${pages} · ${total} request${total === 1 ? "" : "s"}`;
+    prev.disabled = state.page <= 1;
+    next.disabled = state.page >= pages;
+    renderChips();
+    syncTabs();
+    updateBulk();
   }
 
-  async function load(): Promise<void> {
-    const rowsEl = el<HTMLTableSectionElement>("#rows")!;
-    rowsEl.innerHTML = '<tr><td colspan="8" class="empty">Loading…</td></tr>';
-    if (isMessage()) {
-      const res = await api<{
-        data?: { messages?: Array<Record<string, unknown>> };
-        meta?: { total?: number };
-      }>(`/api/v1/admin/messages?${queryString()}`);
-      if (!res.ok) {
-        renderRows("#rows", [], rowHtml, "Could not load messages. Try again.");
-        toast(res.body.error?.message ?? "Loading failed", true);
-        metaLine();
-        return;
-      }
-      const rows = res.body.data?.messages;
-      state.shown = rows?.length ?? 0;
-      state.total = res.body.meta?.total ?? 0;
-      renderRows("#rows", rows, rowHtml, "No messages yet.");
+  function refresh(changes: Partial<State>): void {
+    state = { ...state, page: 1, ...changes };
+    writeUrl();
+    syncFilters();
+    void load();
+    void loadCounters();
+  }
+
+  // ---- counters tabs (double as filters) ----------------------------------
+  let countersReq = 0;
+  async function loadCounters(): Promise<void> {
+    const ticket = ++countersReq;
+    const qs = new URLSearchParams();
+    if (state.q) qs.set("q", state.q);
+    if (state.type) qs.set("type", state.type);
+    if (state.assignee) qs.set("assignee", state.assignee);
+    if (state.priority) qs.set("priority", state.priority);
+    if (state.date_from) qs.set("date_from", state.date_from);
+    if (state.date_to) qs.set("date_to", state.date_to);
+    if (state.older) qs.set("older_than", "24h");
+    if (state.test) qs.set("include_test", "true");
+    if (state.archived) qs.set("archived", "true");
+    const res = await api<CountersRes>(`/api/v1/admin/inbox/counters?${qs.toString()}`).catch(
+      () => null,
+    );
+    if (ticket !== countersReq) return; // a newer call superseded this one
+    if (!res?.ok || !res.body.data) return;
+    buildTabs(res.body.data);
+    syncTabs();
+  }
+
+  function buildTabs(data: Record<string, number>): void {
+    const host = el<HTMLDivElement>("#ctabs")!;
+    if (host.childElementCount === 0) {
+      // built once per page load — counts update in place afterwards
+      const mk = (tab: string, label: string): string =>
+        `<button type="button" data-tab="${esc(tab)}" aria-pressed="false">${esc(label)} <span class="ct" data-ct="${esc(tab)}">0</span></button>`;
+      const statusTabs = workflow.statuses.map((s) => mk(s, statusLabel(s))).join("");
+      host.innerHTML =
+        mk("all", "All") + statusTabs + mk("unassigned", "Unassigned") + mk("mine", "Mine");
+      host.addEventListener("click", (ev) => {
+        const btn = (ev.target as HTMLElement).closest("button[data-tab]") as HTMLElement | null;
+        if (!btn) return;
+        const tab = btn.dataset.tab ?? "";
+        if (tab === "all") refresh({ status: "" });
+        else if (tab === "unassigned") refresh({ assignee: "unassigned" });
+        else if (tab === "mine") refresh({ assignee: "me" });
+        else refresh({ status: tab });
+      });
+    }
+    for (const b of host.querySelectorAll<HTMLSpanElement>("[data-ct]")) {
+      const n = data[b.dataset.ct ?? ""];
+      b.textContent = typeof n === "number" ? String(n) : "–";
+    }
+  }
+
+  function syncTabs(): void {
+    const host = el<HTMLDivElement>("#ctabs")!;
+    for (const b of host.querySelectorAll<HTMLButtonElement>("button[data-tab]")) {
+      const tab = b.dataset.tab ?? "";
+      const on =
+        tab === "all"
+          ? state.status === ""
+          : tab === "unassigned"
+            ? state.assignee === "unassigned"
+            : tab === "mine"
+              ? state.assignee === "me"
+              : state.status === tab;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", String(on));
+    }
+  }
+
+  // ---- active-filter chips ------------------------------------------------
+  function renderChips(): void {
+    const host = el<HTMLDivElement>("#chips")!;
+    const chips: Array<{ label: string; clear: Partial<State> }> = [];
+    if (state.q) chips.push({ label: `Search: ${state.q}`, clear: { q: "" } });
+    if (state.type)
+      chips.push({
+        label: `Type: ${KIND_LABEL[state.type as Row["kind"]] ?? state.type}`,
+        clear: { type: "" },
+      });
+    if (state.status)
+      chips.push({ label: `Status: ${statusLabel(state.status)}`, clear: { status: "" } });
+    if (state.assignee)
+      chips.push({
+        label:
+          state.assignee === "me"
+            ? "Assigned to me"
+            : state.assignee === "unassigned"
+              ? "Unassigned"
+              : `Assignee: ${staffName(state.assignee)}`,
+        clear: { assignee: "" },
+      });
+    if (state.priority)
+      chips.push({ label: `Priority: ${state.priority}`, clear: { priority: "" } });
+    if (state.date_from) chips.push({ label: `From ${state.date_from}`, clear: { date_from: "" } });
+    if (state.date_to) chips.push({ label: `To ${state.date_to}`, clear: { date_to: "" } });
+    if (state.older) chips.push({ label: "Awaiting >24h", clear: { older: false } });
+    if (state.test) chips.push({ label: "Test rows", clear: { test: false } });
+    if (state.archived) chips.push({ label: "Archived", clear: { archived: false } });
+    host.hidden = chips.length === 0;
+    host.innerHTML = chips
+      .map(
+        (c, i) =>
+          `<span class="chipx">${esc(c.label)}<button type="button" data-chip="${i}" aria-label="Remove filter ${esc(c.label)}">✕</button></span>`,
+      )
+      .join("");
+    host.querySelectorAll<HTMLButtonElement>("button[data-chip]").forEach((btn) => {
+      const chip = chips[Number(btn.dataset.chip)];
+      btn.addEventListener("click", () => refresh(chip?.clear ?? {}));
+    });
+  }
+
+  // ---- filters ------------------------------------------------------------
+  let qTimer: ReturnType<typeof setTimeout> | undefined;
+  function scheduleSearch(): void {
+    clearTimeout(qTimer);
+    const q = searchInput.value.trim();
+    if (q !== state.q) qTimer = setTimeout(() => refresh({ q }), 350);
+  }
+  searchInput.addEventListener("compositionstart", () => clearTimeout(qTimer));
+  searchInput.addEventListener("compositionend", scheduleSearch);
+  searchInput.addEventListener("input", (event) => {
+    if (!(event instanceof InputEvent && event.isComposing)) scheduleSearch();
+  });
+  el<HTMLFormElement>("#filters")!.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    clearTimeout(qTimer);
+    const sortVal = (el<HTMLSelectElement>("#f-sort")!).value;
+    refresh({
+      q: searchInput.value.trim(),
+      type: (el<HTMLSelectElement>("#f-type")!).value,
+      status: (el<HTMLSelectElement>("#f-status")!).value,
+      assignee: (el<HTMLSelectElement>("#f-assignee")!).value,
+      priority: (el<HTMLSelectElement>("#f-priority")!).value,
+      date_from: (el<HTMLInputElement>("#f-from")!).value,
+      date_to: (el<HTMLInputElement>("#f-to")!).value,
+      sort: sortVal.split(".")[0] ?? "created_at",
+      order: sortVal.endsWith(".asc") ? "asc" : "desc",
+      older: (el<HTMLInputElement>("#f-older")!).checked,
+      test: (el<HTMLInputElement>("#f-test")!).checked,
+      archived: (el<HTMLInputElement>("#f-arch")!).checked,
+    });
+  });
+  prev.addEventListener("click", () => refresh({ page: state.page - 1 }));
+  next.addEventListener("click", () => refresh({ page: state.page + 1 }));
+
+  function syncFilters(): void {
+    searchInput.value = state.q;
+    (el<HTMLSelectElement>("#f-type")!).value = state.type;
+    (el<HTMLSelectElement>("#f-status")!).value = state.status;
+    (el<HTMLSelectElement>("#f-assignee")!).value = state.assignee;
+    (el<HTMLSelectElement>("#f-priority")!).value = state.priority;
+    (el<HTMLInputElement>("#f-from")!).value = state.date_from;
+    (el<HTMLInputElement>("#f-to")!).value = state.date_to;
+    (el<HTMLSelectElement>("#f-sort")!).value = `${state.sort}.${state.order}`;
+    (el<HTMLInputElement>("#f-older")!).checked = state.older;
+    (el<HTMLInputElement>("#f-test")!).checked = state.test;
+    (el<HTMLInputElement>("#f-arch")!).checked = state.archived;
+  }
+
+  // ---- list clicks: open drawer + quick actions ---------------------------
+  document.addEventListener("click", (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.closest('button[data-act="retry"]')) {
+      void load();
+      return;
+    }
+    const assign = t.closest("button.qa-assign") as HTMLElement | null;
+    if (assign) {
+      ev.stopPropagation();
+      void quickPatch(assign.dataset.kind as Row["kind"], assign.dataset.id ?? "", {
+        assignee_id: myId,
+        updated_at: assign.dataset.updated ?? "",
+      });
+      return;
+    }
+    if (t.closest("input.row-chk, #chk-all")) return; // checkbox clicks never open the drawer
+    const sel = t.closest("select.qa-status") as HTMLSelectElement | null;
+    if (sel) return; // the select's change event does the patch — a click never opens the drawer
+    const tr = t.closest("tr.rowlink") as HTMLElement | null;
+    if (tr) void openDrawer(tr.dataset.kind as Row["kind"], tr.dataset.id ?? "");
+  });
+  // keyboard-open for the rowlink pattern
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    const t = ev.target as HTMLElement;
+    if (t.tagName !== "TR" || !t.classList.contains("rowlink")) return;
+    ev.preventDefault();
+    void openDrawer(t.dataset.kind as Row["kind"], t.dataset.id ?? "");
+  });
+
+  const detailPath = (kind: Row["kind"], id: string): string =>
+    kind === "message"
+      ? `/api/v1/admin/messages/${id}`
+      : `/api/v1/admin/requests/${id}?type=${kind}`;
+
+  async function quickPatch(
+    kind: Row["kind"],
+    id: string,
+    body: Record<string, unknown>,
+  ): Promise<void> {
+    const path =
+      kind === "message" ? `/api/v1/admin/messages/${id}` : `/api/v1/admin/requests/${id}`;
+    const res = await api<{ data?: unknown }>(path, {
+      method: "PATCH",
+      body: JSON.stringify(kind === "message" ? body : { ...body, type: kind }),
+    });
+    if (res.ok) {
+      toast("Updated.");
+      await reloadAll();
     } else {
-      const res = await api<{
-        data?: { requests?: Array<Record<string, unknown>> };
-        meta?: { total?: number };
-      }>(`/api/v1/admin/requests?${queryString({ type: state.type })}`);
-      if (!res.ok) {
-        // honest error state for ANY failure — 500 (incl. the old live
-        // puja-preferred_date regression), 400 bad ?type/?status, 403 viewer.
-        // Falling through to "No requests yet." would hide the problem.
-        renderRows("#rows", [], rowHtml, "Could not load requests. Try again.");
-        toast(res.body.error?.message ?? "Loading failed", true);
-        metaLine();
-        return;
+      handleError(res.status, res.body.error);
+    }
+  }
+
+  async function reloadAll(): Promise<void> {
+    await Promise.all([load(), loadCounters()]);
+    if (drawerId && drawerKind) await openDrawer(drawerKind, drawerId, true);
+  }
+
+  function handleError(
+    status: number,
+    err: { code?: string; message?: string; current_updated_at?: string } | undefined,
+  ): void {
+    if (status === 409 && err?.code === "conflict") {
+      toast("This request changed since you opened it — the view was refreshed.", true);
+      void reloadAll();
+      return;
+    }
+    toast(err?.message ?? "That didn't work — try again.", true);
+  }
+
+  // ---- bulk -----------------------------------------------------------------
+  const selected = (): Array<{ kind: Row["kind"]; id: string }> =>
+    [...document.querySelectorAll<HTMLInputElement>(".row-chk:checked")].map((c) => ({
+      kind: (c.dataset.kind as Row["kind"]) ?? "consultation",
+      id: c.dataset.id ?? "",
+    }));
+
+  function updateBulk(): void {
+    const n = selected().length;
+    (el<HTMLElement>("#bulkbar")!).hidden = n === 0 || !caps.has("inbox.write");
+    (el<HTMLElement>("#bulk-count")!).textContent = String(n);
+    const all = document.querySelectorAll<HTMLInputElement>(".row-chk");
+    (el<HTMLInputElement>("#chk-all")!).checked = n > 0 && n === all.length;
+  }
+
+  document.addEventListener("change", (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.id === "chk-all") {
+      const on = (t as HTMLInputElement).checked;
+      for (const c of document.querySelectorAll<HTMLInputElement>(".row-chk")) c.checked = on;
+    }
+    if (t.classList.contains("chk")) updateBulk();
+    // row quick action — "change" because keyboard/programmatic selection
+    // fires no click, and the click must never open the drawer anyway
+    if (t.classList.contains("qa-status")) {
+      const sel = t as HTMLSelectElement;
+      if (sel.value) {
+        void quickPatch(sel.dataset.kind as Row["kind"], sel.dataset.id ?? "", {
+          status: sel.value,
+          updated_at: sel.dataset.updated ?? "",
+        });
       }
-      const rows = res.body.data?.requests;
-      state.shown = rows?.length ?? 0;
-      state.total = res.body.meta?.total ?? 0;
-      renderRows(
-        "#rows",
-        rows,
-        rowHtml,
-        state.archived
-          ? "No archived items."
-          : state.test
-            ? "No test rows."
-            : "No requests yet.",
-      );
     }
-    metaLine();
+  });
+
+  async function bulk(op: "status" | "assignee" | "priority", value: unknown): Promise<void> {
+    const ids = selected();
+    if (ids.length === 0) return;
+    const res = await api<BulkRes>("/api/v1/admin/inbox/bulk", {
+      method: "POST",
+      body: JSON.stringify({ ids, op, value }),
+    });
+    if (!res.ok) {
+      handleError(res.status, res.body.error);
+      return;
+    }
+    const failed = res.body.data?.failed ?? [];
+    const ok = res.body.data?.succeeded ?? 0;
+    toast(
+      `Bulk ${op}: ${ok} updated${failed.length > 0 ? `, ${failed.length} failed — ${failed[0]?.error ?? ""}` : ""}.`,
+      failed.length > 0,
+    );
+    for (const c of document.querySelectorAll<HTMLInputElement>(".row-chk")) c.checked = false;
+    updateBulk();
+    await reloadAll();
   }
+  el<HTMLButtonElement>("#b-status-go")!.addEventListener("click", () => {
+    const v = (el<HTMLSelectElement>("#b-status")!).value;
+    if (!v) {
+      toast("Pick a status first.", true);
+      return;
+    }
+    void bulk("status", v);
+  });
+  el<HTMLButtonElement>("#b-assignee-go")!.addEventListener("click", () => {
+    const v = (el<HTMLSelectElement>("#b-assignee")!).value;
+    void bulk("assignee", v === "" ? null : v);
+  });
+  el<HTMLButtonElement>("#b-priority-go")!.addEventListener("click", () => {
+    const v = (el<HTMLSelectElement>("#b-priority")!).value;
+    if (!v) {
+      toast("Pick a priority first.", true);
+      return;
+    }
+    void bulk("priority", v);
+  });
 
-  /* ----------------------------- drawer ----------------------------- */
-
-  interface Row {
-    id: string;
-    status?: string;
-    verified_at?: string | null;
-    created_at?: string;
-    [k: string]: unknown;
-  }
-
-  let drawerId = "";
-
-  // dialog semantics (review P3): remember the trigger on first open, restore
-  // focus when the drawer closes — no full focus trap needed (Escape + close
-  // button both restore).
+  // ---- drawer -----------------------------------------------------------------
+  let drawerKind: Row["kind"] | null = null;
+  let drawerId: string | null = null;
+  let drawerToken = "";
+  let drawerDetail: DetailRes["data"] | undefined;
   let drawerReturnFocus: HTMLElement | null = null;
+  let noteEditId = "";
 
-  function closeDrawer(): void {
+  function fillSelect(
+    sel: HTMLSelectElement,
+    options: Array<[string, string]>,
+    value: string,
+  ): void {
+    sel.innerHTML = options
+      .map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`)
+      .join("");
+    sel.value = value;
+  }
+
+  function fillStaffSelect(sel: HTMLSelectElement, value: string | null): void {
+    const opts: Array<[string, string]> = [["", "Unassigned"]];
+    for (const s of staff) opts.push([s.user_id, s.display_name ?? s.email ?? s.user_id]);
+    fillSelect(sel, opts, value ?? "");
+  }
+
+  async function openDrawer(kind: Row["kind"], id: string, silent = false): Promise<void> {
+    drawerKind = kind;
+    drawerId = id;
+    if (!silent) {
+      drawerReturnFocus = document.activeElement as HTMLElement | null;
+      noteEditId = "";
+    }
     const drawer = el<HTMLElement>("#drawer")!;
-    if (drawer.hidden) return;
-    drawer.hidden = true;
-    drawerId = "";
-    drawerReturnFocus?.focus();
-    drawerReturnFocus = null;
+    drawer.hidden = false;
+    // silent re-open (refresh after a mutation) keeps the tab the admin is on —
+    // a note save or status change must not yank them back to Details
+    let activeTab = "dt-details";
+    if (silent) {
+      const on = el<HTMLButtonElement>("#d-tabs button.on");
+      if (on) activeTab = on.id;
+    }
+    const activePane = activeTab.replace("dt-", "pane-");
+    for (const pane of ["pane-details", "pane-notes", "pane-activity"]) {
+      (el<HTMLElement>(`#${pane}`)!).hidden = pane !== activePane;
+    }
+    for (const b of el<HTMLDivElement>("#d-tabs")!.querySelectorAll("button")) {
+      b.classList.toggle("on", b.id === activeTab);
+      b.setAttribute("aria-pressed", String(b.id === activeTab));
+    }
+    (el<HTMLElement>("#d-close-note")!).hidden = true;
+    el<HTMLHeadingElement>("#d-title")!.textContent = `${KIND_LABEL[kind]} #${id.slice(0, 8)}`;
+    (el<HTMLElement>("#pane-details")!).innerHTML = `<p class="sub">Loading…</p>`;
+    // focus lands as soon as the dialog opens — not gated on the fetch,
+    // so the error pane keeps keyboard focus inside the dialog too
+    if (!silent) (el<HTMLButtonElement>("#d-close")!).focus();
+
+    const res = await api<DetailRes>(detailPath(kind, id)).catch(() => null);
+    if (!res?.ok || !res.body.data) {
+      const msg = res && !res.ok ? (res.body.error?.message ?? "try again") : "try again";
+      (el<HTMLElement>("#pane-details")!).innerHTML = `<p class="empty">Couldn't load this request — ${esc(
+        msg,
+      )}. <button type="button" class="btn ghost" data-act="d-retry">Retry</button></p>`;
+      return;
+    }
+    if (drawerId !== id) return; // another drawer opened meanwhile
+    drawerDetail = res.body.data;
+    drawerToken = String(drawerDetail.request.updated_at ?? "");
+    renderDrawer();
+    if (silent && activeTab === "dt-activity") void loadActivity(); // mutation happened — refresh timeline
+    // opening the detail marks it read server-side — flip the row in place
+    const tr = document.querySelector<HTMLTableRowElement>(
+      `tr.rowlink[data-kind="${kind}"][data-id="${CSS.escape(id)}"]`,
+    );
+    tr?.classList.remove("unread");
   }
 
-  const fieldRow = (label: string, value: unknown): string =>
-    `<div><dt>${label}</dt><dd>${esc(value === null || value === undefined || value === "" ? "—" : value)}</dd></div>`;
+  function renderDrawer(): void {
+    const d = drawerDetail;
+    if (!d || !drawerKind) return;
+    const r = d.request;
+    const canWrite = caps.has("inbox.write");
+    const canReopen = caps.has("inbox.reopen");
 
-  /** tel:/WhatsApp links — only for roles that can actually see the number. */
-  function contactLinks(r: Row): string {
-    const phone = typeof r.phone === "string" ? r.phone : "";
-    const email = typeof r.email === "string" ? r.email : "";
-    const out: string[] = [];
-    if (phone && !phone.includes("•")) {
-      const digits = phone.replace(/\D/g, "");
-      const e164 = digits.length === 10 ? `91${digits}` : digits;
-      out.push(`<a class="chip" href="tel:+${e164}">📞 Call</a>`);
-      out.push(
-        `<a class="chip" href="https://wa.me/${e164}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`,
-      );
+    el<HTMLHeadingElement>("#d-title")!.textContent = `${KIND_LABEL[drawerKind]} #${r.id.slice(0, 8)}`;
+    (el<HTMLElement>("#d-meta")!).textContent = `Created ${fmtDate(r.created_at)} · Updated ${fmtDate(r.updated_at)}`;
+    (el<HTMLElement>("#d-badges")!).innerHTML =
+      `${pill(r.status)} ${prio(r.priority)}` +
+      (r.is_test ? ` <span class="badge">test</span>` : "") +
+      (r.archived_at ? ` <span class="badge">archived</span>` : "");
+
+    // controls
+    const statusSel = el<HTMLSelectElement>("#d-status")!;
+    const transitions = d.workflow.transitions.filter((s) => s !== r.status);
+    const options: Array<[string, string]> = [[r.status, `${statusLabel(r.status)} (current)`]];
+    for (const s of transitions) {
+      if (s === "new" && !canReopen) continue; // gated — the hint says why
+      options.push([s, statusLabel(s)]);
     }
-    if (email && !email.includes("•")) {
-      out.push(`<a class="chip" href="mailto:${esc(email)}">✉ Email</a>`);
-    }
-    return out.join("");
+    fillSelect(statusSel, options, r.status);
+    statusSel.disabled = !canWrite;
+    fillStaffSelect(el<HTMLSelectElement>("#d-assignee")!, r.assignee_id);
+    el<HTMLSelectElement>("#d-assignee")!.disabled = !canWrite;
+    fillSelect(
+      el<HTMLSelectElement>("#d-priority")!,
+      PRIORITY_VALUES.map((p) => [p, p] as [string, string]),
+      r.priority,
+    );
+    el<HTMLSelectElement>("#d-priority")!.disabled = !canWrite;
+    (el<HTMLElement>("#d-controls")!).hidden = !canWrite;
+    (el<HTMLButtonElement>("#d-assign-me")!).hidden = !canWrite || r.assignee_id === myId;
+    (el<HTMLElement>("#d-reopen-hint")!).hidden = canReopen || !transitions.includes("new");
+
+    // panes
+    (el<HTMLElement>("#pane-details")!).innerHTML = detailsHtml(drawerKind, r);
+    bindContactChips();
+    bindAttachments();
+    (el<HTMLElement>("#d-note-count")!).textContent = String(d.notes.length);
+    renderNotes(d.notes);
+    (el<HTMLElement>("#note-form")!).hidden = !canWrite;
   }
 
-  function fieldsHtml(kind: Kind, r: Row): string {
+  function field(label: string, value: unknown): string {
+    const v = value === null || value === undefined || value === "" ? "—" : esc(String(value));
+    return `<dt>${esc(label)}</dt><dd>${v}</dd>`;
+  }
+
+  function contactChip(label: string, value: string, kind: "phone" | "email"): string {
+    const digits = value.replace(/\D/g, "");
+    const links =
+      kind === "phone"
+        ? `<a href="tel:${esc(value)}" aria-label="Call ${esc(value)}">Call</a><a href="https://wa.me/${esc(digits.length === 10 ? `91${digits}` : digits)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(value)}">WhatsApp</a>`
+        : `<a href="mailto:${esc(value)}" aria-label="Email ${esc(value)}">Email</a>`;
+    return `<span class="contact-chip">${esc(label)}: <strong>${esc(value)}</strong>
+      <button type="button" class="cp" data-copy="${esc(value)}" aria-label="Copy ${esc(label)}">copy</button>
+      ${links}</span>`;
+  }
+
+  function detailsHtml(kind: Row["kind"], r: DetailRow): string {
+    let html = "";
     if (kind === "message") {
-      return [
-        fieldRow("Name", r.name),
-        fieldRow("Email", r.email),
-        fieldRow("Subject", r.subject),
-        fieldRow("Message", r.message),
-        fieldRow("Received", fmtDate(r.created_at)),
-      ].join("");
+      html += `<h3>Message</h3><div class="note-body">${esc((r as DetailMsg).message ?? "—")}</div>`;
+    }
+    html += `<h3>Client</h3><dl class="fields">`;
+    html += field("Name", r.name);
+    if (r.phone) html += `<dt>Phone</dt><dd>${contactChip("Phone", String(r.phone), "phone")}</dd>`;
+    if (r.email) html += `<dt>Email</dt><dd>${contactChip("Email", String(r.email), "email")}</dd>`;
+    if (kind === "consultation") {
+      const c = r as DetailReq;
+      html += field("Topic", c.topic);
+      html += field("Preferred date", c.preferred_date);
+      html += field("Preferred time", c.preferred_time);
+      if (c.birth_details)
+        html += `<dt>Birth details</dt><dd>${esc(String(c.birth_details))}${
+          c.birth_details_consent === false
+            ? ` <span class="sub">(shared without consent — masked)</span>`
+            : ""
+        }</dd>`;
     }
     if (kind === "puja") {
-      return [
-        fieldRow("Name", r.name),
-        fieldRow("Phone", r.phone),
-        fieldRow("Email", r.email),
-        fieldRow("Puja", r.puja_id),
-        fieldRow("Gotra", r.gotra),
-        fieldRow("Date", fmtDate(r.date)),
-        fieldRow("Location", r.location),
-        fieldRow("Language", r.language),
-        fieldRow("Message", r.message),
-        fieldRow("Created", fmtDate(r.created_at)),
-      ].join("");
+      const p = r as DetailReq;
+      html += field("Puja", p.puja?.name);
+      html += field("Gotra", p.gotra);
+      html += field("Date", p.date);
+      html += field("Location", p.location);
+      html += field("Language", p.language);
+      if (p.message) html += field("Message", p.message);
     }
-    const birth =
-      r.birth_details && typeof r.birth_details === "object"
-        ? JSON.stringify(r.birth_details, null, 1)
-        : r.birth_details;
-    return [
-      fieldRow("Name", r.name),
-      fieldRow("Phone", r.phone),
-      fieldRow("Email", r.email),
-      fieldRow("Topic", r.topic),
-      fieldRow("Preferred", `${fmtDate(r.preferred_date)} ${r.preferred_time ?? ""}`.trim()),
-      fieldRow("Birth details", birth),
-      fieldRow(
-        "Birth consent",
-        r.birth_details_consent === true ? "given" : r.birth_details_consent === false ? "not given" : "—",
-      ),
-      fieldRow("Message", r.message),
-      fieldRow("Created", fmtDate(r.created_at)),
-    ].join("");
+    html += `</dl><h3>Workflow</h3><dl class="fields">`;
+    html += field("Status", statusLabel(r.status));
+    html += field("Priority", r.priority);
+    html += field("Assignee", r.assignee_id ? staffName(r.assignee_id) : "Unassigned");
+    html += field("Created", fmtDate(r.created_at));
+    html += field("Updated", fmtDate(r.updated_at));
+    html += field(
+      "Scheduled for",
+      (r as DetailReq).scheduled_for ? fmtDate((r as DetailReq).scheduled_for) : null,
+    );
+    html += field("Verified", (r as DetailReq).verified_at ? fmtDate((r as DetailReq).verified_at) : null);
+    html += field("Resolution note", (r as DetailReq).closed_reason ?? (r as DetailMsg).closed_reason);
+    html += `</dl>`;
+    const atts = drawerDetail?.attachments ?? [];
+    html += `<h3>Attachments</h3>`;
+    if (atts.length === 0) {
+      html += `<p class="sub">No attachments yet — uploads arrive with a future form update.</p>`;
+    } else {
+      html += atts
+        .map(
+          (a) =>
+            `<div class="attach-row"><span class="sub">${esc(a.file_name)} <span class="sub">${esc(a.mime ?? "file")} · ${
+              a.size_bytes ? `${Math.max(1, Math.round(a.size_bytes / 1024))} KB` : "—"
+            }</span></span>
+            <button type="button" class="btn ghost" data-attach="${esc(a.id)}" data-mime="${esc(a.mime ?? "")}">Open</button></div>`,
+        )
+        .join("");
+      html += `<div id="attach-preview"></div>`;
+    }
+    return html;
   }
 
-  function notesHtml(
-    notes: Array<{ id?: string; body?: unknown; created_at?: string; author?: { display_name?: unknown } }>,
-  ): string {
-    if (!notes || notes.length === 0) return '<li class="meta">No notes yet.</li>';
-    return notes
-      .map(
-        (n) =>
-          `<li>${esc(n.body)}<div class="meta">${esc(n.author?.display_name ?? "staff")} · ${fmtDate(n.created_at)}</div></li>`,
-      )
+  function bindContactChips(): void {
+    for (const btn of document.querySelectorAll<HTMLButtonElement>("#pane-details [data-copy]")) {
+      btn.addEventListener("click", () => {
+        void copyText(btn.dataset.copy ?? "").then((ok) =>
+          toast(ok ? "Copied." : "Couldn't copy — select the text instead.", !ok),
+        );
+      });
+    }
+  }
+
+  function bindAttachments(): void {
+    for (const btn of document.querySelectorAll<HTMLButtonElement>("#pane-details [data-attach]")) {
+      btn.addEventListener("click", () => {
+        void (async () => {
+          const res = await api<{ data?: { url: string; file_name: string } }>(
+            `/api/v1/admin/attachments/${btn.dataset.attach}/url`,
+          ).catch(() => null);
+          if (!res?.ok || !res.body.data) {
+            const msg =
+              res && !res.ok
+                ? (res.body.error?.message ?? "Couldn't open the attachment.")
+                : "Couldn't open the attachment.";
+            toast(msg, true);
+            return;
+          }
+          const mime = btn.dataset.mime ?? "";
+          if (mime.startsWith("image/")) {
+            const host = el<HTMLElement>("#attach-preview");
+            if (host)
+              host.innerHTML = `<img src="${esc(res.body.data.url)}" alt="${esc(res.body.data.file_name)}" />`;
+            return;
+          }
+          window.open(res.body.data.url, "_blank", "noopener");
+        })();
+      });
+    }
+  }
+
+  // ---- notes -----------------------------------------------------------------
+  function renderNotes(notes: Note[]): void {
+    const host = el<HTMLElement>("#d-notes-list")!;
+    if (notes.length === 0) {
+      host.innerHTML = `<p class="sub">No notes yet.</p>`;
+      return;
+    }
+    host.innerHTML = notes
+      .map((n) => {
+        const edited = n.updated_at && n.updated_at !== n.created_at;
+        const mine = n.author_id === myId;
+        const body = esc(n.body).replace(
+          /(@[\p{L}\p{N} .'-]{2,40})/gu,
+          (m) => `<span class="mention">${m}</span>`,
+        );
+        return `<div class="note" data-note="${esc(n.id)}">
+          <div class="note-head"><span class="who">${esc(n.author?.display_name ?? "Unknown")}</span>
+            <span>${fmtDate(n.created_at)}${edited ? " · edited" : ""}</span></div>
+          ${
+            noteEditId === n.id
+              ? `<div class="note-edit"><textarea class="note-ta" rows="3" maxlength="2000" aria-label="Edit note">${esc(n.body)}</textarea>
+                <div class="note-actions"><button type="button" class="btn" data-note-save="${esc(n.id)}">Save</button>
+                <button type="button" class="btn ghost" data-note-cancel="1">Cancel</button></div></div>`
+              : `<div class="note-body">${body}</div>${
+                  mine
+                    ? `<div class="note-actions"><button type="button" class="btn ghost" data-note-edit="${esc(n.id)}">Edit</button>
+                <button type="button" class="btn danger" data-note-del="${esc(n.id)}">Delete</button></div>`
+                    : ""
+                }`
+          }
+        </div>`;
+      })
       .join("");
   }
 
-  function renderActions(r: Row, kind: Kind): void {
-    const write = canWrite();
-    const terminal = nextStatuses(String(r.status ?? "")).length === 0;
-    const verified = typeof r.verified_at === "string" && r.verified_at;
-
-    // verify row (requests only; the API 409s closes until verified)
-    const verifyWrap = el<HTMLDivElement>("#d-verify")!;
-    if (kind === "message" || !write || terminal || verified) {
-      verifyWrap.innerHTML =
-        kind !== "message" && verified
-          ? '<span class="tag" style="color:#8fc98f;border-color:#2f5a2f">verified ✓</span>'
-          : "";
-    } else {
-      verifyWrap.innerHTML = `<button type="button" class="btn" data-act="verify">Mark verified</button>`;
-    }
-
-    // transition-map status buttons; terminal rows say so
-    const transWrap = el<HTMLDivElement>("#d-transitions")!;
-    if (!write) transWrap.innerHTML = "";
-    else if (terminal) transWrap.innerHTML = '<span class="tag">terminal — no further changes</span>';
-    else
-      transWrap.innerHTML = nextStatuses(String(r.status))
-        .map(
-          (s) =>
-            `<button type="button" class="chip" data-act="status" data-status="${s}">→ ${s}</button>`,
-        )
-        .join("");
-
-    // assignee select (requests only)
-    const assignWrap = el<HTMLDivElement>("#d-assign")!;
-    if (kind === "message" || !write) {
-      assignWrap.innerHTML = "";
-    } else {
-      assignWrap.innerHTML = `<label for="d-assignee">Assignee</label><select id="d-assignee"><option value="">— unassigned —</option></select>`;
-      void api<{ data?: Array<{ user_id: string; display_name: string; email: string; role: string }> }>(
-        "/api/v1/admin/requests/assignees",
-      ).then((res) => {
-        const sel = el<HTMLSelectElement>("#d-assignee");
-        if (!sel || !res.ok) return;
-        for (const a of res.body.data ?? []) {
-          const opt = document.createElement("option");
-          opt.value = a.user_id;
-          opt.textContent = `${a.display_name || a.email} (${a.role.replace(/_/g, " ")})`;
-          if (a.user_id === r.assignee_id) opt.selected = true;
-          sel.appendChild(opt);
-        }
-      });
-    }
-
-    // reschedule (scheduled requests only — story AC 2)
-    const reschedWrap = el<HTMLDivElement>("#d-resched")!;
-    if (kind !== "message" && write && r.status === "scheduled") {
-      const local = typeof r.scheduled_for === "string" && r.scheduled_for
-        ? new Date(r.scheduled_for).toISOString().slice(0, 16)
-        : "";
-      reschedWrap.innerHTML = `<label for="d-sched">Reschedule</label><input type="datetime-local" id="d-sched" value="${local}" /><button type="button" class="btn ghost" data-act="resched" style="margin-top:8px">Save schedule</button>`;
-    } else {
-      reschedWrap.innerHTML = "";
-    }
-
-    // archive + test toggles
-    const toggleWrap = el<HTMLDivElement>("#d-toggles")!;
-    if (!write) toggleWrap.innerHTML = "";
-    else {
-      const archived = typeof r.archived_at === "string" && r.archived_at;
-      const test = r.is_test === true;
-      toggleWrap.innerHTML = [
-        `<button type="button" class="chip" data-act="archive" data-to="${archived ? "false" : "true"}">${archived ? "Unarchive" : "Archive"}</button>`,
-        `<button type="button" class="chip" data-act="test" data-to="${test ? "false" : "true"}">${test ? "Unset test flag" : "Mark as test"}</button>`,
-      ].join("");
-    }
-
-    // notes add form — requests only (the API has no message-notes route)
-    const noteAdd = el<HTMLDivElement>("#d-note-add")!;
-    noteAdd.hidden = kind === "message" || !write;
-  }
-
-  async function openDrawer(kind: Kind, id: string): Promise<void> {
-    const drawer = el<HTMLElement>("#drawer")!;
-    drawerId = id;
-    const firstOpen = drawer.hidden;
-    if (firstOpen) {
-      drawerReturnFocus =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    }
-    drawer.hidden = false;
-    drawer.dataset.kind = kind;
-    // one shared body type so the ok/error discriminant narrows properly
-    interface DetailBody {
-      message?: Row;
-      request?: Row;
-      notes?: Array<{
-        id?: string;
-        body?: unknown;
-        created_at?: string;
-        author?: { display_name?: unknown };
-      }>;
-    }
-    const res =
-      kind === "message"
-        ? await api<DetailBody>(`/api/v1/admin/messages/${id}`)
-        : await api<DetailBody>(`/api/v1/admin/requests/${id}?type=${kind}`);
-    if (!res.ok) {
-      toast(res.body.error?.message ?? "Could not load details", true);
-      closeDrawer();
-      return;
-    }
-    const row = (kind === "message" ? res.body.message : res.body.request) as Row;
-    if (!row) {
-      toast("Details payload missing.", true);
-      closeDrawer();
-      return;
-    }
-    const notes = res.body.notes ?? [];
-    el<HTMLSpanElement>("#d-name")!.textContent = String(row.name ?? row.id ?? "");
-    const pill = el<HTMLSpanElement>("#d-status")!;
-    pill.textContent = String(row.status ?? "");
-    pill.className = `pill ${row.status === "new" || row.status === "read" ? "dr" : "pub"}`;
-    el<HTMLDivElement>("#d-badges")!.innerHTML = badges(row);
-    el<HTMLDListElement>("#d-fields")!.innerHTML = fieldsHtml(kind, row);
-    el<HTMLDivElement>("#d-contact")!.innerHTML = contactLinks(row);
-    el<HTMLUListElement>("#d-notes")!.innerHTML = notesHtml(notes);
-    renderActions(row, kind);
-    if (firstOpen) el<HTMLButtonElement>("#d-close")!.focus();
-  }
-
-  /* --------------------------- mutations --------------------------- */
-
-  async function patchRow(kind: Kind, id: string, body: Record<string, unknown>): Promise<boolean> {
-    const res =
-      kind === "message"
-        ? await api(`/api/v1/admin/messages/${id}`, { method: "PATCH", body: JSON.stringify(body) })
-        : await api(`/api/v1/admin/requests/${id}`, {
-            method: "PATCH",
-            body: JSON.stringify({ type: kind, ...body }),
-          });
-    toast(res.ok ? "Saved." : res.body.error?.message ?? "Update failed", !res.ok);
-    return res.ok;
-  }
-
-  document.addEventListener("click", async (ev) => {
+  el<HTMLElement>("#d-notes-list")!.addEventListener("click", (ev) => {
     const t = ev.target as HTMLElement;
-
-    // row → drawer
-    const row = t.closest("tr.rowlink") as HTMLElement | null;
-    if (row) {
-      const { kind, id } = row.dataset as { kind: string; id: string };
-      await openDrawer(kind as Kind, id);
+    if (t.matches("[data-note-cancel]")) {
+      noteEditId = "";
+      renderNotes(drawerDetail?.notes ?? []);
       return;
     }
-
-    // tab switch
-    const tab = t.closest("button.tab") as HTMLElement | null;
-    if (tab) {
-      for (const b of document.querySelectorAll("button.tab")) {
-        b.classList.toggle("on", b === tab);
-        b.setAttribute("aria-selected", b === tab ? "true" : "false");
-      }
-      state.type = (tab.dataset.type ?? "consultation") as Kind;
-      state.status = "";
-      state.q = "";
-      (el<HTMLInputElement>("#f-q")!).value = "";
-      tableHead();
-      chips();
-      const canExp = caps().includes("inbox.export") && !isMessage();
-      (el<HTMLButtonElement>("#export-csv")!).hidden = !canExp;
-      await load();
-      return;
-    }
-
-    // status filter chip (list)
-    const chip = t.closest("#chips .chip") as HTMLElement | null;
-    if (chip) {
-      state.status = chip.dataset.st ?? "";
-      chips();
-      await load();
-      return;
-    }
-
-    // drawer actions
-    const btn = t.closest("button[data-act]") as HTMLElement | null;
-    if (!btn) return;
-    const drawer = el<HTMLElement>("#drawer")!;
-    const kind = (drawer.dataset.kind ?? state.type) as Kind;
-    const act = btn.dataset.act ?? "";
-    if (act === "verify") {
-      const res = await api(`/api/v1/admin/requests/${drawerId}/verify`, {
-        method: "POST",
-        body: JSON.stringify({ type: kind }),
-      });
-      toast(res.ok ? "Verified." : res.body.error?.message ?? "Verify failed", !res.ok);
-      if (res.ok) await openDrawer(kind, drawerId);
-      return;
-    }
-    if (act === "status") {
-      if (await patchRow(kind, drawerId, { status: btn.dataset.status })) {
-        await openDrawer(kind, drawerId);
-        await load();
-      }
-      return;
-    }
-    if (act === "resched") {
-      const v = (el<HTMLInputElement>("#d-sched")!).value;
-      if (!v) {
-        toast("Pick a date and time first.", true);
+    if (t.dataset.noteSave) {
+      const ta = t.closest(".note-edit")?.querySelector<HTMLTextAreaElement>(".note-ta");
+      const text = (ta?.value ?? "").trim();
+      if (!text) {
+        toast("A note can't be empty.", true);
         return;
       }
-      const iso = new Date(v).toISOString();
-      if (await patchRow(kind, drawerId, { scheduled_for: iso })) {
-        await openDrawer(kind, drawerId);
-        await load();
-      }
+      void (async () => {
+        const res = await api(`/api/v1/admin/notes/${t.dataset.noteSave}`, {
+          method: "PATCH",
+          body: JSON.stringify({ body: text }),
+        });
+        if (res.ok) {
+          toast("Note updated.");
+          noteEditId = "";
+          await refreshDrawer();
+        } else handleError(res.status, res.body.error);
+      })();
       return;
     }
-    if (act === "archive" || act === "test") {
-      const body = act === "archive" ? { archived: btn.dataset.to === "true" } : { is_test: btn.dataset.to === "true" };
-      if (await patchRow(kind, drawerId, body)) {
-        await openDrawer(kind, drawerId);
-        await load();
-      }
+    if (t.dataset.noteEdit) {
+      noteEditId = t.dataset.noteEdit;
+      renderNotes(drawerDetail?.notes ?? []);
+      t.closest(".note")?.querySelector<HTMLTextAreaElement>(".note-ta")?.focus();
       return;
     }
-    if (act === "note") {
-      const body = (el<HTMLTextAreaElement>("#d-note-body")!).value.trim();
-      if (!body) {
-        toast("Write the note first.", true);
-        return;
-      }
+    if (t.dataset.noteDel) {
+      void (async () => {
+        const okGo = await confirmDialog({
+          title: "Delete note",
+          message: "The note is removed for everyone. The audit trail keeps that it existed.",
+          confirmText: "Delete note",
+          danger: true,
+        });
+        if (!okGo) return;
+        const res = await api(`/api/v1/admin/notes/${t.dataset.noteDel}`, { method: "DELETE" });
+        if (res.ok) {
+          toast("Note deleted.");
+          await refreshDrawer();
+        } else handleError(res.status, res.body.error);
+      })();
+    }
+  });
+
+  el<HTMLFormElement>("#note-form")!.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    if (!drawerKind || !drawerId) return;
+    const ta = el<HTMLTextAreaElement>("#note-body")!;
+    const text = ta.value.trim();
+    if (!text) {
+      toast("A note can't be empty.", true);
+      return;
+    }
+    void (async () => {
       const res = await api(`/api/v1/admin/requests/${drawerId}/notes`, {
         method: "POST",
-        body: JSON.stringify({ type: kind, body }),
+        body: JSON.stringify({ type: drawerKind, body: text }),
       });
-      toast(res.ok ? "Note added." : res.body.error?.message ?? "Could not add note", !res.ok);
       if (res.ok) {
-        (el<HTMLTextAreaElement>("#d-note-body")!).value = "";
-        await openDrawer(kind, drawerId);
-      }
-    }
-  });
-
-  // assignee change
-  document.addEventListener("change", async (ev) => {
-    const sel = ev.target as HTMLSelectElement;
-    if (sel.id !== "d-assignee") return;
-    const drawer = el<HTMLElement>("#drawer")!;
-    const kind = (drawer.dataset.kind ?? state.type) as Kind;
-    if (await patchRow(kind, drawerId, { assignee_id: sel.value || null })) {
-      toast(sel.value ? "Assigned." : "Unassigned.");
-    }
-  });
-
-  el<HTMLButtonElement>("#d-close")!.addEventListener("click", () => closeDrawer());
-  document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && !(el<HTMLElement>("#drawer")!).hidden) closeDrawer();
-  });
-
-  el<HTMLFormElement>("#filters")?.addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    state.q = (el<HTMLInputElement>("#f-q")!).value.trim();
-    state.older = (el<HTMLInputElement>("#f-older")!).checked;
-    state.test = (el<HTMLInputElement>("#f-test")!).checked;
-    state.archived = (el<HTMLInputElement>("#f-archived")!).checked;
-    void load();
-  });
-
-  el<HTMLButtonElement>("#export-csv")!.addEventListener("click", () => {
-    // auth-header download (same pattern as the settings subscriber export)
-    void (async () => {
-      const token = sessionStorage.getItem("vyotish.admin.token");
-      const res = await fetch(
-        `${API_BASE}/api/v1/admin/requests/export.csv?${queryString({ type: state.type })}`,
-        { headers: token ? { Authorization: `Bearer ${token}` } : {} },
-      );
-      if (!res.ok) {
-        toast("Export failed", true);
-        return;
-      }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(await res.blob());
-      a.download = `vyotish-${state.type}-requests.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      toast("CSV downloaded.");
+        toast("Note added.");
+        ta.value = "";
+        await refreshDrawer();
+      } else handleError(res.status, res.body.error);
     })();
   });
 
-  document.getElementById("admin-logout")?.addEventListener("click", () => logout());
+  async function refreshDrawer(): Promise<void> {
+    if (drawerKind && drawerId) await openDrawer(drawerKind, drawerId, true);
+  }
 
-  if (await requireSession()) {
-    // deep links from the dashboard (?type=puja&older_than=24h&status=…&q=…)
-    const p = new URLSearchParams(location.search);
-    const t = p.get("type");
-    if (t === "puja" || t === "message" || t === "consultation") state.type = t;
-    if (p.get("older_than") === "24h") {
-      state.older = true;
-      (el<HTMLInputElement>("#f-older")!).checked = true;
+  // ---- drawer mutations --------------------------------------------------------
+  el<HTMLSelectElement>("#d-status")!.addEventListener("change", () => {
+    const to = el<HTMLSelectElement>("#d-status")!.value;
+    if (!drawerDetail || !to) return;
+    if (RESOLUTION_STATUSES.includes(to)) {
+      // resolution-note flow — the PATCH fires on confirm (cancel reverts)
+      (el<HTMLElement>("#d-close-note")!).hidden = false;
+      el<HTMLTextAreaElement>("#d-note-text")!.value = drawerDetail.request.closed_reason ?? "";
+      el<HTMLTextAreaElement>("#d-note-text")!.focus();
+    } else {
+      (el<HTMLElement>("#d-close-note")!).hidden = true;
+      void patchDrawer({ status: to });
     }
-    const st = p.get("status");
-    if (st) state.status = st;
-    const q = p.get("q");
-    if (q) {
-      state.q = q;
-      (el<HTMLInputElement>("#f-q")!).value = q;
+  });
+  el<HTMLButtonElement>("#d-note-apply")!.addEventListener("click", () => {
+    const to = el<HTMLSelectElement>("#d-status")!.value;
+    const note = el<HTMLTextAreaElement>("#d-note-text")!.value.trim();
+    (el<HTMLElement>("#d-close-note")!).hidden = true;
+    void patchDrawer({ status: to, ...(note ? { closed_reason: note } : {}) });
+  });
+  el<HTMLButtonElement>("#d-note-cancel")!.addEventListener("click", () => {
+    (el<HTMLElement>("#d-close-note")!).hidden = true;
+    if (drawerDetail) el<HTMLSelectElement>("#d-status")!.value = drawerDetail.request.status;
+  });
+  el<HTMLSelectElement>("#d-assignee")!.addEventListener("change", () => {
+    const v = el<HTMLSelectElement>("#d-assignee")!.value;
+    void patchDrawer({ assignee_id: v === "" ? null : v });
+  });
+  el<HTMLSelectElement>("#d-priority")!.addEventListener("change", () => {
+    void patchDrawer({ priority: el<HTMLSelectElement>("#d-priority")!.value });
+  });
+  el<HTMLButtonElement>("#d-assign-me")!.addEventListener("click", () => {
+    void patchDrawer({ assignee_id: myId });
+  });
+
+  async function patchDrawer(body: Record<string, unknown>): Promise<void> {
+    if (!drawerKind || !drawerId) return;
+    const kind = drawerKind;
+    const path =
+      kind === "message"
+        ? `/api/v1/admin/messages/${drawerId}`
+        : `/api/v1/admin/requests/${drawerId}`;
+    const payload = kind === "message" ? body : { ...body, type: kind };
+    const res = await api<{ data?: { request?: DetailRow; message?: DetailRow } }>(path, {
+      method: "PATCH",
+      body: JSON.stringify({ ...payload, updated_at: drawerToken }),
+    });
+    if (res.ok) {
+      toast("Updated.");
+      drawerToken = String(
+        (res.body.data?.request ?? res.body.data?.message)?.updated_at ?? drawerToken,
+      );
+      await reloadAll();
+    } else {
+      handleError(res.status, res.body.error);
     }
-    const tabBtn = document.querySelector<HTMLButtonElement>(`button.tab[data-type="${state.type}"]`);
-    if (tabBtn) {
-      for (const b of document.querySelectorAll("button.tab")) {
-        b.classList.toggle("on", b === tabBtn);
-        b.setAttribute("aria-selected", b === tabBtn ? "true" : "false");
+  }
+
+  // ---- drawer tabs -----------------------------------------------------------
+  el<HTMLDivElement>("#d-tabs")!.addEventListener("click", (ev) => {
+    const btn = (ev.target as HTMLElement).closest("button");
+    if (!btn) return;
+    const panes: Record<string, string> = {
+      "dt-details": "pane-details",
+      "dt-notes": "pane-notes",
+      "dt-activity": "pane-activity",
+    };
+    const target = panes[btn.id];
+    if (!target) return;
+    for (const b of el<HTMLDivElement>("#d-tabs")!.querySelectorAll("button")) {
+      b.classList.toggle("on", b === btn);
+      b.setAttribute("aria-pressed", String(b === btn));
+    }
+    for (const p of ["pane-details", "pane-notes", "pane-activity"]) {
+      (el<HTMLElement>(`#${p}`)!).hidden = p !== target;
+    }
+    if (btn.id === "dt-activity") void loadActivity();
+  });
+
+  async function loadActivity(): Promise<void> {
+    if (!drawerKind || !drawerId) return;
+    const key = `${drawerKind}:${drawerId}`;
+    const host = el<HTMLElement>("#d-activity")!;
+    host.innerHTML = `<li class="empty">Loading…</li>`;
+    const res = await api<ActivityRes>(
+      `/api/v1/admin/inbox/activity?kind=${drawerKind}&id=${encodeURIComponent(drawerId)}`,
+    ).catch(() => null);
+    if (key !== `${drawerKind}:${drawerId}`) return;
+    if (!res?.ok || !res.body.data) {
+      const msg = res && !res.ok ? (res.body.error?.message ?? "try again") : "try again";
+      host.innerHTML = `<li class="empty">Couldn't load the timeline — ${esc(msg)}.</li>`;
+      return;
+    }
+    const events = res.body.data.events;
+    if (events.length === 0) {
+      host.innerHTML = `<li class="empty">No recorded activity yet.</li>`;
+      return;
+    }
+    const VERB: Record<string, string> = {
+      status_changed: "changed status",
+      reopened: "reopened",
+      assigned: "assigned",
+      priority_changed: "changed priority",
+      note_added: "added a note",
+      note_edited: "edited a note",
+      note_deleted: "deleted a note",
+      viewed: "viewed",
+      read_pii: "viewed contact details",
+      reply_sent: "replied by email",
+      update: "updated",
+    };
+    const whenFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+    host.innerHTML = events
+      .map((e) => {
+        const from = e.details?.from;
+        const to = e.details?.to;
+        const arrow =
+          typeof from === "string" && typeof to === "string"
+            ? ` — ${esc(statusLabel(from))} → ${esc(statusLabel(to))}`
+            : "";
+        const when = new Date(e.created_at);
+        const whenTxt = Number.isNaN(when.getTime()) ? "" : whenFmt.format(when);
+        const verb = VERB[e.action.split(".").slice(-1)[0] ?? ""] ?? e.action;
+        return `<li><span class="tl-verb">${esc(e.actor_name ?? "Someone")}</span> ${esc(verb)}${arrow}
+          <span class="tl-meta">${esc(whenTxt)}</span></li>`;
+      })
+      .join("");
+  }
+
+  // ---- drawer close + focus ----------------------------------------------------
+  function closeDrawer(): void {
+    el<HTMLElement>("#drawer")!.hidden = true;
+    drawerKind = null;
+    drawerId = null;
+    drawerDetail = undefined;
+    // list re-renders (load after a mutation) replace the stored row element —
+    // fall back to the row that now carries the same kind+id
+    const target =
+      (drawerReturnFocus?.isConnected
+        ? drawerReturnFocus
+        : (document.querySelector(
+            `tr.rowlink[data-kind="${drawerReturnFocus?.getAttribute("data-kind") ?? ""}"][data-id="${CSS.escape(
+              drawerReturnFocus?.getAttribute("data-id") ?? "",
+            )}"]`,
+          ) as HTMLElement | null)) ?? null;
+    target?.focus();
+    drawerReturnFocus = null;
+  }
+  el<HTMLButtonElement>("#d-close")!.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (ev) => {
+    const drawer = el<HTMLElement>("#drawer")!;
+    if (drawer.hidden) return;
+    if (ev.key === "Escape") {
+      closeDrawer();
+      return;
+    }
+    if (ev.key === "Tab") {
+      // focus trap — cycle inside the dialog while it is open
+      const focusables = [
+        ...drawer.querySelectorAll<HTMLElement>(
+          'button:not([hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], input:not([type="checkbox"])',
+        ),
+      ].filter((n) => n.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (ev.shiftKey && document.activeElement === first) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault();
+        first.focus();
       }
     }
-    // search placeholder states the role's actual reach (story AC 3)
-    (el<HTMLInputElement>("#f-q")!).placeholder = canPii()
-      ? "Search name, phone or email…"
-      : "Search by name (contacts hidden for your role)";
-    (el<HTMLButtonElement>("#export-csv")!).hidden = !(caps().includes("inbox.export") && !isMessage());
-    tableHead();
-    chips();
-    await load();
+  });
+  document.addEventListener("click", (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.matches("[data-act='d-retry']") && drawerKind && drawerId) {
+      void openDrawer(drawerKind, drawerId, true);
+    }
+  });
+
+  // ---- CSV export ----------------------------------------------------------------
+  el<HTMLButtonElement>("#export")!.addEventListener("click", () => {
+    void (async () => {
+      const qs = new URLSearchParams({ type: state.type || "consultation" });
+      if (state.q) qs.set("q", state.q);
+      if (state.status) qs.set("status", state.status);
+      if (state.priority) qs.set("priority", state.priority);
+      if (state.date_from) qs.set("date_from", state.date_from);
+      if (state.date_to) qs.set("date_to", state.date_to);
+      if (state.test) qs.set("include_test", "true");
+      if (state.archived) qs.set("archived", "true");
+      const token = sessionStorage.getItem("vyotish.admin.token") ?? "";
+      const res = await fetch(`${API_BASE}/api/v1/admin/requests/export.csv?${qs.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => null);
+      if (!res || !res.ok) {
+        toast("Export failed.", true);
+        return;
+      }
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `inbox-${qs.get("type")}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    })();
+  });
+
+  // ---- sidebar badge (unread notifications) ------------------------------------
+  async function refreshBadge(): Promise<void> {
+    const res = await api<{ data?: { unread: number } }>(
+      "/api/v1/admin/notifications?limit=1",
+    ).catch(() => null);
+    const n = res?.ok ? (res.body.data?.unread ?? 0) : 0;
+    const badge = document.getElementById("inbox-badge");
+    if (!badge) return;
+    badge.textContent = n > 99 ? "99+" : String(n);
+    badge.hidden = n === 0;
   }
+
+  // ---- boot ----------------------------------------------------------------------
+  document.getElementById("admin-logout")?.addEventListener("click", () => logout());
+
+  function seedWorkflowSelects(): void {
+    fillSelect(
+      el<HTMLSelectElement>("#f-status")!,
+      [["", "All statuses"], ...workflow.statuses.map((s) => [s, statusLabel(s)] as [string, string])],
+      state.status,
+    );
+    fillSelect(
+      el<HTMLSelectElement>("#b-status")!,
+      [["", "Set status…"], ...workflow.statuses.map((s) => [s, statusLabel(s)] as [string, string])],
+      "",
+    );
+    fillSelect(
+      el<HTMLSelectElement>("#b-priority")!,
+      [["", "Set priority…"], ...PRIORITY_VALUES.map((p) => [p, p] as [string, string])],
+      "",
+    );
+  }
+
+  async function boot(): Promise<void> {
+    if (!(await requireSession())) return;
+    const me = (
+      window as unknown as { __vyotishAdmin?: { userId?: string; capabilities?: string[] } }
+    ).__vyotishAdmin;
+    myId = me?.userId ?? "";
+    caps = new Set<string>(me?.capabilities ?? []);
+    (el<HTMLElement>("#th-actions")!).hidden = !caps.has("inbox.write");
+    (el<HTMLButtonElement>("#export")!).hidden = !caps.has("inbox.export");
+    syncFilters();
+    seedWorkflowSelects();
+    const staffRes = await api<{ data?: Staff[] }>("/api/v1/admin/requests/assignees").catch(
+      () => null,
+    );
+    staff = staffRes?.ok ? (staffRes.body.data ?? []) : [];
+    const assignOpts: Array<[string, string]> = [["", "Assign to…"]];
+    for (const s of staff) assignOpts.push([s.user_id, s.display_name ?? s.email ?? s.user_id]);
+    fillSelect(el<HTMLSelectElement>("#b-assignee")!, assignOpts, "");
+    void refreshBadge();
+    await Promise.all([load(), loadCounters()]);
+  }
+  void boot();
 </script>

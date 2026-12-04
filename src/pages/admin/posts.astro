@@ -8,7 +8,7 @@ import Admin from "../../layouts/Admin.astro";
 
 <Admin title="Posts | Vyotish Admin" active="posts">
   <h1>Blog posts</h1>
-  <p><a class="btn" href="/admin/posts/edit">+ New post</a></p>
+  <p><a class="btn" href="/admin/posts/edit/">+ New post</a></p>
 
   <div class="tabs">
     <button type="button" id="tab-live">All posts</button>
@@ -166,7 +166,7 @@ import Admin from "../../layouts/Admin.astro";
          <button class="btn danger" data-act="trash" data-id="${p.id}" data-title="${esc(p.title)}">Trash</button>`;
     return `<tr data-id="${p.id}">
       ${state.deleted ? "" : `<td><input type="checkbox" class="chk row-chk" data-id="${p.id}" aria-label="Select ${esc(p.title)}" /></td>`}
-      <td><a href="/admin/posts/edit?id=${p.id}" style="color:var(--a-gold)">${esc(p.title)}</a><span class="sub">${esc(p.slug)}</span></td>
+      <td><a href="/admin/posts/edit/?id=${p.id}" style="color:var(--a-gold)">${esc(p.title)}</a><span class="sub">${esc(p.slug)}</span></td>
       <td>${pill(p)} ${lang} ${feat}</td>
       <td>${cat}${author}</td>
       <td>${fmtDate(p.publish_at)}</td>
@@ -349,7 +349,7 @@ import Admin from "../../layouts/Admin.astro";
         const createdId = (res.body.data as { id?: string } | undefined)?.id;
         if (createdId) {
           toast("Translation draft created.");
-          location.href = `/admin/posts/edit?id=${createdId}`;
+          location.href = `/admin/posts/edit/?id=${createdId}`;
         }
         return;
       }
@@ -357,7 +357,7 @@ import Admin from "../../layouts/Admin.astro";
       // the 409 body embeds the existing sibling beyond the typed envelope
       const sib = (err as unknown as { sibling?: { id?: string } } | undefined)?.sibling;
       if (err?.code === "conflict" && sib?.id) {
-        location.href = `/admin/posts/edit?id=${sib.id}`;
+        location.href = `/admin/posts/edit/?id=${sib.id}`;
         return;
       }
       toast(err?.message ?? "Translation create failed", true);

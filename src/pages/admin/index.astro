@@ -12,32 +12,32 @@ import Admin from "../../layouts/Admin.astro";
   <div id="alert" class="alert" hidden role="alert"></div>
 
   <div class="grid2">
-    <a class="card link" href="/admin/posts?status=published"><h2>Published posts</h2><p class="stat" id="s-posts">…</p><span class="hint" id="h-posts"></span></a>
-    <a class="card link" href="/admin/learn?status=published"><h2>Learn articles</h2><p class="stat" id="s-learn">…</p><span class="hint" id="h-learn"></span></a>
+    <a class="card link" href="/admin/posts/?status=published"><h2>Published posts</h2><p class="stat" id="s-posts">…</p><span class="hint" id="h-posts"></span></a>
+    <a class="card link" href="/admin/learn/?status=published"><h2>Learn articles</h2><p class="stat" id="s-learn">…</p><span class="hint" id="h-learn"></span></a>
   </div>
   <div class="grid2">
-    <a class="card link" href="/admin/media"><h2>Media items</h2><p class="stat" id="s-media">…</p><span class="hint">images uploaded to the library</span></a>
-    <a class="card link" href="/admin/catalog?tab=astrologers"><h2>Active astrologers</h2><p class="stat" id="s-astro">…</p><span class="hint" id="h-astro"></span></a>
+    <a class="card link" href="/admin/media/"><h2>Media items</h2><p class="stat" id="s-media">…</p><span class="hint">images uploaded to the library</span></a>
+    <a class="card link" href="/admin/catalog/?tab=astrologers"><h2>Active astrologers</h2><p class="stat" id="s-astro">…</p><span class="hint" id="h-astro"></span></a>
   </div>
   <div class="grid2">
-    <a class="card link" href="/admin/catalog?tab=poojas"><h2>Active poojas</h2><p class="stat" id="s-pujas">…</p><span class="hint">listed on the public pooja page</span></a>
-    <a class="card link" href="/admin/audit"><h2>Audit trail</h2><p class="stat stat-plain">every admin action is logged</p><span class="hint">who changed what, and when</span></a>
+    <a class="card link" href="/admin/catalog/?tab=poojas"><h2>Active poojas</h2><p class="stat" id="s-pujas">…</p><span class="hint">listed on the public pooja page</span></a>
+    <a class="card link" href="/admin/audit/"><h2>Audit trail</h2><p class="stat stat-plain">every admin action is logged</p><span class="hint">who changed what, and when</span></a>
   </div>
   <h2>Inbox</h2>
   <div class="grid2">
-    <a class="card link" href="/admin/inbox"><h2>New requests & messages</h2><p class="stat" id="s-inbox-new">…</p><span class="hint" id="h-inbox-new"></span></a>
-    <a class="card link" href="/admin/inbox"><h2>Scheduled today</h2><p class="stat" id="s-today">…</p><span class="hint" id="h-today"></span></a>
+    <a class="card link" href="/admin/inbox/"><h2>New requests & messages</h2><p class="stat" id="s-inbox-new">…</p><span class="hint" id="h-inbox-new"></span></a>
+    <a class="card link" href="/admin/inbox/"><h2>Scheduled today</h2><p class="stat" id="s-today">…</p><span class="hint" id="h-today"></span></a>
   </div>
   <h2>Audience</h2>
   <div class="grid2">
-    <a class="card link" href="/admin/subscribers"><h2>Active subscribers</h2><p class="stat" id="s-subs">…</p><span class="hint" id="h-subs"></span></a>
+    <a class="card link" href="/admin/subscribers/"><h2>Active subscribers</h2><p class="stat" id="s-subs">…</p><span class="hint" id="h-subs"></span></a>
   </div>
 
   <h2>Quick actions</h2>
   <p class="quick">
-    <a class="btn" href="/admin/posts/edit">+ Write a new post</a>
-    <a class="btn ghost" href="/admin/learn/edit">+ New learn article</a>
-    <a class="btn ghost" href="/admin/inbox?older_than=24h">Review requests older than 24h</a>
+    <a class="btn" href="/admin/posts/edit/">+ Write a new post</a>
+    <a class="btn ghost" href="/admin/learn/edit/">+ New learn article</a>
+    <a class="btn ghost" href="/admin/inbox/?older_than=24h">Review requests older than 24h</a>
   </p>
 </Admin>
 
@@ -180,11 +180,11 @@ import Admin from "../../layouts/Admin.astro";
         const bits: string[] = [];
         if (s.inbox.new > 0)
           bits.push(
-            `${s.inbox.new} new request${s.inbox.new === 1 ? "" : "s"} awaiting a first response — <a href="/admin/inbox">open inbox</a>`,
+            `${s.inbox.new} new request${s.inbox.new === 1 ? "" : "s"} awaiting a first response — <a href="/admin/inbox/">open inbox</a>`,
           );
         if (s.inbox.older_24h > 0)
           bits.push(
-            `<span class="old">${s.inbox.older_24h} older than 24h</span> — <a href="/admin/inbox?older_than=24h">review now</a>`,
+            `<span class="old">${s.inbox.older_24h} older than 24h</span> — <a href="/admin/inbox/?older_than=24h">review now</a>`,
           );
         // bits are built here from counts, never from user data — safe as HTML
         alert.innerHTML = bits.join(" · ");

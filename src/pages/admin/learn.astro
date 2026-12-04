@@ -8,7 +8,7 @@ import Admin from "../../layouts/Admin.astro";
 
 <Admin title="Learn articles | Vyotish Admin" active="learn">
   <h1>Learn articles</h1>
-  <p><a class="btn" href="/admin/learn/edit">+ New learn article</a></p>
+  <p><a class="btn" href="/admin/learn/edit/">+ New learn article</a></p>
 
   <div class="tabs">
     <button type="button" id="tab-live">All articles</button>
@@ -155,7 +155,7 @@ import Admin from "../../layouts/Admin.astro";
       ? '<span class="badge used">Full</span>'
       : '<span class="pill dr">Highlight only</span>';
     const pairing = a.sibling
-      ? `<a href="/admin/learn/edit?id=${esc(a.sibling.id)}" style="color:var(--a-gold)">${a.sibling.lang === "hi" ? "हिन्दी" : "English"}</a><span class="sub">${esc(a.sibling.status)}${a.sibling.has_body ? "" : " · highlight"}</span>`
+      ? `<a href="/admin/learn/edit/?id=${esc(a.sibling.id)}" style="color:var(--a-gold)">${a.sibling.lang === "hi" ? "हिन्दी" : "English"}</a><span class="sub">${esc(a.sibling.status)}${a.sibling.has_body ? "" : " · highlight"}</span>`
       : '<span class="sub">Unpaired</span>';
     const actions = state.deleted
       ? `<button class="btn ghost" data-act="restore" data-id="${a.id}">Restore</button>
@@ -165,7 +165,7 @@ import Admin from "../../layouts/Admin.astro";
          <button class="btn danger" data-act="trash" data-id="${a.id}" data-title="${esc(a.title)}">Trash</button>`;
     return `<tr data-id="${a.id}">
       ${state.deleted ? "" : `<td><input type="checkbox" class="chk row-chk" data-id="${a.id}" aria-label="Select ${esc(a.title)}" /></td>`}
-      <td><a href="/admin/learn/edit?id=${a.id}" style="color:var(--a-gold)">${esc(a.title)}</a><span class="sub">${esc(a.slug)}</span></td>
+      <td><a href="/admin/learn/edit/?id=${a.id}" style="color:var(--a-gold)">${esc(a.title)}</a><span class="sub">${esc(a.slug)}</span></td>
       <td>${pill(a)} ${langBadge} ${bodyBadge}</td>
       <td>${Number.isFinite(a.sort_order) ? a.sort_order : 0}</td>
       <td>${pairing}</td>
@@ -353,14 +353,14 @@ import Admin from "../../layouts/Admin.astro";
         const createdId = (res.body.data as { id?: string } | undefined)?.id;
         if (createdId) {
           toast("Translation draft created.");
-          location.href = `/admin/learn/edit?id=${createdId}`;
+          location.href = `/admin/learn/edit/?id=${createdId}`;
         }
         return;
       }
       const err = res.body.error;
       const sib = (err as unknown as { sibling?: { id?: string } } | undefined)?.sibling;
       if (err?.code === "conflict" && sib?.id) {
-        location.href = `/admin/learn/edit?id=${sib.id}`;
+        location.href = `/admin/learn/edit/?id=${sib.id}`;
         return;
       }
       toast(err?.message ?? "Translation create failed", true);

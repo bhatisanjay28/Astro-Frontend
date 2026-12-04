@@ -66,7 +66,7 @@ import Admin from "../../../layouts/Admin.astro";
     </div>
     <p style="margin-top:18px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
       <button type="submit" class="btn" id="save">Save article</button>
-      <a class="btn ghost" href="/admin/learn">Back</a>
+      <a class="btn ghost" href="/admin/learn/">Back</a>
       <a class="btn ghost" id="public-link" target="_blank" rel="noopener" hidden>View public page ↗</a>
       <span id="save-state" class="pill" hidden></span>
       <span id="autosave-state" class="autosave" role="status"></span>
@@ -338,7 +338,7 @@ import Admin from "../../../layouts/Admin.astro";
       markSnapshot();
       updatePublicLink();
       if (!id && res.body.data?.id) {
-        location.href = `/admin/learn/edit?id=${res.body.data.id}`;
+        location.href = `/admin/learn/edit/?id=${res.body.data.id}`;
       } else if (id) {
         void (async () => {
           const again = await api<{ data?: LoadedLearn }>(`/api/v1/admin/learn/${id}`);
@@ -388,7 +388,7 @@ import Admin from "../../../layouts/Admin.astro";
           ? ` · <a href="${sibling.lang === "hi" ? "/hi/astrology/learn" : "/astrology/learn"}/${esc(sibling.slug)}/" target="_blank" rel="noopener">public page ↗</a>`
           : "";
       const bodyState = sibling.has_body ? "full content" : "highlight only";
-      status.innerHTML = `${langName} edition exists — <a href="/admin/learn/edit?id=${esc(sibling.id)}">open it</a> (${esc(sibling.status)}, ${bodyState}${live}).`;
+      status.innerHTML = `${langName} edition exists — <a href="/admin/learn/edit/?id=${esc(sibling.id)}">open it</a> (${esc(sibling.status)}, ${bodyState}${live}).`;
       actions.innerHTML = "";
       return;
     }
@@ -408,7 +408,7 @@ import Admin from "../../../layouts/Admin.astro";
       const createdId = (res.body.data as { id?: string } | undefined)?.id;
       if (createdId) {
         toast("Translation draft created.");
-        location.href = `/admin/learn/edit?id=${createdId}`;
+        location.href = `/admin/learn/edit/?id=${createdId}`;
       }
       return;
     }
@@ -416,7 +416,7 @@ import Admin from "../../../layouts/Admin.astro";
     if (err?.code === "conflict") {
       const sib = (err as unknown as { sibling?: { id?: string } } | undefined)?.sibling;
       toast("The sibling-language edition already exists.", true);
-      if (sib?.id) location.href = `/admin/learn/edit?id=${sib.id}`;
+      if (sib?.id) location.href = `/admin/learn/edit/?id=${sib.id}`;
       else void load();
       return;
     }

@@ -57,7 +57,7 @@ import "../../styles/fonts.css";
 
       // No token (or an expired one) → the temp-password login is the only way in.
       const token = sessionStorage.getItem("vyotish.admin.token");
-      if (!token) location.href = "/admin/login";
+      if (!token) location.href = "/admin/login/";
 
       form.addEventListener("submit", async (ev) => {
         ev.preventDefault();
@@ -89,7 +89,7 @@ import "../../styles/fonts.css";
             sessionStorage.removeItem("vyotish.admin.token");
             sessionStorage.removeItem("vyotish.admin.refresh");
             sessionStorage.removeItem("vyotish.admin.email");
-            location.href = "/admin/login?reason=password_set";
+            location.href = "/admin/login/?reason=password_set";
             return;
           }
           if (res.status === 401 || res.status === 403) {

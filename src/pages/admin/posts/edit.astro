@@ -105,7 +105,7 @@ import Admin from "../../../layouts/Admin.astro";
     </div>
     <p style="margin-top:18px; display:flex; gap:10px; align-items:center;">
       <button type="submit" class="btn" id="save">Save post</button>
-      <a class="btn ghost" href="/admin/posts">Back</a>
+      <a class="btn ghost" href="/admin/posts/">Back</a>
       <a class="btn ghost" id="public-link" target="_blank" rel="noopener" hidden>View public page ↗</a>
       <span id="save-state" class="pill"></span>
       <span id="autosave-state" class="autosave"></span>
@@ -424,7 +424,7 @@ import Admin from "../../../layouts/Admin.astro";
       markSnapshot();
       updatePublicLink();
       if (!id && res.body.data?.id) {
-        location.href = `/admin/posts/edit?id=${res.body.data.id}`;
+        location.href = `/admin/posts/edit/?id=${res.body.data.id}`;
       } else if (id) {
         // re-read so the translation panel reflects a fresh pairing
         void (async () => {
@@ -478,7 +478,7 @@ import Admin from "../../../layouts/Admin.astro";
         sibling.status === "published"
           ? ` · <a href="${sibling.lang === "hi" ? "/hi/blog" : "/blog"}/${esc(sibling.slug)}" target="_blank" rel="noopener">public page ↗</a>`
           : "";
-      status.innerHTML = `${langName} edition exists — <a href="/admin/posts/edit?id=${esc(sibling.id)}">open it</a> (${esc(sibling.status)}${live}).`;
+      status.innerHTML = `${langName} edition exists — <a href="/admin/posts/edit/?id=${esc(sibling.id)}">open it</a> (${esc(sibling.status)}${live}).`;
       actions.innerHTML = "";
       return;
     }
@@ -497,7 +497,7 @@ import Admin from "../../../layouts/Admin.astro";
       const createdId = (res.body.data as { id?: string } | undefined)?.id;
       if (createdId) {
         toast("Translation draft created — write the article, then publish it.");
-        location.href = `/admin/posts/edit?id=${createdId}`;
+        location.href = `/admin/posts/edit/?id=${createdId}`;
       }
       return;
     }
@@ -506,7 +506,7 @@ import Admin from "../../../layouts/Admin.astro";
       // the 409 body embeds the existing sibling beyond the typed envelope
       const sib = (err as unknown as { sibling?: { id?: string } } | undefined)?.sibling;
       toast("The sibling-language edition already exists.", true);
-      if (sib?.id) location.href = `/admin/posts/edit?id=${sib.id}`;
+      if (sib?.id) location.href = `/admin/posts/edit/?id=${sib.id}`;
       else void load();
       return;
     }

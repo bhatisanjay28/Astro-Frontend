@@ -76,7 +76,7 @@ export async function api<T = ApiEnvelope>(
   }
   if (res.status === 401 && !path.startsWith("/auth")) {
     clearSession();
-    location.href = "/admin/login";
+    location.href = "/admin/login/";
   }
   return res.ok
     ? { ok: true, status: res.status, body: body as T }
@@ -148,7 +148,7 @@ export function renderRows<T>(
 export async function requireSession(): Promise<boolean> {
   const token = sessionStorage.getItem(TOKEN_KEY);
   if (!token) {
-    location.href = "/admin/login";
+    location.href = "/admin/login/";
     return false;
   }
   const res = await api<{
@@ -167,14 +167,14 @@ export async function requireSession(): Promise<boolean> {
     // POST /auth/change-password succeeds. The token stays valid (it came
     // from the temp-password login), so send the tab to the reset form.
     if (res.status === 403 && res.body.error?.code === "password_change_required") {
-      location.href = "/admin/first-login";
+      location.href = "/admin/first-login/";
       return false;
     }
     return false;
   }
   const me = res.body.data ?? {};
   if (me.must_change_password) {
-    location.href = "/admin/first-login";
+    location.href = "/admin/first-login/";
     return false;
   }
   const email = el<HTMLSpanElement>("#admin-email");
@@ -206,7 +206,7 @@ export function logout(reason?: string): void {
   const token = sessionStorage.getItem(TOKEN_KEY);
   const finish = (): void => {
     clearSession();
-    location.href = `/admin/login${reason ? `?reason=${encodeURIComponent(reason)}` : ""}`;
+    location.href = `/admin/login/${reason ? `?reason=${encodeURIComponent(reason)}` : ""}`;
   };
   if (!token) {
     finish();
@@ -250,4 +250,31 @@ export function fmtDate(v: unknown): string {
     : new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(
         d,
       );
+}
+
+/**
+ * S29 — clipboard write with an execCommand fallback (the admin can be
+ * served over plain http on the LAN). Returns false only when both paths
+ * fail, so callers can toast honestly.
+ */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
 }
