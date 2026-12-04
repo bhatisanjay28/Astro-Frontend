@@ -12,7 +12,7 @@ import PlaceField from "../components/PlaceField.astro";
 import Base from "../layouts/Base.astro";
 import { langFromPath } from "../lib/i18n";
 import { KUNDLI_REPORT } from "../lib/i18n/kundli";
-import { MATCHING } from "../lib/i18n/matching";
+import { MATCH_RESULT, MATCHING } from "../lib/i18n/matching";
 
 const lang = langFromPath(Astro.url.pathname);
 const hi = lang === "hi";
@@ -105,9 +105,7 @@ const GIRL = {
     </p>
     <details class="match-method">
       <summary>{hi ? "अष्टकूट के नियम" : "Ashtakoota scoring rules"}</summary>
-      <p>{hi
-        ? "आठ कूटों में वर्ण (1), वश्य (2), तारा (3), योनि (4), ग्रह मैत्री (5), गण (6), भकूट (7) और नाड़ी (8) शामिल हैं। व्योतिष वश्य, योनि और गण के लिए सरल अंक तालिकाएँ इस्तेमाल करता है। भकूट में 2/12, 5/9 और 6/8 राशि संबंधों के लिए 0 अंक मिलते हैं। राशि स्वामी समान हों या परस्पर मित्र हों तो 7 अंक मिलते हैं। अलग नाड़ी को 8 और समान नाड़ी को 0 अंक मिलते हैं। नाड़ी के लिए निरस्तीकरण लागू नहीं है।"
-        : "The eight scores are Varna (1), Vashya (2), Tara (3), Yoni (4), Graha Maitri (5), Gana (6), Bhakoot (7) and Nadi (8). Vyotish uses simplified Vashya, Yoni and Gana tables. Bhakoot gives 0 for 2/12, 5/9 and 6/8 Moon-sign relationships, with 7 restored for the same or mutually friendly sign rulers. Nadi gives 8 for different groups and 0 for the same group. This method applies no Nadi cancellation."}</p>
+      <p>{MATCH_RESULT[lang].method}</p>
     </details>
   </section>
 </Base>
@@ -118,10 +116,10 @@ const GIRL = {
   scoreLabel: lang === "hi" ? "अष्टकूट अंक" : "Ashtakoota score",
   timeGap: report.timeGap, timeFold: report.timeFold,
   thKoota: t.thKoota, thPoints: t.thPoints, thDetail: t.thDetail,
-  manglikH3: t.manglikH3, yes: t.yes, no: t.no, cancelPre: t.cancelPre,
+  manglikH3: t.manglikH3, lang, resultText: MATCH_RESULT[lang], boyLabel: t.boy, girlLabel: t.girl,
   rowBoyManglik: t.rowBoyManglik, rowGirlManglik: t.rowGirlManglik,
   rowReading: t.rowReading, rowBoyProfile: t.rowBoyProfile, rowGirlProfile: t.rowGirlProfile,
-  moonLbl: t.moonLbl, padaLbl: t.padaLbl, flagline: t.flagline, errBackend: t.errBackend,
+  moonLbl: t.moonLbl, padaLbl: t.padaLbl, errBackend: t.errBackend,
 }}>
   (function () {
     var form = document.getElementById("match-form");
@@ -164,7 +162,7 @@ const GIRL = {
         return;
       }
       box.innerHTML = "<p class='hint'>" + esc(matchingMsg) + "</p>";
-      fetch(apiBase + "/api/v1/kundli/match", {
+      fetch(apiBase + "/api/v1/kundli/match?lang=" + lang, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ boy: boy, girl: girl }),
@@ -185,24 +183,84 @@ const GIRL = {
             }
             return;
           }
-          var d = r.j.data;
-          var a = d.ashtakoota;
+          var a = r.j.data.ashtakoota;
+          var m = r.j.data.manglik;
+          var words = resultText.explanations;
+
+          function attribute(value) {
+            return (value || "—").replace(/^(.+?)(?= \(|$)/, function (name) {
+              return resultText.attributes[name] || name;
+            });
+          }
+
+          function explanation(k) {
+            switch (k.koota) {
+              case "varna": return k.points ? words.varnaYes : words.varnaNo;
+              case "graha_maitri":
+                return k.ruler_relations
+                  ? words.differentRulers + " · " + k.ruler_relations.map(function (r) { return resultText.relations[r]; }).join(" / ") + "."
+                  : words.sameRuler;
+              case "bhakoot": return words.bhakoot + " · " + k.sign_distance + ".";
+              case "nadi": return k.points ? words.nadiDifferent : words.nadiSame;
+              default: return words[k.koota] || k.detail;
+            }
+          }
+
+          function dosha(k) {
+            if (!k.dosha_status) return "";
+            var relief = k.koota === "bhakoot" && k.cancellation_code === "friendly_sign_lords"
+              ? resultText.relief.bhakootFriend : resultText.relief[k.cancellation_code];
+            return "<span class='dosha-status'>" + esc(resultText.status[k.dosha_status]) +
+              (relief ? " " + esc(relief) : "") + "</span>";
+          }
+
+          function detailRow(label, content) {
+            return "<div class='row'><span class='k'>" + esc(label) + "</span><span class='v'>" + esc(content) + "</span></div>";
+          }
+
+          function moonProfile(chart) {
+            return moonLbl + chart.moon_sign + " · " + chart.moon_nakshatra + padaLbl + chart.moon_pada;
+          }
+
+          function manglikProfile(chart) {
+            var labels = resultText.manglik;
+            var status = chart.cancelled ? "cancelled" : chart.is_manglik ? "present" : "absent";
+            var text = resultText.status[status];
+            if (chart.cancellation_code) text += " " + labels[chart.cancellation_code];
+            var houses = ["lagna", "moon", "venus"].map(function (ref) {
+              return labels[ref] + " " + chart.mars_houses[ref];
+            });
+            text += " " + labels.mars + " · " + chart.mars_sign + ". " + labels.houses + " · " + houses.join(", ") + ".";
+            if (chart.house_sign_relief.length && (!chart.cancelled || chart.cancellation_code === "house_sign")) {
+              text += " " + labels.houseRelief + " · " + chart.house_sign_relief.map(function (ref) {
+                return labels[ref];
+              }).join(", ") + ".";
+            }
+            return text;
+          }
+
           var rows = a.kootas.map(function (k) {
-            return "<tr><th scope='row'>" + esc(k.koota.replace("_", " ")) + "</th><td>" + esc(k.points) + " / " + esc(k.max) + "</td><td>" + esc(k.detail) + "</td></tr>";
+            return "<tr><th scope='row'>" + esc(resultText.koota[k.koota]) + "</th><td>" +
+              esc(k.points) + " / " + esc(k.max) + "</td><td>" + esc(attribute(k.boy_attribute)) +
+              "</td><td>" + esc(attribute(k.girl_attribute)) + "</td><td>" +
+              esc(explanation(k)) + dosha(k) + "</td></tr>";
           }).join("");
-          var verdict = "<strong>" + esc(scoreLabel) + " · " + esc(a.total) + " / " + esc(a.max) + "</strong>";
-          var m = d.manglik;
-          var manglikRows =
-            "<div class='row'><span class='k'>" + esc(rowBoyManglik) + "</span><span class='v'>" + (m.boy.is_manglik ? esc(yes) : esc(no)) + (m.boy.cancelled ? esc(cancelPre) + esc(m.boy.cancellation_reason) + ")" : "") + "</span></div>" +
-            "<div class='row'><span class='k'>" + esc(rowGirlManglik) + "</span><span class='v'>" + (m.girl.is_manglik ? esc(yes) : esc(no)) + (m.girl.cancelled ? esc(cancelPre) + esc(m.girl.cancellation_reason) + ")" : "") + "</span></div>" +
-            "<div class='row'><span class='k'>" + esc(rowReading) + "</span><span class='v'>" + esc(m.note) + "</span></div>" +
-            "<div class='row'><span class='k'>" + esc(rowBoyProfile) + "</span><span class='v'>" + esc(moonLbl) + esc(a.boy.moon_sign) + " · " + esc(a.boy.moon_nakshatra) + esc(padaLbl) + esc(a.boy.moon_pada) + "</span></div>" +
-            "<div class='row'><span class='k'>" + esc(rowGirlProfile) + "</span><span class='v'>" + esc(moonLbl) + esc(a.girl.moon_sign) + " · " + esc(a.girl.moon_nakshatra) + esc(padaLbl) + esc(a.girl.moon_pada) + "</span></div>";
+          var headings = [thKoota, thPoints, boyLabel, girlLabel, thDetail].map(function (heading) {
+            return "<th scope='col'>" + esc(heading) + "</th>";
+          }).join("");
           box.innerHTML =
-            "<div class='verdict' id='match-score'>" + verdict + "</div>" +
-            "<div class='match-table' role='region' tabindex='0' aria-labelledby='match-score'><table><thead><tr><th scope='col'>" + esc(thKoota) + "</th><th scope='col'>" + esc(thPoints) + "</th><th scope='col'>" + esc(thDetail) + "</th></tr></thead><tbody>" + rows + "</tbody></table></div>" +
-            "<h3>" + esc(manglikH3) + "</h3>" + manglikRows +
-            "<p class='flagline'>" + esc(flagline) + "</p>";
+            "<div class='verdict' id='match-score'><strong>" + esc(scoreLabel) + " · " + esc(a.total) + " / " + esc(a.max) +
+            "</strong><div>" + esc(resultText.bands[a.score_band]) + "</div></div>" +
+            detailRow(rowBoyProfile, moonProfile(a.boy)) +
+            detailRow(rowGirlProfile, moonProfile(a.girl)) +
+            "<div class='match-table' role='region' tabindex='0' aria-labelledby='match-score'><table><thead><tr>" +
+            headings + "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
+            "<h3>" + esc(manglikH3) + "</h3>" +
+            detailRow(rowBoyManglik, manglikProfile(m.boy)) +
+            detailRow(rowGirlManglik, manglikProfile(m.girl)) +
+            detailRow(rowReading, resultText.manglik.compare[m.active_count]) +
+            "<p class='flagline'>" + esc(resultText.review) + "</p>";
+
           // consent-gated analytics; no-op unless GA4 is loaded
           if (window.vyTrack) window.vyTrack("calculator_used", { tool: "match" });
         })
@@ -232,8 +290,11 @@ const GIRL = {
   .result :global(.hint) { color: var(--text-dim); font-size: 13.5px; }
   .result :global(.hint.err) { color: var(--color-error-text); }
   .result :global(.verdict) { font-size: 16px; color: var(--ivory); margin-bottom: var(--space-4); }
-  .result :global(.match-table) { overflow: auto; }
-  .result :global(table) { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .result :global(.match-table) { overflow: auto; margin-top: var(--space-4); }
+  .result :global(.match-table:focus-visible) { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .result :global(.dosha-status) { display: block; margin-top: 4px; color: var(--ivory); }
+  .result :global(th[scope="row"]) { position: sticky; inset-inline-start: 0; background: var(--bg-raised); }
+  .result :global(table) { width: 100%; min-width: 570px; border-collapse: collapse; font-size: 13.5px; }
   .result :global(th) { text-align: start; color: var(--gold); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--color-border-strong); }
   .result :global(td) { padding: 6px 8px; border-bottom: 1px solid var(--color-border); color: var(--text-muted); vertical-align: top; }
   .result :global(th[scope="row"]),
