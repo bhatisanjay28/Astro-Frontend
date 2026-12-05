@@ -90,6 +90,10 @@ export const CALC_HI: Record<string, string> = {
   Method: "पद्धति",
   Plate: "प्लेट",
   "State code": "राज्य कोड",
+  Format: "प्रारूप",
+  "Bharat series": "भारत सीरीज़",
+  "Registration year suffix": "पंजीकरण वर्ष के अंतिम अंक",
+  "Sade Sati pause": "साढ़े साती में विराम",
   "RTO code": "RTO कोड",
   Series: "सीरीज़",
   "Number portion": "नंबर भाग",
@@ -239,6 +243,10 @@ export const CALC_HI: Record<string, string> = {
     "व्याख्यात्मक पद्धति — स्कोर ईमानदार 35–95 परिसर में रहते हैं।",
   "How the two signs compare": "दोनों राशियों की तुलना",
   "Relationship tips for this pairing": "इस जोड़ी के लिए संबंध सुझाव",
+
+  "CHALDEAN NAME NUMBER": "कैल्डियन नामांक",
+  "PYTHAGOREAN EXPRESSION NUMBER": "पाइथागोरस अभिव्यक्ति अंक",
+  "Sum of reduced name parts": "घटाए गए नाम-भागों का योग",
 
   /* renderer chrome */
   "Basis: ": "आधार: ",

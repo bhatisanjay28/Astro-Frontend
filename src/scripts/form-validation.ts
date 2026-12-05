@@ -127,7 +127,7 @@ function dtErrors(form: HTMLFormElement): HTMLElement[] {
 }
 
 export interface TextRule {
-  el: HTMLInputElement;
+  el: HTMLInputElement | HTMLSelectElement;
   /** Outer border for a visually joined control. */
   styleTarget?: HTMLElement;
   required?: boolean;
@@ -135,6 +135,9 @@ export interface TextRule {
   message?: string;
   /** extra value check — returns an error message or null */
   invalid?: (value: string) => string | null;
+  /** Use a component's error element and value when its focusable field is a segment. */
+  errorElement?: HTMLElement;
+  value?: () => string;
 }
 export interface CheckRule {
   el: HTMLInputElement;
@@ -143,7 +146,12 @@ export interface CheckRule {
 
 export function installFormValidation(
   form: HTMLFormElement,
-  rules: { text?: TextRule[]; check?: CheckRule[]; placeMessage?: string } = {},
+  rules: {
+    text?: TextRule[];
+    check?: CheckRule[];
+    placeMessage?: string;
+    optionalPlaceError?: () => string | null;
+  } = {},
 ): void {
   injectStyles();
   form.setAttribute("data-vy-fv", "true");
@@ -157,14 +165,18 @@ export function installFormValidation(
     // lang is read at VALIDATE time, not install time — the catalog must
     // follow a runtime lang flip (and the future /hi/ build) immediately
     const validate = () => {
-      const value = r.el.value.trim();
+      if (r.el.disabled) return null;
+      const value = (r.value?.() ?? r.el.value).trim();
       if (!value) {
         return r.required
           ? (r.message ?? (r.el.name === "name" ? msg().name : msg().requiredText))
-          : null;
+          : r.value
+            ? (r.invalid?.(value) ?? null)
+            : null;
       }
       if (
         r.el.name === "name" &&
+        r.el instanceof HTMLInputElement &&
         r.el.minLength === 2 &&
         r.el.maxLength === 120 &&
         (value.length < r.el.minLength || value.length > r.el.maxLength)
@@ -174,7 +186,7 @@ export function installFormValidation(
       if (r.el.type === "email" && r.el.validity.typeMismatch) return msg().emailFormat;
       return r.invalid?.(value) ?? null;
     };
-    const errEl = ensureErrEl(r.el);
+    const errEl = r.errorElement ?? ensureErrEl(r.el);
     if (r.required) r.el.setAttribute("aria-required", "true");
     entries.push({ el: r.el, errEl, styleTarget: r.styleTarget, validate, focusEl: r.el });
   }
@@ -193,14 +205,19 @@ export function installFormValidation(
   // required place fields are markup-driven — auto-cover every one; the
   // wording may need the form's context (a finder's City is not a birth place)
   const placeOverride = rules.placeMessage;
-  for (const pp of form.querySelectorAll<HTMLElement>('.pp[data-place-field="required"]')) {
+  for (const pp of form.querySelectorAll<HTMLElement>(".pp[data-place-field]")) {
+    const required = pp.dataset.placeField === "required";
+    if (!required && !rules.optionalPlaceError) continue;
     const input = pp.querySelector<HTMLInputElement>("[data-place-input]");
     if (!input) continue;
-    if (!input.getAttribute("aria-required")) input.setAttribute("aria-required", "true");
+    if (required && !input.hasAttribute("aria-required"))
+      input.setAttribute("aria-required", "true");
     const status = pp.querySelector<HTMLElement>("[data-place-status]");
     if (!status) continue;
-    const validate = () =>
-      pp.getAttribute("data-place-selected") === "true" ? null : (placeOverride ?? msg().place);
+    const validate = () => {
+      if (pp.dataset.placeSelected === "true") return null;
+      return required ? (placeOverride ?? msg().place) : (rules.optionalPlaceError?.() ?? null);
+    };
     entries.push({ el: pp, errEl: status, validate, focusEl: input });
   }
 
@@ -267,8 +284,13 @@ export function installFormValidation(
         }
         return;
       }
-      const failed = entries.filter(revalidate);
       const dtFails = dtErrors(form);
+      const failed = entries.filter((entry) => {
+        const dateField = entry.el.closest("[data-dt]");
+        return (
+          !dtFails.some((failedField) => dateField?.contains(failedField)) && revalidate(entry)
+        );
+      });
       const total = failed.length + dtFails.length;
       if (total === 0) return; // valid — page handler proceeds
 

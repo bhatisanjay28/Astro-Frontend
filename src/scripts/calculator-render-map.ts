@@ -15,13 +15,25 @@ const fmtDate = (iso: unknown): string => {
   const s = iso == null ? "" : String(iso);
   const d = new Date(s);
   if (!s || Number.isNaN(d.getTime())) return s || "—";
-  return d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(dateLocale(), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: /^\d{4}-\d{2}-\d{2}$/.test(s) ? "UTC" : undefined,
+  });
 };
-const fmtDateTime = (iso: unknown): string => {
+const fmtDateTime = (iso: unknown, timeZone?: string): string => {
   const s = iso == null ? "" : String(iso);
   const d = new Date(s);
   if (!s || Number.isNaN(d.getTime())) return s || "—";
-  return `${fmtDate(s)}, ${d.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" })}`;
+  return d.toLocaleString(dateLocale(), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  });
 };
 const ordinal = (n: number): string => {
   const mod10 = n % 10;
@@ -182,6 +194,7 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
   "/calculators/sade-sati": {
     hide: [
       "in_sade_sati",
+      "retrograde_gap",
       "phase",
       "in_dhaiya",
       "dhaiya_house",
@@ -198,20 +211,21 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
     ],
     build: (d) => {
       const inWindow = d.in_sade_sati === true;
+      const paused = d.retrograde_gap === true;
       const cur = (d.current ?? null) as Record<string, unknown> | null;
       const next = (d.next ?? null) as Record<string, unknown> | null;
       const phases = list(d.phase_windows) as Array<Record<string, unknown>>;
       const dhaiya = num(d.dhaiya_house);
       const chips: Chip[] = [];
-      if (inWindow && d.phase != null)
+      if (inWindow && !paused && d.phase != null)
         chips.push({ label: "Phase", value: `Phase ${num(d.phase)} of 3` });
       if (d.in_dhaiya === true)
         chips.push({ label: "Dhaiya", value: `${ordinal(dhaiya)} from Moon`, status: "info" });
       return {
         eyebrow: "SADE SATI",
-        main: inWindow ? "In Sade Sati" : "Not in Sade Sati",
-        status: inWindow ? "bad" : "good",
-        sub: `Saturn in ${str(d.saturn_sign)} — ${ordinal(num(d.saturn_offset_from_moon))} from your Moon (${str(d.moon_sign)})`,
+        main: paused ? "Sade Sati pause" : inWindow ? "In Sade Sati" : "Not in Sade Sati",
+        status: paused ? "info" : inWindow ? "bad" : "good",
+        sub: `Saturn in ${str(d.saturn_sign)} — ${ordinal(num(d.saturn_offset_from_moon) + 1)} from your Moon (${str(d.moon_sign)})`,
         chips,
         details: [
           {
@@ -396,7 +410,7 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
       const grahas = list(d.grahas) as Array<Record<string, unknown>>;
       return {
         eyebrow: "CURRENT SKY",
-        main: fmtDateTime(d.as_of),
+        main: fmtDateTime(d.as_of, str(d.timezone) || undefined),
         chips: [
           ...(d.location_label ? [{ label: "Location", value: str(d.location_label) }] : []),
           { label: "Timezone", value: str(d.timezone) },
@@ -596,18 +610,33 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
   },
 
   "/calculators/name-numerology": {
-    hide: ["sum", "root", "lord", "letters", "words", "note", "owner_compatibility"],
+    hide: [
+      "sum",
+      "root",
+      "lord",
+      "letters",
+      "words",
+      "note",
+      "owner_compatibility",
+      "system",
+      "expression",
+      "master",
+    ],
     build: (d) => {
       const words = list(d.words) as Array<Record<string, unknown>>;
       const letters = list(d.letters) as Array<Record<string, unknown>>;
       const compat = (d.owner_compatibility ?? null) as Record<string, unknown> | null;
+      const pythagorean = d.system === "pythagorean";
       return {
-        eyebrow: "NAME NUMBER",
-        main: str(d.root),
-        chips: [
-          { label: "Lord", value: str(d.lord) },
-          { label: "Chaldean sum", value: str(d.sum) },
-        ],
+        eyebrow: pythagorean ? "PYTHAGOREAN EXPRESSION NUMBER" : "CHALDEAN NAME NUMBER",
+        main: str(pythagorean ? d.expression : d.root),
+        sub: pythagorean && d.master === true ? "Master number" : undefined,
+        chips: pythagorean
+          ? [{ label: "Sum of reduced name parts", value: str(d.sum) }]
+          : [
+              { label: "Lord", value: str(d.lord) },
+              { label: "Chaldean sum", value: str(d.sum) },
+            ],
         details: [
           {
             title: "Per-word subtotals",
@@ -671,6 +700,8 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
   "/calculators/vehicle-plate": {
     hide: [
       "plate",
+      "format",
+      "registration_year_suffix",
       "state_code",
       "rto_code",
       "series_letters",
@@ -688,6 +719,7 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
       const schoolB = (d.school_b ?? null) as Record<string, unknown> | null;
       const reasons = list(d.verdict_reasons).map(str).filter(Boolean);
       const warnings = list(d.digit_clash_warnings).map(str).filter(Boolean);
+      const bharat = d.format === "bharat_series";
       const status =
         str(d.verdict) === "Lucky"
           ? "good"
@@ -709,8 +741,12 @@ export const CALC_MAP: Record<string, ToolMapEntry> = {
             title: "Plate structure",
             rows: [
               row("Plate", d.plate),
-              row("State code", d.state_code),
-              row("RTO code", d.rto_code),
+              ...(bharat
+                ? [
+                    row("Format", "Bharat series"),
+                    row("Registration year suffix", d.registration_year_suffix),
+                  ]
+                : [row("State code", d.state_code), row("RTO code", d.rto_code)]),
               row("Series", d.series_letters),
               row("Number portion", d.number_portion),
             ],

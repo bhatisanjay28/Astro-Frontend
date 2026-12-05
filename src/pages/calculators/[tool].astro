@@ -1,6 +1,7 @@
 ---
 import type { ExtraField } from "../../components/calculators/BirthForm.astro";
 import BirthForm from "../../components/calculators/BirthForm.astro";
+import BirthTimeOccurrence from "../../components/calculators/BirthTimeOccurrence.astro";
 import DateField from "../../components/DateField.astro";
 import FieldLabel from "../../components/forms/FieldLabel.astro";
 import PhoneField from "../../components/forms/PhoneField.astro";
@@ -17,6 +18,7 @@ import PlaceField from "../../components/PlaceField.astro";
  */
 import Base from "../../layouts/Base.astro";
 import { langFromPath, withLang } from "../../lib/i18n";
+import { CALCULATOR_METHODS } from "../../lib/i18n/calculator-methods";
 import { CALC_TOOL } from "../../lib/i18n/calculators";
 
 type ToolKind =
@@ -90,9 +92,8 @@ export function getStaticPaths() {
       title: "Vimshottari Dasha Calculator",
       hi: "विंशोत्तरी दशा",
       description:
-        "Your full 120-year mahadasha timeline, the period running now, and every antardasha inside it.",
-      description_hi:
-        "आपकी पूरी 120-वर्षीय महादशा-गाथा, इस समय चल रही दशा, और उसके भीतर की हर अंतर्दशा।",
+        "Your Vimshottari mahadashas from birth, the current period, and the antardashas within the active mahadasha.",
+      description_hi: "जन्म से विंशोत्तरी महादशाएँ, वर्तमान दशा और सक्रिय महादशा की अंतर्दशाएँ।",
       kind: "birth",
       endpoint: "/api/v1/calculators/vimshottari-dasha",
     },
@@ -170,8 +171,9 @@ export function getStaticPaths() {
       slug: "transits",
       title: "Current Transit Chart",
       hi: "गोचर",
-      description: "Where the nine grahas are right now, computed for your coordinates.",
-      description_hi: "नौ ग्रह इस क्षण कहाँ हैं — आपके निर्देशांकों के लिए गणित।",
+      description:
+        "See the current positions of the nine grahas and the calculation time in your selected time zone.",
+      description_hi: "नौ ग्रहों की वर्तमान स्थितियाँ और चुने गए समय क्षेत्र में गणना का समय देखें।",
       kind: "transits",
       endpoint: "/api/v1/calculators/transits",
       submitLabel: "Fetch Current Positions",
@@ -258,7 +260,6 @@ export function getStaticPaths() {
         "क्या कोई रजिस्ट्रेशन प्लेट आपके लिए शुभ है? दो अंक-ज्योतिष परंपराएँ आपके जन्म-अंकों के साथ प्लेट पढ़ती हैं।",
       kind: "date",
       endpoint: "/api/v1/calculators/vehicle-plate",
-      dateMode: "free", // registration/purchase date, not a birth date
       extraFields: [
         {
           name: "plate",
@@ -270,16 +271,17 @@ export function getStaticPaths() {
           required: true,
         },
       ],
-      note: "Enter a standard Indian plate (state + RTO + series + number). The owner date personalises the verdict.",
+      note: "Enter the owner's date of birth and an Indian state or Bharat-series plate, for example DL 8C AF 1234 or 24 BH 0045 A. Spaces and hyphens are allowed.",
       note_hi:
-        "मानक भारतीय प्लेट दर्ज करें (राज्य + RTO + सीरीज़ + नंबर)। मालिक की तिथि निर्णय को व्यक्तिगत बनाती है।",
+        "मालिक की जन्म तिथि और राज्य या भारत सीरीज़ की प्लेट दर्ज करें, जैसे DL 8C AF 1234 या 24 BH 0045 A। स्पेस और हाइफ़न लिख सकते हैं।",
     },
     {
       slug: "name-numerology",
       title: "Lucky Name Numerology",
       hi: "नाम अंक",
-      description: "Chaldean value of your name with its planetary lord and per-word subtotals.",
-      description_hi: "आपके नाम का कैल्डियन मान, उसका ग्रह-स्वामी और प्रति-शब्द उप-योग।",
+      description:
+        "Calculate the Chaldean name root or the Pythagorean Expression Number for your spelling.",
+      description_hi: "अपनी वर्तनी से कैल्डियन नामांक या पाइथागोरस अभिव्यक्ति अंक निकालें।",
       kind: "name",
       endpoint: "/api/v1/calculators/name-numerology",
       extraFields: [
@@ -294,11 +296,23 @@ export function getStaticPaths() {
         },
         {
           name: "date",
-          label: "Your birth date",
-          label_hi: "आपकी जन्म तिथि",
+          label: "Birth date for Chaldean comparison",
+          label_hi: "कैल्डियन तुलना के लिए जन्म तिथि",
           type: "date",
+          preset: "birth",
+        },
+        {
+          name: "system",
+          label: "Numerology system",
+          label_hi: "अंक ज्योतिष पद्धति",
+          type: "text",
+          options: ["chaldean", "pythagorean"],
+          defaultValue: "chaldean",
+          options_hi: { chaldean: "कैल्डियन (डिफ़ॉल्ट)", pythagorean: "पाइथागोरस" },
         },
       ],
+      note: "Chaldean is the default. Pythagorean uses a different letter table and preserves master numbers 11, 22 and 33.",
+      note_hi: "कैल्डियन डिफ़ॉल्ट है। पाइथागोरस में अक्षरों के मान अलग हैं और मास्टर अंक 11, 22 व 33 बनाए रखते हैं।",
     },
     {
       slug: "mobile-numerology",
@@ -329,8 +343,8 @@ export function getStaticPaths() {
       kind: "age",
       endpoint: "/api/v1/calculators/age",
       extraFields: [{ name: "now", label: "Age at date", label_hi: "आयु तिथि", type: "date" }],
-      note: "Leave “Age at date” empty for your age today.",
-      note_hi: "आज की आयु के लिए “आयु तिथि” खाली छोड़ें।",
+      note: "Leave “Age at date” empty to use today's date in your time zone.",
+      note_hi: "अपने समय क्षेत्र में आज की आयु के लिए “आयु तिथि” खाली छोड़ें।",
     },
     {
       slug: "name-compatibility",
@@ -487,20 +501,16 @@ const here = Astro.url.pathname;
             {/* dt fields span the full row at base — the picker needs ~230px
                 and a half-width 360px cell overflows it (S18 responsive check) */}
             {tool.kind === "date-place" && (
-              <DateField
-                mode="time"
-                id="bf-time"
-                name="time"
-                label={t.timeOfBirth}
-                optional
-                class="col-span-2 sm:col-span-1"
-              />
+              <div class="col-span-2 sm:col-span-1">
+                <DateField mode="time" id="bf-time" name="time" label={t.timeOfBirth} optional />
+                <p id="bf-time-pair-error" role="status"></p>
+              </div>
             )}
             {tool.kind !== "names" && tool.kind !== "name" && tool.kind !== "mobile" && (
               <DateField
                 id="bf-date"
                 name="date"
-                label={tool.kind === "age" ? t.dateOfBirth : t.date}
+                label={tool.dateMode === "free" ? t.date : t.dateOfBirth}
                 required
                 preset={tool.dateMode ?? "birth"}
                 class="col-span-2 sm:col-span-1"
@@ -528,20 +538,23 @@ const here = Astro.url.pathname;
                   <div>
                     <FieldLabel forId={`bf-${f.name}`} label={fLabel(f)} required={f.required === true} optional={f.required !== true} optionalText={t.optionalSuffix} class="lbl" />
                     <select class="inp" id={`bf-${f.name}`} name={f.name} required={f.required === true}>
-                      {f.required !== true && <option value="">—</option>}
+                      {f.required !== true && !f.defaultValue && <option value="">—</option>}
                       {f.options.map((opt) => (
-                        <option value={opt}>{fOptLabel(f, opt)}</option>
+                        <option value={opt} selected={opt === f.defaultValue}>{fOptLabel(f, opt)}</option>
                       ))}
                     </select>
                   </div>
                 ) : f.type === "date" ? (
-                  <DateField
+                  <>
+                    <DateField
                     id={`bf-${f.name}`}
                     name={f.name}
                     label={`${fLabel(f)}${f.required ? "" : t.optionalSuffix}`}
                     required={f.required === true}
                     preset={f.preset ?? "free"}
-                  />
+                    />
+                    {f.name === "now" && <p id="bf-now-range-error" role="status"></p>}
+                  </>
                 ) : f.type === "time" ? (
                   <DateField
                     mode="time"
@@ -569,6 +582,7 @@ const here = Astro.url.pathname;
                 <PlaceField variant="separate" inputId="bf-place" label={t.placeBirth} required={false} optional />
               </div>
             )}
+            {tool.kind === "date-place" && <BirthTimeOccurrence />}
             <button type="submit" class="btn">{toolSubmit}</button>
           </form>
         )
@@ -577,6 +591,10 @@ const here = Astro.url.pathname;
       {toolNote && tool.kind !== "birth" && <p class={hi ? "tool-note hi-text" : "tool-note"}>{toolNote}</p>}
       <section class="result" data-calc-result aria-live="polite">
         <p class="hint">{t.resultHint}</p>
+      </section>
+      <section class="calc-method">
+        <h2>{hi ? "हम गणना कैसे करते हैं" : "How we calculate this"}</h2>
+        <p>{CALCULATOR_METHODS[tool.slug]?.[hi ? 1 : 0]}</p>
       </section>
     </div>
 
@@ -589,8 +607,9 @@ const here = Astro.url.pathname;
   // delegated to the block renderer (S14-2 AC-2); this file owns the form →
   // querystring plumbing and the four states (empty/loading/error/results).
   import { esc, renderCalculatorResult } from "../../scripts/calculator-renderer";
-  import { installFormValidation } from "../../scripts/form-validation";
+  import { installFormValidation, type TextRule } from "../../scripts/form-validation";
   import { CALC_TOOL } from "../../lib/i18n/calculators";
+  import { KUNDLI_REPORT } from "../../lib/i18n/kundli";
 
   const apiBase =
     import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
@@ -598,71 +617,143 @@ const here = Astro.url.pathname;
   const box = document.querySelector<HTMLElement>("[data-calc-result]");
   async function initCalculator(form: HTMLFormElement, box: HTMLElement) {
     const toolSlug = location.pathname.split("/").filter(Boolean).pop() ?? "";
-    const placeRequired = form.getAttribute("data-place-required") === "true";
     // S24 — UI strings follow the page language; option values/endpoints stay EN
     const T = CALC_TOOL[document.documentElement.lang === "hi" ? "hi" : "en"];
 
     // S18 — shared validation gate: dt + required-place come from markup; text
     // rules derive from the native required attrs (first/second name, plate,
     // digits). The gate blocks before this handler's fetch ever runs.
-    const text = [...form.querySelectorAll<HTMLInputElement>("input[required]")]
+    const isHindi = document.documentElement.lang === "hi";
+    const birthCopy = KUNDLI_REPORT[isHindi ? "hi" : "en"];
+    const occurrence = form.querySelector<HTMLSelectElement>("#bf-occurrence");
+    const occurrenceField = occurrence?.closest<HTMLElement>("[data-calc-occurrence]");
+    const timeSegment = form.querySelector<HTMLInputElement>("#bf-time-hh");
+    const time = form.querySelector<HTMLInputElement>("[name=time]");
+    const timeErrorMessage = time?.closest("[data-dt]")?.querySelector("[data-dt-error]");
+    const lat = form.querySelector<HTMLInputElement>('[data-place-role="lat"]');
+    const zone = form.querySelector<HTMLInputElement>('[data-place-role="tz"]');
+    const date = form.querySelector<HTMLInputElement>("#bf-date");
+    const placeInput = form.querySelector<HTMLInputElement>("[data-place-input]");
+    function refreshBirthDate() {
+      if (date && occurrence) window.vyDateTime?.setTimeZone(date, zone?.value);
+    }
+    const localToday = () => {
+      const today = new Date();
+      const month = String(today.getMonth() + 1).padStart(2, "0");
+      const day = String(today.getDate()).padStart(2, "0");
+      return `${today.getFullYear()}-${month}-${day}`;
+    };
+    let requestId = 0;
+    function clearTimeError() {
+      if (timeErrorMessage?.textContent !== birthCopy.timeGap) return;
+      timeErrorMessage.textContent = "";
+      timeSegment?.removeAttribute("aria-invalid");
+    }
+    function resetOccurrence() {
+      if (!occurrence || !occurrenceField) return;
+      occurrence.value = "";
+      occurrence.disabled = true;
+      occurrenceField.hidden = true;
+    }
+    form.addEventListener("input", (event) => {
+      if (event.target !== occurrence) {
+        clearTimeError();
+        if (event.target === placeInput) refreshBirthDate();
+        requestId++;
+        if (box.hasAttribute("aria-busy")) {
+          box.removeAttribute("aria-busy");
+          box.textContent = T.resultHint;
+        }
+        resetOccurrence();
+      }
+    });
+    for (const event of ["place:selected", "place:cleared"]) {
+      form.addEventListener(event, () => {
+        refreshBirthDate();
+        resetOccurrence();
+        clearTimeError();
+      });
+    }
+    const text: TextRule[] = [...form.querySelectorAll<HTMLInputElement>(
+      'input[required], input[name="name"]',
+    )]
       .filter((el) => el.type !== "hidden" && !el.matches("[data-phone-national]"))
-      .map((el) => ({
-        el,
-        required: true,
-        message: el.id === "bf-name" ? T.nameMsg : undefined,
-      }));
+      .map((el) => {
+        const isName = ["a", "b", "name"].includes(el.name);
+        return {
+          el,
+          required: el.required,
+          message: el.id === "bf-name" ? T.nameMsg : undefined,
+          invalid: (value: string) => {
+            if (isName && !/^[A-Za-z][A-Za-z\s'-]{0,59}$/.test(value)) {
+              return isHindi
+                ? "नाम 1–60 वर्णों में लिखें। अंग्रेज़ी अक्षर, स्पेस, हाइफ़न और अपॉस्ट्रफ़ी इस्तेमाल करें।"
+                : "Enter 1–60 characters starting with an A–Z letter. Spaces, hyphens and apostrophes are allowed.";
+            }
+            if (el.name === "plate") {
+              const compact = value.replace(/[ -]/g, "");
+              if (!/^[A-Za-z0-9]{4,12}$/.test(compact) || !/[0-9]/.test(compact)) {
+                return isHindi
+                  ? "प्लेट के 4–12 अक्षर और अंक दर्ज करें, जैसे DL8CAF1234। कम से कम एक अंक चाहिए।"
+                  : "Enter 4–12 plate letters and digits, with at least one digit (e.g. DL8CAF1234).";
+              }
+            }
+            return null;
+          },
+        };
+      });
+    if (occurrence) text.push({ el: occurrence, required: true, message: birthCopy.choose });
+    const timeError = form.querySelector<HTMLElement>("#bf-time-pair-error");
+    if (timeError && timeSegment) text.push({
+      el: timeSegment,
+      errorElement: timeError,
+      value: () => time?.value ?? "",
+      invalid: (value) => lat?.value && !value
+        ? (isHindi ? "चुने गए जन्म स्थान के साथ जन्म का समय दर्ज करें।" : "Enter a birth time for the selected place.")
+        : null,
+    });
+    const ageError = form.querySelector<HTMLElement>("#bf-now-range-error");
+    const ageTarget = form.querySelector<HTMLInputElement>("#bf-now-dd");
+    if (ageError && ageTarget) text.push({
+      el: ageTarget,
+      errorElement: ageError,
+      value: () => form.querySelector<HTMLInputElement>("#bf-now")?.value ?? "",
+      invalid: (value) => {
+        const birthDate = form.querySelector<HTMLInputElement>("#bf-date")?.value;
+        return birthDate && (value || localToday()) < birthDate
+          ? (isHindi ? "जन्म तिथि या उसके बाद की तिथि दर्ज करें।" : "Enter a date on or after the birth date.")
+          : null;
+      },
+    });
     if (form.querySelector("[data-phone-field]")) {
       const { installPhoneField } = await import("../../scripts/phone-field");
-      installFormValidation(form, { text: [...text, installPhoneField(form)] });
-    } else {
-      installFormValidation(form, { text });
+      text.push(installPhoneField(form));
     }
+    installFormValidation(form, {
+      text,
+      optionalPlaceError: toolSlug === "sun-sign"
+        ? () => placeInput?.value.trim() ? T.selectCity : time?.value ? T.needPlaceTime : null
+        : undefined,
+      placeMessage: toolSlug === "transits" ? T.selectCity : undefined,
+    });
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const latField = form.querySelector<HTMLInputElement>('[data-place-role="lat"]');
-      const timeField = form.querySelector<HTMLInputElement>('[name="time"]');
-
-      // free text without a pick must never submit as a place (S15-1 AC-4):
-      // typing wiped the role inputs, so the visible text is unselected garbage
-      const placeInput = form.querySelector<HTMLInputElement>("[data-place-input]");
-      if (placeInput && placeInput.value.trim() && latField && !latField.value) {
-        const st = form.querySelector<HTMLElement>("[data-place-status]");
-        if (st) st.textContent = T.selectCity;
-        placeInput.setAttribute("aria-invalid", "true");
-        return;
-      }
-
-      // birthplace picker guard — required forms need a pick before submitting;
-      // optional-place forms (sun-sign) only need it when a local time is given
-      if (latField && !latField.value && (placeRequired || (timeField && timeField.value))) {
-        const st = form.querySelector<HTMLElement>("[data-place-status]");
-        const input = form.querySelector<HTMLInputElement>("[data-place-input]");
-        if (st) {
-          st.textContent = placeRequired ? T.selectBirthPlace : T.needPlaceTime;
-        }
-        if (input) input.setAttribute("aria-invalid", "true");
-        return;
-      }
-
       const fields: Record<string, string> = {};
       new FormData(form).forEach((value, key) => {
         if (String(value).trim() !== "") fields[key] = String(value).trim();
       });
-      // optional-place pages: place coordinates only count when picked
-      if (latField && !latField.value) {
-        delete fields.lat;
-        delete fields.lng;
-        delete fields.tz;
-        delete fields.time;
+      if (fields.date && !fields.tz && toolSlug !== "moon-phase") {
+        fields.date_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       }
+      if (toolSlug === "age" && !fields.now) fields.now = localToday();
 
       const base = form.getAttribute("data-calc-endpoint") ?? "";
       const placeLabel = placeInput?.value.trim();
       // S24 — hi pages ask the backend for Hindi values + interpretations
       if (document.documentElement.lang === "hi") fields.lang = "hi";
       const url = apiBase + base;
+      const request = ++requestId;
       box.setAttribute("aria-busy", "true");
       box.innerHTML = `<p class="hint">${esc(T.calculating)}</p>`;
       fetch(url, {
@@ -673,20 +764,47 @@ const here = Astro.url.pathname;
       })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
         .then(({ ok, j }) => {
+          if (request !== requestId) return;
           box.removeAttribute("aria-busy");
           if (!ok || j.error) {
-            const msg = (j && j.error && j.error.message) || T.errFallback;
+            const reason = j?.error?.details?.reason;
+            if (reason === "ambiguous_time" && occurrence && occurrenceField) {
+              occurrenceField.hidden = false;
+              occurrence.disabled = false;
+              occurrence.focus();
+              box.textContent = "";
+              return;
+            }
+            if (reason === "nonexistent_time" && timeErrorMessage && timeSegment) {
+              timeErrorMessage.textContent = birthCopy.timeGap;
+              timeSegment.setAttribute("aria-invalid", "true");
+              timeSegment.focus();
+              box.textContent = "";
+              return;
+            }
+            const msg = j?.error?.message || T.errFallback;
             box.innerHTML = `<p class="hint err">${esc(msg)}${ok ? "" : esc(T.checkInputs)}</p>`;
             return;
           }
           const data = j.data ?? {};
           if (toolSlug === "transits" && placeLabel) data.location_label = placeLabel;
-          renderCalculatorResult(base, data, j.meta ?? null, box);
+          const meta = j.meta ?? {};
+          if (toolSlug === "age" && meta.as_of) {
+            meta.note = `${isHindi ? "गणना तिथि" : "Age as of"} ${meta.as_of}`;
+          }
+          if (toolSlug === "sun-sign" && !fields.time) {
+            meta.note = isHindi ? "गणना का समय 12:00 UTC" : "Calculated at 12:00 UTC";
+          }
+          if (toolSlug === "moon-phase") {
+            meta.note = `${isHindi ? "गणना का समय" : "Calculated at"} ${fields.time ?? "12:00"} UTC`;
+          }
+          renderCalculatorResult(base, data, meta, box);
           // Epic 7.4 — consent-gated analytics; no-op unless GA4 is loaded
           const w = window as unknown as { vyTrack?: (event: string, props: unknown) => void };
           w.vyTrack?.("calculator_used", { tool: toolSlug });
         })
         .catch(() => {
+          if (request !== requestId) return;
           box.removeAttribute("aria-busy");
           box.innerHTML = `<p class="hint err">${esc(T.netErr)}</p>`;
         });
@@ -712,6 +830,8 @@ const here = Astro.url.pathname;
   .btn { min-height: 44px; padding: 9px 18px; border-radius: 8px; background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; font-size: 14px; border: none; cursor: pointer; }
   .result { margin-top: var(--space-4); border-top: 1px dashed var(--color-border); padding-top: var(--space-4); }
   .tool-note { color: var(--text-faint); font-size: 12.5px; margin-bottom: var(--space-2); }
+  .calc-method { margin-top: var(--space-4); color: var(--text-muted); font-size: 13.5px; }
+  .calc-method h2 { color: var(--ivory); font-weight: 600; margin-bottom: var(--space-1); }
   .more { margin-top: var(--space-5); font-size: 13.5px; color: var(--text-dim); }
   .more a { color: var(--gold); }
 </style>

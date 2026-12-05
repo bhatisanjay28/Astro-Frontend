@@ -12,6 +12,7 @@ export interface ExtraField {
   required?: boolean;
   /** When present, renders a <select> with these options (e.g. gender). */
   options?: string[];
+  defaultValue?: string;
   /** date extra fields — "free" (default, past+future valid) or "birth" (no future, 100y window) */
   preset?: "birth" | "free";
   /** time extra fields — 12-hour AM/PM (default) or 24-hour (e.g. the UTC field) */
@@ -34,6 +35,7 @@ import DateField from "../DateField.astro";
 import FieldLabel from "../forms/FieldLabel.astro";
 import RequiredNote from "../forms/RequiredNote.astro";
 import PlaceField from "../PlaceField.astro";
+import BirthTimeOccurrence from "./BirthTimeOccurrence.astro";
 
 const { endpoint, submitLabel = "Calculate", extraFields = [], note } = Astro.props;
 const lang: Lang = langFromPath(Astro.url.pathname);
@@ -123,6 +125,7 @@ const labelClass =
       </div>
     ))
   }
+  <BirthTimeOccurrence />
   <button
     type="submit"
     class="px-5 py-2 min-h-[44px] rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md font-semibold hover:opacity-95 transition-opacity whitespace-nowrap"

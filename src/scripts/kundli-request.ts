@@ -45,6 +45,7 @@ export interface KundliData {
   kaal_sarp: { present: boolean; type: string | null };
   sade_sati: {
     in_sade_sati: boolean;
+    retrograde_gap?: boolean;
     phase: number | null;
     saturn_sign: string;
     moon_sign: string;

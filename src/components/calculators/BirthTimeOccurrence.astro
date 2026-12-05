@@ -1,0 +1,24 @@
+---
+import { langFromPath } from "../../lib/i18n";
+import { KUNDLI_REPORT } from "../../lib/i18n/kundli";
+import FieldLabel from "../forms/FieldLabel.astro";
+
+const copy = KUNDLI_REPORT[langFromPath(Astro.url.pathname)];
+---
+
+<div class="col-span-2 sm:col-span-3" data-calc-occurrence hidden>
+  <FieldLabel forId="bf-occurrence" label={copy.occurrence} required />
+  <select
+    id="bf-occurrence"
+    name="time_disambiguation"
+    class="w-full min-h-[44px] rounded border border-current bg-transparent px-2"
+    aria-describedby="bf-occurrence-help"
+    disabled
+    required
+  >
+    <option value="">{copy.choose}</option>
+    <option value="earlier">{copy.earlier}</option>
+    <option value="later">{copy.later}</option>
+  </select>
+  <p id="bf-occurrence-help">{copy.timeFold}</p>
+</div>

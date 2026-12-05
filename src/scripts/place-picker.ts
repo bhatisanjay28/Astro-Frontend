@@ -171,6 +171,7 @@ function setupField(field: HTMLElement): void {
     session = makeSession();
     clearError();
     status.textContent = announce ? PP("City cleared.", "शहर साफ़ कर दिया गया।") : "";
+    field.dispatchEvent(new CustomEvent("place:cleared", { bubbles: true }));
     close();
     syncClear();
     input.focus();

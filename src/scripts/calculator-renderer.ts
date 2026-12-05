@@ -9,7 +9,7 @@
  * all come from the API (D12). Unknown data keys still render as detail rows.
  */
 
-import { calcTr } from "../lib/i18n/calc-render";
+import { calcTr, isDocHi } from "../lib/i18n/calc-render";
 import { CALC_MAP, LO_SHU_PLANET_NAMES } from "./calculator-render-map";
 import type { Cell, Chip, DetailCard, ToolSpec } from "./calculator-renderer-types";
 
@@ -156,7 +156,8 @@ export function renderCalculatorResult(
   if (entry) {
     hide = entry.hide;
     try {
-      spec = trSpec(entry.build(data));
+      spec = entry.build(data);
+      if (isDocHi()) spec = trSpec(spec);
     } catch {
       // A mapping bug must never blank the result — fall back to raw rows.
       spec = { eyebrow: calcTr("RESULT"), main: "" };

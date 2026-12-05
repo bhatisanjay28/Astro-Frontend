@@ -184,6 +184,16 @@ function calendarToday(formatter?: Intl.DateTimeFormat): Date {
   return new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
 }
 
+function calendarFormatter(timeZone?: string): Intl.DateTimeFormat | undefined {
+  if (!timeZone) return undefined;
+  return new Intl.DateTimeFormat("en", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+}
+
 function setMessage(ctx: RootCtx, msg: string): void {
   if (msg) {
     ctx.errorEl.innerHTML = ERROR_ICON;
@@ -918,15 +928,7 @@ function setupField(root: HTMLElement): void {
   const errorEl = root.querySelector<HTMLElement>("[data-dt-error]");
   if (!hidden || !errorEl) return;
 
-  const timeZone = hidden.dataset.dtTimezone;
-  const dateFormatter = timeZone
-    ? new Intl.DateTimeFormat("en", {
-        timeZone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      })
-    : undefined;
+  const dateFormatter = calendarFormatter(hidden.dataset.dtTimezone);
   const today = calendarToday(dateFormatter);
   const ctx: RootCtx = {
     root,
@@ -1052,6 +1054,8 @@ declare global {
     vyDateTime: {
       /** write a machine value (ISO date / HH:MM / datetime-local) into the field and re-render */
       set(input: Element, value: string): void;
+      /** Update the civil date used by a field without clearing its segments. */
+      setTimeZone(input: Element, timeZone?: string): void;
       /** adopt fields injected after load */
       rebind(): void;
     };
@@ -1067,6 +1071,15 @@ window.vyDateTime = {
     if (!ctx) return;
     ctx.hidden.value = value;
     loadFromValue(ctx);
+    sync(ctx);
+  },
+  setTimeZone(input: Element, timeZone?: string): void {
+    const root = input.closest<HTMLElement>("[data-dt]");
+    if (!root) return;
+    setupField(root);
+    const ctx = contexts.get(root);
+    if (!ctx) return;
+    ctx.dateFormatter = calendarFormatter(timeZone);
     sync(ctx);
   },
   rebind(): void {

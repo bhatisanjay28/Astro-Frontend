@@ -154,7 +154,11 @@ export function installKundliReport(page: HTMLElement, form: HTMLFormElement) {
       [t.dKaal, kaal.present ? (kaal.type ?? t.vPresent) : t.vNot, ""],
       [
         t.dSadeSati,
-        sati.in_sade_sati ? t.ssRunPre + sati.phase + t.ssRunPost : t.ssNotRun,
+        sati.retrograde_gap
+          ? t.ssPaused
+          : sati.in_sade_sati
+            ? t.ssRunPre + sati.phase + t.ssRunPost
+            : t.ssNotRun,
         sati.current
           ? t.ssWinPre + windowText(sati.current) + t.ssWinPost
           : sati.next

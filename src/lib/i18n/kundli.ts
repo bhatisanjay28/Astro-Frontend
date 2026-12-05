@@ -64,6 +64,7 @@ export const KUNDLI: Record<
     ssRunPre: string;
     ssRunPost: string;
     ssNotRun: string;
+    ssPaused: string;
     ssSatPre: string;
     ssMid: string;
     ssSatPost: string;
@@ -129,6 +130,7 @@ export const KUNDLI: Record<
     ssRunPre: "Running — phase ",
     ssRunPost: " of 3",
     ssNotRun: "Not running",
+    ssPaused: "Sade Sati pause",
     ssSatPre: "Saturn in ",
     ssMid: " vs natal Moon in ",
     ssSatPost: ".",
@@ -205,6 +207,7 @@ export const KUNDLI: Record<
     ssRunPre: "चल रही है — चरण ",
     ssRunPost: "/3",
     ssNotRun: "नहीं चल रही",
+    ssPaused: "साढ़े साती में विराम",
     ssSatPre: "शनि ",
     ssMid: " राशि में बनाम जन्म-चंद्र ",
     ssSatPost: " राशि में।",
