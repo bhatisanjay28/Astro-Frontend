@@ -54,8 +54,6 @@ const T = hi
       vikram: "विक्रम",
       shaka: "शक",
       dayEnd: " (दिन-अंत)",
-      provisional:
-        "सूर्योदय और सूर्यास्त के बीच दिन को आठ समान भागों में बाँटकर गणना की गई। ज्योतिषी की समीक्षा बाकी है।",
       nextDay: " (अगला दिन)",
     }
   : {
@@ -90,8 +88,6 @@ const T = hi
       vikram: "Vikram",
       shaka: "Shaka",
       dayEnd: " (day end)",
-      provisional:
-        "Calculated by dividing daylight into eight equal parts. Jyotishi review is pending.",
       nextDay: " (next day)",
     };
 ---
@@ -301,7 +297,7 @@ const T = hi
             '<div class="limb-block"><h4>' + T.karana + "</h4>" + limbRows(p.karana) + "</div>";
           var segs = [p.rahu_kaal, p.yamaganda, p.gulika, p.abhijit, p.brahma_muhurta];
           segsEl.innerHTML = segs.map(function (s) {
-            return '<div class="seg ' + (s.verified ? "verified" : "unverified") + '"><div class="sn">' + s.name + '</div><div class="st">' + fmt(s.start, tz) + " – " + fmt(s.end, tz) + '</div><div class="ss">' + (s.verified ? "" : T.provisional) + "</div></div>";
+            return '<div class="seg"><div class="sn">' + s.name + '</div><div class="st">' + fmt(s.start, tz) + " – " + fmt(s.end, tz) + '</div></div>';
           }).join("");
         })
         .catch(function (error) {
@@ -396,10 +392,8 @@ const T = hi
   .limb-row .lt { color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .segments { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .seg { background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-3); }
-  .seg.unverified { border-color: var(--border-gold-soft); }
   .seg .sn { color: var(--ivory); font-weight: 500; font-size: 14px; }
   .seg .st { color: var(--text-muted); font-size: 13px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .seg .ss { color: var(--text-faint); font-size: 11px; }
   /* Monthly calendar */
   .pd.cal-mode .pd-grid,
   .pd.cal-mode .pd-error,

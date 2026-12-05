@@ -5,7 +5,7 @@ import PlaceField from "../components/PlaceField.astro";
 /**
  * /matching — Guna Milan (Ashtakoota 36) + Manglik UI (Epic 4.3).
  * The page is a thin renderer: POST /api/v1/kundli/match does everything
- * (D12). Honest fail-soft; verification status surfaced (P11).
+ * (D12). Renders the report and explains the scoring method.
  * S24: the /hi twin renders this same body via the page path — labels and
  * the JS-injected result lines follow the page language (MATCHING dict).
  */
@@ -259,7 +259,7 @@ const GIRL = {
             detailRow(rowBoyManglik, manglikProfile(m.boy)) +
             detailRow(rowGirlManglik, manglikProfile(m.girl)) +
             detailRow(rowReading, resultText.manglik.compare[m.active_count]) +
-            "<p class='flagline'>" + esc(resultText.review) + "</p>";
+            "<p class='flagline'>" + esc(resultText.guidance) + "</p>";
 
           // consent-gated analytics; no-op unless GA4 is loaded
           if (window.vyTrack) window.vyTrack("calculator_used", { tool: "match" });

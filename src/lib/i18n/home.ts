@@ -179,8 +179,7 @@ export const HOME: Record<
     soon: "Coming soon..!",
     calcKicker: "Free Tools",
     calcH2: "Astrology & Numerology Calculators",
-    calcSub:
-      "Tier 1 verified calculators with instant results, plain-language explanations, and zero login barrier.",
+    calcSub: "Get instant results with plain-language explanations. No login required.",
     calcSearch: "Search calculators…",
     calcSearchAria: "Search calculators",
     astroKicker: "Astrologer Directory",
@@ -371,7 +370,7 @@ export const HOME: Record<
     soon: "शीघ्र आ रहा है..!",
     calcKicker: "मुफ्त यंत्र",
     calcH2: "ज्योतिष और अंकज्योतिष गणना यंत्र",
-    calcSub: "तुरंत परिणाम देने वाले, सरल भाषा में व्याख्या करने वाले प्रमाणित यंत्र — कोई लॉगिन नहीं।",
+    calcSub: "तुरंत परिणाम और सरल भाषा में व्याख्या पाएँ। लॉगिन की ज़रूरत नहीं।",
     calcSearch: "यंत्र खोजें…",
     calcSearchAria: "गणना यंत्र खोजें",
     astroKicker: "ज्योतिषी निर्देशिका",

@@ -185,9 +185,6 @@ export function renderCalculatorResult(
   for (const card of spec.details ?? []) html += cardHtml(card);
   html += leftoverHtml(data, hide);
 
-  if (data.verified === false) {
-    html += `<p class="flagline">${esc(calcTr("Tables follow widely published variants — treat results as indicative."))}</p>`;
-  }
   if (data.for_fun === true) {
     html += `<p class="flagline">${esc(calcTr("For entertainment only."))}</p>`;
   }

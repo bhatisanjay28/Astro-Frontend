@@ -144,8 +144,8 @@ export const MATCH_RESULT = {
     },
     method:
       "North Indian Ashtakoota with Lahiri Moon positions. Varna, Vashya and Gana use the bride and groom roles. The total adds the eight raw scores. Any dosha exception is shown alongside its score.",
-    review:
-      "Use this report as a traditional guide. A qualified astrologer can review both full charts, including the 7th house, Navamsha and dasha timing.",
+    guidance:
+      "Use this report as a traditional guide. Compatibility scoring and Manglik cancellation rules vary across traditions.",
     bands: {
       below_18: "Below the traditional 18-point threshold",
       from_18: "Middle score band",
@@ -247,8 +247,8 @@ export const MATCH_RESULT = {
     },
     method:
       "यह उत्तर भारतीय अष्टकूट पद्धति है। चंद्र स्थिति के लिए लाहिड़ी अयनांश लिया गया है। वर्ण, वश्य और गण में वर-वधू का क्रम मायने रखता है। कुल में आठों कूटों के मूल अंक जुड़ते हैं। दोष का परिहार उसी कूट के साथ दिखाया जाता है।",
-    review:
-      "इस रिपोर्ट को पारंपरिक मार्गदर्शन के रूप में देखें। योग्य ज्योतिषी से दोनों की पूरी कुंडलियों के सातवें भाव, नवांश और दशा काल की समीक्षा कराएँ।",
+    guidance:
+      "इस रिपोर्ट को पारंपरिक मार्गदर्शन के रूप में देखें। अलग-अलग परंपराओं में गुण मिलान और मंगल दोष रद्द होने के नियम अलग हो सकते हैं।",
     bands: {
       below_18: "पारंपरिक 18 अंक की सीमा से कम",
       from_18: "मध्यम अंक श्रेणी",

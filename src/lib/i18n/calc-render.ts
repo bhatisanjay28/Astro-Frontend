@@ -250,8 +250,6 @@ export const CALC_HI: Record<string, string> = {
 
   /* renderer chrome */
   "Basis: ": "आधार: ",
-  "Tables follow widely published variants — treat results as indicative.":
-    "तालिकाएँ प्रकाशित प्रचलित रूपों का पालन करती हैं — परिणामों को संकेतात्मक मानें।",
   "For entertainment only.": "केवल मनोरंजन के लिए।",
 };
 
