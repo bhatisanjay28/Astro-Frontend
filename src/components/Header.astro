@@ -16,7 +16,10 @@
  * S24: withLang() (lib/i18n.ts) keeps EVERY twin route in the visitor's
  * language — on /hi pages all tab/mega/drawer hrefs carry the /hi prefix and
  * labels/descriptions render their Hindi twins (label_hi / hi / hi_desc /
- * title_hi); on EN pages everything is unchanged.
+ * title_hi); on EN pages everything is unchanged. Owner fix 2026-12-05: the
+ * EN mega panel no longer appends the Hindi twin beside each label (the
+ * dual-language rows stretched the Free-Calculators panel out of alignment) —
+ * EN pages now show EN labels only in the mega menu.
  */
 import { NAV_TABS, withLang } from "../data/navigation";
 import type { Lang } from "../lib/i18n";
@@ -102,7 +105,6 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
                                 <a class="mm-link" href={hp(l.href)}>
                                   <span class="mm-row">
                                     <span class={`mm-label ${hi ? "hi-text" : ""}`}>{hi ? (l.hi ?? l.label) : l.label}</span>
-                                    {!hi && l.hi && <span class="mm-hi hi-text" lang="hi">{l.hi}</span>}
                                   </span>
                                   {(hi ? l.hi_desc ?? l.desc : l.desc) && (
                                     <span class={`mm-desc ${hi ? "hi-text" : ""}`}>{hi ? (l.hi_desc ?? l.desc) : l.desc}</span>
@@ -321,11 +323,6 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
     white-space: nowrap;
   }
   .mm-link:hover .mm-label { color: var(--gold); }
-  .mm-hi {
-    color: var(--text-faint);
-    font-size: 12.5px;
-    white-space: nowrap;
-  }
   .mm-desc {
     display: block;
     margin-top: 2px;
