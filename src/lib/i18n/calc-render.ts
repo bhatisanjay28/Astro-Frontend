@@ -238,7 +238,7 @@ export const CALC_HI: Record<string, string> = {
   Rulers: "स्वामी",
   "Shared ruler": "साझा स्वामी",
   " (traditional — disputed by modern astrologers)": " (पारंपरिक — आधुनिक ज्योतिषियों द्वारा विवादित)",
-  "Overall compatibility": "समग्र अनुकूलता",
+  "Vyotish’s editorial score": "Vyotish का संपादकीय स्कोर",
   "Interpretive method — scores sit in an honest 35–95 range.":
     "व्याख्यात्मक पद्धति — स्कोर ईमानदार 35–95 परिसर में रहते हैं।",
   "How the two signs compare": "दोनों राशियों की तुलना",

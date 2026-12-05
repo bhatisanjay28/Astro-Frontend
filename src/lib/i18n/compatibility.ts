@@ -5,6 +5,61 @@
  */
 import type { Lang } from "../i18n";
 
+export const ZC_METHOD = {
+  en: {
+    why: "Why this score",
+    angle: "Sign distance",
+    elements: {
+      same: "Same element",
+      complementary: "Complementary elements",
+      cross: "Different elements",
+      contrary: "Contrasting elements",
+    },
+    rulers: "Traditional rulers",
+    summary: "About the score",
+    findSign: "Find your Sun sign",
+    detail:
+      "Vyotish compares the distance between two Western tropical Sun signs in 30° steps. Aspect base points are 80 for the same sign, 54 for adjacent signs, 78 for a sextile, 45 for a square, 88 for a trine, 48 for a quincunx and 62 for an opposition. Fire with air and earth with water add 3 points. Fire with water and earth with air subtract 3. Other combinations add 0. In each direction, a traditional ruler’s exaltation in the other sign adds 3, and detriment or fall subtracts 4. Together those two adjustments are limited to −6 to +5. Different signs with a shared traditional ruler add 2, or 1 when their modern rulers differ. Same-sign pairs skip ruler adjustments. The scale is capped at 35–95 points. Modality and polarity describe the pairing.",
+    limit:
+      "This editorial score is for reflection and entertainment. For a traditional birth-chart comparison, use Kundli Matching. Relationship choices depend on your experience together.",
+    englishReading: "",
+    categories: {
+      love: "Love",
+      sexual: "Sexual compatibility",
+      friendship: "Friendship",
+      communication: "Communication",
+      trust: "Trust",
+      emotional: "Emotional compatibility",
+    },
+  },
+  hi: {
+    why: "यह स्कोर क्यों?",
+    angle: "राशियों के बीच की दूरी",
+    elements: {
+      same: "एक ही तत्व",
+      complementary: "पूरक तत्व",
+      cross: "अलग तत्व",
+      contrary: "विपरीत स्वभाव वाले तत्व",
+    },
+    rulers: "पारंपरिक राशि स्वामी",
+    summary: "स्कोर कैसे बनता है?",
+    findSign: "अपनी सूर्य राशि जानें",
+    detail:
+      "Vyotish पाश्चात्य ट्रॉपिकल सूर्य राशियों की दूरी 30° के चरणों में देखता है। आधार अंक हैं: एक ही राशि 80, पड़ोसी राशियाँ 54, 60° पर 78, 90° पर 45, 120° पर 88, 150° पर 48 और 180° पर 62। अग्नि–वायु और पृथ्वी–जल में 3 अंक जुड़ते हैं। अग्नि–जल और पृथ्वी–वायु में 3 अंक घटते हैं। बाकी संयोजनों में कोई बदलाव नहीं होता। दोनों दिशाओं में एक राशि का पारंपरिक स्वामी दूसरे की राशि में उच्च हो तो 3 अंक जुड़ते हैं। अपनी राशि के विपरीत या नीच राशि में हो तो 4 अंक घटते हैं। इन दोनों दिशाओं का कुल बदलाव −6 से +5 के बीच रहता है। अलग राशियों के साझा पारंपरिक स्वामी के लिए 2 अंक जुड़ते हैं। आधुनिक स्वामी अलग हों तो 1 अंक जुड़ता है। एक ही राशि के लिए स्वामी वाले बदलाव लागू नहीं होते। अंतिम पैमाना 35–95 अंक है। राशि के गुण और ध्रुवीयता जोड़ी का वर्णन करते हैं।",
+    limit:
+      "यह स्कोर विचार और मनोरंजन के लिए Vyotish का बनाया हुआ पैमाना है। पारंपरिक जन्म-कुंडली की तुलना के लिए कुंडली मिलान खोलें। रिश्ते के फैसले अपने साझा अनुभव के आधार पर लें।",
+    englishReading: "इस समय इस जोड़ी की विस्तृत व्याख्या और सुझाव अंग्रेज़ी में दिखाए जा रहे हैं।",
+    categories: {
+      love: "प्रेम",
+      sexual: "यौन अनुकूलता",
+      friendship: "मैत्री",
+      communication: "संवाद",
+      trust: "विश्वास",
+      emotional: "भावनात्मक अनुकूलता",
+    },
+  },
+} as const;
+
 export const COMPATIBILITY: Record<
   Lang,
   {
@@ -41,34 +96,34 @@ export const COMPATIBILITY: Record<
   en: {
     title: "Zodiac Sign Compatibility — Check Your Sun Sign Match | Vyotish",
     description:
-      "Pick two zodiac signs and see how compatible they are: love, sexual, friendship, communication, trust and emotional scores with an overall rating and original relationship tips for all 144 pairings.",
+      "Compare two Western Sun signs. See one editorial score, readings for love, sex, friendship, communication, trust and emotions, and practical tips.",
     crumbsRoot: "Astrology",
     crumbsCurrent: "Zodiac Sign Compatibility",
-    kicker: "Astrology · Sun signs",
+    kicker: "Western tropical Sun signs",
     h1: "Zodiac Sign Compatibility",
-    lede: "Choose your sign and your partner's sign to see an honest sun-sign reading: six compatibility scores, what each means for the two of you, and practical tips for the friction points. Same sign for both works too.",
+    lede: "Choose two Sun signs for one compatibility score, six relationship readings and practical tips for the pairing.",
     pickerAria: "Check compatibility",
-    yourSign: "Your sign",
-    chooseYour: "Choose your sign",
-    partnerSign: "Partner's sign",
-    chooseTheir: "Choose their sign",
+    yourSign: "Your Sun sign",
+    chooseYour: "Choose your Sun sign",
+    partnerSign: "Partner’s Sun sign",
+    chooseTheir: "Choose their Sun sign",
     swapAria: "Swap the two signs",
     check: "Check Compatibility",
     hint: "Choosing the same sign twice is allowed.",
     howAria: "How this works",
-    howH: "How the reading works",
+    howH: "How we calculate this",
     steps: [
       {
         h3: "Pick both signs",
         p: "Either order works — every pairing is symmetrical, so Aries & Cancer reads the same as Cancer & Aries.",
       },
       {
-        h3: "We compare the charts",
-        p: "The engine looks at the angle between the two signs, their elements, modes and ruling planets — the classical Western sun-sign method.",
+        h3: "We compare two Sun signs",
+        p: "The distance around the zodiac gives the starting score. The elements and traditional sign rulers adjust it.",
       },
       {
-        h3: "You get scores and tips",
-        p: "Six categories scored on an honest 35–95 scale, a short explanation for each, and tips written for this exact pairing.",
+        h3: "You get one score and practical tips",
+        p: "The overall score uses Vyotish’s 35–95 point scale. Six relationship readings describe where the pairing may find ease and where it may take effort.",
       },
     ],
     gridAria: "All pairings by sign",
@@ -88,34 +143,34 @@ export const COMPATIBILITY: Record<
   hi: {
     title: "राशियों की अनुकूलता — अपनी सूर्य राशि का मिलान देखें | Vyotish",
     description:
-      "दो राशियाँ चुनें और देखें कि वे कितनी अनुकूल हैं: प्रेम, मैत्री, संवाद, विश्वास और भावनात्मक स्कोर, समग्र रेटिंग और मौलिक संबंध सुझाव — सभी 144 जोड़ियों के लिए।",
+      "दो पाश्चात्य सूर्य राशियाँ चुनें। एक समग्र स्कोर, प्रेम, यौन अनुकूलता, मैत्री, संवाद, विश्वास व भावनाओं की व्याख्या और व्यावहारिक सुझाव देखें।",
     crumbsRoot: "ज्योतिष",
     crumbsCurrent: "राशियों की अनुकूलता",
-    kicker: "ज्योतिष · सूर्य राशियाँ",
+    kicker: "पाश्चात्य ट्रॉपिकल सूर्य राशियाँ",
     h1: "राशियों की अनुकूलता",
-    lede: "अपनी राशि और साथी की राशि चुनें और एक ईमानदार सूर्य-राशि वाचन देखें: छह अनुकूलता स्कोर, वे आप दोनों के लिए क्या अर्थ रखते हैं, और टकराव के बिंदुओं पर व्यावहारिक सुझाव। दोनों में एक ही राशि चुनना भी संभव है।",
+    lede: "दो सूर्य राशियाँ चुनें। एक समग्र स्कोर, संबंध के छह पहलुओं की व्याख्या और इस जोड़ी के लिए व्यावहारिक सुझाव देखें।",
     pickerAria: "अनुकूलता जाँचें",
-    yourSign: "आपकी राशि",
-    chooseYour: "अपनी राशि चुनें",
-    partnerSign: "साथी की राशि",
-    chooseTheir: "साथी की राशि चुनें",
+    yourSign: "आपकी सूर्य राशि",
+    chooseYour: "अपनी सूर्य राशि चुनें",
+    partnerSign: "साथी की सूर्य राशि",
+    chooseTheir: "साथी की सूर्य राशि चुनें",
     swapAria: "दोनों राशियाँ आपस में बदलें",
     check: "अनुकूलता देखें",
     hint: "दोनों में एक ही राशि चुनना भी संभव है।",
     howAria: "यह कैसे काम करता है",
-    howH: "वाचन कैसे बनता है",
+    howH: "स्कोर कैसे बनता है?",
     steps: [
       {
         h3: "दोनों राशियाँ चुनें",
         p: "कोई भी क्रम चलेगा — हर जोड़ी सममित है, इसलिए मेष और कर्क वैसा ही पढ़ा जाता है जैसा कर्क और मेष।",
       },
       {
-        h3: "हम कुंडलियों की तुलना करते हैं",
-        p: "इंजन दोनों राशियों के बीच के कोण, उनके तत्व, गुण और स्वामी ग्रह देखता है — पाश्चात्य सूर्य-राशि की शास्त्रीय पद्धति।",
+        h3: "हम दो सूर्य राशियों की तुलना करते हैं",
+        p: "राशि चक्र में दूरी से आधार अंक तय होते हैं। तत्व और पारंपरिक राशि स्वामी इन अंकों को बदलते हैं।",
       },
       {
-        h3: "आपको स्कोर और सुझाव मिलते हैं",
-        p: "छह विभागों के स्कोर ईमानदार 35–95 पैमाने पर, हर एक के लिए संक्षिप्त व्याख्या, और इसी जोड़ी के लिए लिखे गए सुझाव।",
+        h3: "एक स्कोर और व्यावहारिक सुझाव",
+        p: "समग्र स्कोर Vyotish के 35–95 अंकों के पैमाने पर है। छह पहलुओं की व्याख्या में इस जोड़ी की सहजता और प्रयास के बिंदु बताए गए हैं।",
       },
     ],
     gridAria: "राशि-वार सभी जोड़ियाँ",
@@ -135,7 +190,7 @@ export const COMPATIBILITY: Record<
 
 /**
  * S24 — /compatibility/[sign1]/[sign2] pair-page chrome. The reading itself
- * comes from the backend API (EN payload for now); these strings localize the
+ * comes from the backend API in the chosen language; these strings localize the
  * page around it, including the picker and the script-rendered states.
  */
 export const ZC_PAIR: Record<
@@ -177,12 +232,12 @@ export const ZC_PAIR: Record<
     ledeSame: (a) =>
       `Two ${a} partners — how the same sign pairs with itself, and where the similarities help or pinch.`,
     ledeDiff: (a, b) =>
-      `How ${a} and ${b} get along, scored honestly across six aspects of a relationship — with original tips for the friction points.`,
-    loading: "Reading the charts…",
+      `A Western Sun-sign reading for ${a} and ${b}, with an overall score and practical tips.`,
+    loading: "Loading the Sun-sign reading…",
     pickerAria: "Check another pair",
     pickerH: "Check another pairing",
-    yourSign: "Your sign",
-    partnerSign: "Partner's sign",
+    yourSign: "Your Sun sign",
+    partnerSign: "Partner’s Sun sign",
     swapAria: "Swap the two signs",
     check: "Check Compatibility",
     hint: "Choosing the same sign twice is allowed.",
@@ -206,12 +261,12 @@ export const ZC_PAIR: Record<
     ledeSame: (a) =>
       `दो ${a} साथी — एक ही राशि अपने आप से कैसे जुड़ती है, और समानताएँ कहाँ मदद करती हैं या चुभती हैं।`,
     ledeDiff: (a, b) =>
-      `${a} और ${b} कैसे मिलते हैं — संबंध के छह पहलुओं पर ईमानदार स्कोर, और टकराव के बिंदुओं पर मौलिक सुझाव।`,
-    loading: "कुंडलियाँ पढ़ी जा रही हैं…",
+      `${a} और ${b} की पाश्चात्य सूर्य-राशि की व्याख्या, एक समग्र स्कोर और व्यावहारिक सुझाव।`,
+    loading: "सूर्य-राशि की व्याख्या लोड हो रही है…",
     pickerAria: "दूसरी जोड़ी जाँचें",
     pickerH: "दूसरी जोड़ी जाँचें",
-    yourSign: "आपकी राशि",
-    partnerSign: "साथी की राशि",
+    yourSign: "आपकी सूर्य राशि",
+    partnerSign: "साथी की सूर्य राशि",
     swapAria: "दोनों राशियाँ आपस में बदलें",
     check: "अनुकूलता देखें",
     hint: "दोनों में एक ही राशि चुनना भी संभव है।",

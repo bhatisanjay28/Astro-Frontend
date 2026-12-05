@@ -3,8 +3,7 @@
  * S-ZC-3). Results come from the backend API (D12 thin renderer); scores are
  * never recomputed or invented here. Mirrored sign orders 404 — canonical
  * wheel-order pages are the only URLs.
- * S24: chrome + picker strings from the dict; /hi twin renders Hindi chrome
- * (the API reading stays EN until the backend lang pass). */
+ * The /hi twin requests the Hindi edition of the pair reading. */
 import Base from "../../../layouts/Base.astro";
 import { langFromPath, withLang } from "../../../lib/i18n";
 import { ZC_PAIR } from "../../../lib/i18n/compatibility";
@@ -18,7 +17,6 @@ export function getStaticPaths() {
 }
 
 const { sign1, sign2 } = Astro.props as { sign1: ZodiacSignMeta; sign2: ZodiacSignMeta };
-const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
 const lang = langFromPath(Astro.url.pathname);
 const t = ZC_PAIR[lang];
 const hi = lang === "hi";
@@ -31,7 +29,7 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
 ---
 
 <Base title={t.title(n1, n2)} description={t.description(n1, n2)}>
-  <nav class="zc-crumbs" aria-label="Breadcrumb">
+  <nav class="zc-crumbs" aria-label={hi ? "ब्रेडक्रंब" : "Breadcrumb"}>
     <a href={withLang("/astrology", here)}>{t.crumbsRoot}</a> <span aria-hidden="true">/</span>
     <a href={withLang("/compatibility", here)}>{t.crumbsHub}</a> <span aria-hidden="true">/</span>
     <span aria-current="page">{pairLabel}</span>
@@ -58,29 +56,29 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
       <h2>{t.pickerH}</h2>
       <form data-zc-picker>
         <div class="zc-fields">
-          <label>
-            <span>{t.yourSign}</span>
-            <select name="sign1" required>
+          <div class="zc-field">
+            <label for="zc-your-sun-sign">{t.yourSign}</label>
+            <select id="zc-your-sun-sign" name="sign1" required>
               {ZODIAC_SIGNS.map((s) => (
                 <option value={s.slug} selected={s.slug === sign1.slug}>
                   {optLabel(s)}
                 </option>
               ))}
             </select>
-          </label>
+          </div>
           <button type="button" class="zc-swap" data-zc-swap aria-label={t.swapAria}>
             ⇄
           </button>
-          <label>
-            <span>{t.partnerSign}</span>
-            <select name="sign2" required>
+          <div class="zc-field">
+            <label for="zc-partner-sun-sign">{t.partnerSign}</label>
+            <select id="zc-partner-sun-sign" name="sign2" required>
               {ZODIAC_SIGNS.map((s) => (
                 <option value={s.slug} selected={s.slug === sign2.slug}>
                   {optLabel(s)}
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         </div>
         <button type="submit" class="zc-check">{t.check}</button>
         <p class="zc-hint">{t.hint}</p>
@@ -101,7 +99,8 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
   import { ZC_PAIR } from "../../../lib/i18n/compatibility";
 
   // S24 — chrome language follows the served page (Base sets <html lang>).
-  const T = ZC_PAIR[document.documentElement.lang === "hi" ? "hi" : "en"];
+  const lang = document.documentElement.lang === "hi" ? "hi" : "en";
+  const T = ZC_PAIR[lang];
 
   const region = document.querySelector<HTMLElement>("[data-zc-result]");
   const form = document.querySelector<HTMLFormElement>("[data-zc-picker]");
@@ -113,8 +112,9 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
 
   function setState(html: string, busy: boolean): void {
     if (!region) return;
-    region.setAttribute("aria-busy", String(busy));
+    if (busy) region.setAttribute("aria-busy", "true");
     region.innerHTML = html;
+    if (!busy) region.setAttribute("aria-busy", "false");
   }
 
   function failState(message: string, retry: boolean): void {
@@ -134,14 +134,14 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
     setState(`<div class="zc-state zc-loading"><p>${esc(T.loading)}</p></div>`, true);
     try {
       const res = await fetch(
-        `${apiBase}/api/v1/compatibility/signs/pair?sign1=${encodeURIComponent(sign1)}&sign2=${encodeURIComponent(sign2)}`,
+        `${apiBase}/api/v1/compatibility/signs/pair?sign1=${encodeURIComponent(sign1)}&sign2=${encodeURIComponent(sign2)}&lang=${lang}`,
       );
       const json = (await res.json().then((j) => ({ ok: res.ok, j }))) as {
         ok: boolean;
         j: { data?: ZcPairPayload; error?: { code: string; message: string } };
       };
       if (json.ok && json.j.data) {
-        setState(renderPairResult(json.j.data), false);
+        setState(renderPairResult(json.j.data, lang), false);
         const w = window as unknown as { vyTrack?: (event: string, props: unknown) => void };
         w.vyTrack?.("compatibility_checked", { pair: json.j.data.pair });
       } else if (res.status === 503 || json.j.error?.code === "content_unavailable") {
@@ -209,8 +209,8 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
   }
   .zc-picker h2 { color: var(--ivory); font-size: 16px; font-weight: 500; margin-bottom: var(--space-3); }
   .zc-fields { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; }
-  .zc-fields label { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; }
-  .zc-fields label span { color: var(--text-dim); font-size: 12.5px; }
+  .zc-field { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; }
+  .zc-field label { color: var(--text-dim); font-size: 12.5px; }
   .zc-fields select {
     min-height: var(--target-min); padding: 0 var(--space-3);
     background: var(--color-tint, var(--bg-page)); border: 1px solid var(--color-border-strong);
@@ -219,6 +219,7 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
   .zc-fields select:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
   @media (max-width: 480px) {
     .zc-fields { flex-direction: column; align-items: stretch; }
+    .zc-field { flex-basis: auto; }
     .zc-swap { align-self: center; margin: -6px 0; }
   }
   .zc-swap {
@@ -248,8 +249,7 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
   [data-zc-result] .zc-state { padding: var(--space-5) 0; color: var(--text-muted); }
   [data-zc-result] .zc-error p { margin-bottom: var(--space-3); }
 
-  /* Verdict card — site pattern (calculator-renderer B1): primary fill, on-primary
-     ink, band word in a white-outline chip; band colour stays on category cards. */
+  /* Verdict card — site pattern (calculator-renderer B1). */
   [data-zc-result] .zc-overall {
     display: flex; gap: var(--space-5); align-items: center; flex-wrap: wrap;
     background: var(--color-primary); color: var(--color-on-primary);
@@ -270,7 +270,6 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
     font-size: 12px; font-weight: 600;
     background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.35);
   }
-  [data-zc-result] .zc-unverified { color: inherit; opacity: 0.85; font-size: 12px; margin-top: var(--space-2); }
   [data-zc-result] .zc-verdict { color: inherit; font-size: 14.5px; font-weight: 500; line-height: 1.55; }
   [data-zc-result] .zc-band-note { color: inherit; opacity: 0.85; font-size: 13px; margin-top: 6px; }
 
@@ -296,13 +295,9 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
   }
   [data-zc-result] .zc-cat-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
   [data-zc-result] .zc-cat-head h3 { color: var(--ivory); font-size: 14px; font-weight: 500; }
-  [data-zc-result] .zc-cat-score { font-size: 20px; font-weight: 700; color: var(--ivory); white-space: nowrap; }
-  [data-zc-result] .zc-score-max { font-size: 11px; font-weight: 400; color: var(--text-dim); }
-  [data-zc-result] .zc-bar { height: 6px; background: var(--color-tint, var(--bg-page)); border-radius: 999px; margin: var(--space-2) 0; overflow: hidden; }
-  [data-zc-result] .zc-bar-fill { height: 100%; border-radius: 999px; background: var(--gold); }
-  [data-zc-result] .zc-cat-text { color: var(--text-muted); font-size: 13px; line-height: 1.65; }
+  [data-zc-result] .zc-cat-text { margin-top: var(--space-2); color: var(--text-muted); font-size: 13px; line-height: 1.65; }
 
-  [data-zc-result] .zc-tips { margin: 0; padding-inline-start: var(--space-5); color: var(--text-muted); font-size: 13.5px; line-height: 1.7; }
+  [data-zc-result] :is(.zc-tips, .zc-score-factors) { margin: 0; padding-inline-start: var(--space-5); color: var(--text-muted); font-size: 13.5px; line-height: 1.7; }
   [data-zc-result] .zc-tips li + li { margin-top: var(--space-2); }
   [data-zc-result] .zc-tips li::marker { color: var(--color-primary); font-weight: 600; }
 
@@ -312,10 +307,7 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
     background: var(--color-tint, var(--bg-raised));
   }
   [data-zc-result] .zc-method, [data-zc-result] .zc-disclaimer { color: var(--text-dim); font-size: 12.5px; line-height: 1.6; }
+  [data-zc-result] .zc-method summary { cursor: pointer; padding-block: var(--space-2); }
   [data-zc-result] .zc-disclaimer { margin-top: var(--space-2); }
-
-  /* Band accents on category cards only — theme-aware status tokens (AA in light + dark). */
-  [data-zc-result] .zc-cat.zc-band-excellent, [data-zc-result] .zc-cat.zc-band-strong { border-color: var(--color-auspicious-text); }
-  [data-zc-result] .zc-cat.zc-band-mixed { border-color: var(--color-warning); }
-  [data-zc-result] .zc-cat.zc-band-challenging, [data-zc-result] .zc-cat.zc-band-very-challenging { border-color: var(--color-inauspicious-text); }
+  [data-zc-result] .zc-matching-link { display: inline-block; padding-block: var(--space-2); color: var(--color-text); text-decoration: underline; }
 </style>

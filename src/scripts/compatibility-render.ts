@@ -5,17 +5,17 @@
  * [data-zc-result] (JS-injected nodes never match Astro scoped CSS — the
  * established root-cause fix for "alignment" bugs).
  *
- * The frontend never invents astrology copy: verdicts, explanations, tips,
- * the disclaimer and the method note all come from the API (D12). Scores are
- * rendered as authored by the backend engine; nothing is recomputed here.
- * S24 P4: the renderer's own chrome (chip labels, band words, section
- * titles) follows the page language; API payload text stays EN until the
- * backend learns ?lang=hi (P5).
+ * Pair readings and the score breakdown come from the API.
  */
+import type { Lang } from "../lib/i18n";
 import { calcTr } from "../lib/i18n/calc-render";
+import { COMPATIBILITY, ZC_METHOD } from "../lib/i18n/compatibility";
+
+type CategoryKey = keyof (typeof ZC_METHOD)["en"]["categories"];
 
 export interface ZcPairPayload {
   pair: string;
+  language?: Lang;
   requested: { sign1: string; sign2: string };
   facts: {
     aspect: string;
@@ -28,11 +28,16 @@ export interface ZcPairPayload {
     shared_ruler: { planet: string; disputed: boolean } | null;
   };
   overall: { score: number; band: string; band_note: string; verdict: string };
+  score_factors?: {
+    aspect_base: number;
+    element_relation: keyof (typeof ZC_METHOD)["en"]["elements"];
+    element_points: number;
+    ruler_points: number;
+  };
   categories: Array<{ key: string; label: string; score: number; explanation: string }>;
   tips: string[];
   disclaimer: string;
   method_note: string;
-  verified: boolean;
 }
 
 export function esc(s: unknown): string {
@@ -41,81 +46,110 @@ export function esc(s: unknown): string {
   });
 }
 
-function bandClass(band: string): string {
-  // band stays EN here — it keys the CSS class (zc-band-excellent …)
-  return band.toLowerCase().replace(/\s+/g, "-");
-}
-
 function chip(label: string, value: string): string {
   return `<span class="zc-chip"><span class="zc-chip-label">${esc(label)}</span> ${esc(value)}</span>`;
 }
 
-function factChips(facts: ZcPairPayload["facts"]): string {
+const HINDI_FACTS: Record<string, string> = {
+  conjunction: "युति",
+  semisextile: "अर्ध-षडंश",
+  sextile: "षडंश",
+  square: "वर्ग",
+  trine: "त्रिकोण",
+  quincunx: "क्विनकंक्स",
+  opposition: "आमने-सामने",
+  Fire: "अग्नि",
+  Earth: "पृथ्वी",
+  Air: "वायु",
+  Water: "जल",
+  Cardinal: "चर",
+  Fixed: "स्थिर",
+  Mutable: "द्विस्वभाव",
+  Yang: "यांग",
+  Yin: "यिन",
+};
+
+function factChips(facts: ZcPairPayload["facts"], lang: Lang): string {
+  const translate = (value: string) => HINDI_FACTS[value] ?? calcTr(value);
+  const fact = (value: string, separator: string) =>
+    lang === "hi" ? value.split(separator).map(translate).join(separator) : value;
   // Raw values — chip() escapes once; do NOT pre-escape (double-escape bug).
-  let html = chip(calcTr("Aspect"), `${facts.aspect} · ${facts.degrees}°`);
-  html += chip(calcTr("Elements"), facts.element_pair);
-  html += chip(calcTr("Modes"), facts.modality_pair);
-  html += chip(calcTr("Polarity"), facts.polarity_pair);
-  html += chip(calcTr("Rulers"), facts.rulers);
+  let html = chip(calcTr("Aspect"), `${fact(facts.aspect, " × ")} · ${facts.degrees}°`);
+  html += chip(calcTr("Elements"), fact(facts.element_pair, " × "));
+  html += chip(calcTr("Modes"), fact(facts.modality_pair, " × "));
+  html += chip(calcTr("Polarity"), fact(facts.polarity_pair, " × "));
+  html += chip(calcTr("Rulers"), fact(facts.rulers, " / "));
   if (facts.shared_ruler) {
     const disputed = facts.shared_ruler.disputed
       ? calcTr(" (traditional — disputed by modern astrologers)")
       : "";
-    html += chip(calcTr("Shared ruler"), `${facts.shared_ruler.planet}${disputed}`);
+    html += chip(calcTr("Shared ruler"), `${calcTr(facts.shared_ruler.planet)}${disputed}`);
   }
   return html;
 }
 
-function categoryCard(cat: ZcPairPayload["categories"][number]): string {
-  const pct = Math.max(0, Math.min(100, cat.score));
-  // Band thresholds here MUST mirror the backend bandFor() (85/70/55/40) —
-  // styling-only coupling; if the backend bands ever change, update this too.
-  const band =
-    cat.score >= 85
-      ? "Excellent"
-      : cat.score >= 70
-        ? "Strong"
-        : cat.score >= 55
-          ? "Mixed"
-          : cat.score >= 40
-            ? "Challenging"
-            : "Very challenging";
+function categoryCard(
+  cat: ZcPairPayload["categories"][number],
+  lang: Lang,
+  readingLang: Lang,
+): string {
+  const label = ZC_METHOD[lang].categories[cat.key as CategoryKey] ?? cat.label;
   return `
-    <div class="zc-cat zc-band-${bandClass(band)}">
+    <div class="zc-cat">
       <div class="zc-cat-head">
-        <h3>${esc(cat.label)}</h3>
-        <span class="zc-cat-score">${cat.score}<span class="zc-score-max">/95</span></span>
+        <h3>${esc(label)}</h3>
       </div>
-      <div class="zc-bar" aria-hidden="true"><div class="zc-bar-fill" style="width:${pct}%"></div></div>
-      <p class="zc-cat-text">${esc(cat.explanation)}</p>
+      <p class="zc-cat-text" lang="${readingLang}">${esc(cat.explanation)}</p>
     </div>`;
 }
 
+function scoreReasons(payload: ZcPairPayload, lang: Lang): string {
+  const factors = payload.score_factors;
+  if (!factors) return "";
+  const t = ZC_METHOD[lang];
+  const aspect = lang === "hi" ? HINDI_FACTS[payload.facts.aspect] : payload.facts.aspect;
+  const signed = (points: number) => (points > 0 ? `+${points}` : String(points));
+  return `
+    <h2 class="zc-section-title">${esc(t.why)}</h2>
+    <ul class="zc-score-factors">
+      <li>${esc(t.angle)} (${esc(aspect)}, ${esc(payload.facts.degrees)}°) · ${esc(factors.aspect_base)}</li>
+      <li>${esc(t.elements[factors.element_relation])} · ${esc(signed(factors.element_points))}</li>
+      ${factors.ruler_points === 0 ? "" : `<li>${esc(t.rulers)} · ${esc(signed(factors.ruler_points))}</li>`}
+    </ul>`;
+}
+
 /** Renders the full success payload. Returns the HTML string. */
-export function renderPairResult(payload: ZcPairPayload): string {
+export function renderPairResult(payload: ZcPairPayload, lang: Lang): string {
   const ov = payload.overall;
+  const t = ZC_METHOD[lang];
+  const readingLang = payload.language === "hi" ? "hi" : "en";
   const html = `
     <div class="zc-overall">
       <div class="zc-score-block">
-        <span class="zc-score-value">${ov.score}</span><span class="zc-score-range">/ 95</span>
+        <span class="zc-score-value">${esc(ov.score)}</span><span class="zc-score-range">/ 95</span>
       </div>
       <div class="zc-overall-copy">
-        <p class="zc-eyebrow">${esc(calcTr("Overall compatibility"))}</p>
+        <p class="zc-eyebrow">${esc(calcTr("Vyotish’s editorial score"))}</p>
         <p class="zc-band-line"><span class="zc-band-chip">${esc(calcTr(ov.band))}</span></p>
-        <p class="zc-verdict">${esc(ov.verdict)}</p>
-        <p class="zc-band-note">${esc(ov.band_note)}</p>
-        ${payload.verified ? "" : `<p class="zc-unverified">${esc(calcTr("Interpretive method — scores sit in an honest 35–95 range."))}</p>`}
+        ${lang !== readingLang && t.englishReading ? `<p class="zc-band-note">${esc(t.englishReading)}</p>` : ""}
+        <p class="zc-verdict" lang="${readingLang}">${esc(ov.verdict)}</p>
+        <p class="zc-band-note" lang="${readingLang}">${esc(ov.band_note)}</p>
       </div>
     </div>
-    <div class="zc-facts">${factChips(payload.facts)}</div>
-    ${payload.facts.ruler_note ? `<p class="zc-ruler-note">${esc(payload.facts.ruler_note)}</p>` : ""}
+    ${scoreReasons(payload, lang)}
+    <div class="zc-facts">${factChips(payload.facts, lang)}</div>
+    ${payload.facts.ruler_note ? `<p class="zc-ruler-note" lang="${readingLang}">${esc(payload.facts.ruler_note)}</p>` : ""}
     <h2 class="zc-section-title">${esc(calcTr("How the two signs compare"))}</h2>
-    <div class="zc-cats">${payload.categories.map(categoryCard).join("")}</div>
+    <div class="zc-cats">${payload.categories.map((cat) => categoryCard(cat, lang, readingLang)).join("")}</div>
     <h2 class="zc-section-title">${esc(calcTr("Relationship tips for this pairing"))}</h2>
-    <ul class="zc-tips">${payload.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+    <ul class="zc-tips" lang="${readingLang}">${payload.tips.map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul>
     <div class="zc-note-strip">
-      <p class="zc-method">${esc(payload.method_note)}</p>
-      <p class="zc-disclaimer">${esc(payload.disclaimer)}</p>
+      <details class="zc-method">
+        <summary>${esc(t.summary)}</summary>
+        <p>${esc(t.detail)}</p>
+      </details>
+      <p class="zc-disclaimer">${esc(t.limit)}</p>
+      <a class="zc-matching-link" href="${lang === "hi" ? "/hi/matching" : "/matching"}">${esc(COMPATIBILITY[lang].vedicBtn)}</a>
     </div>`;
   return html;
 }

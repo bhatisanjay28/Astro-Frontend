@@ -7,7 +7,7 @@
  * go through withLang (the dynamic pair twins land with P3). */
 import Base from "../../layouts/Base.astro";
 import { langFromPath, withLang } from "../../lib/i18n";
-import { COMPATIBILITY } from "../../lib/i18n/compatibility";
+import { COMPATIBILITY, ZC_METHOD } from "../../lib/i18n/compatibility";
 import { canonicalPairs, ZODIAC_SIGNS } from "../../lib/zodiac-signs";
 
 const lang = langFromPath(Astro.url.pathname);
@@ -42,28 +42,29 @@ const pairCount = canonicalPairs().length;
     <section class="zc-picker" aria-label={t.pickerAria}>
       <form data-zc-picker>
         <div class="zc-fields">
-          <label class={hi ? "hi-text" : ""}>
-            <span>{t.yourSign}</span>
-            <select name="sign1" required>
+          <div class="zc-field">
+            <label for="zc-your-sun-sign" class={hi ? "hi-text" : ""}>{t.yourSign}</label>
+            <select id="zc-your-sun-sign" name="sign1" required>
               <option value="" selected disabled>{t.chooseYour}</option>
               {ZODIAC_SIGNS.map((s) => (
-                <option value={s.slug}>{hi ? s.hi : s.en} · {s.hi}</option>
+                <option value={s.slug}>{hi ? s.hi : s.en} · {hi ? s.en : s.hi}</option>
               ))}
             </select>
-          </label>
+          </div>
           <button type="button" class="zc-swap" data-zc-swap aria-label={t.swapAria}>⇄</button>
-          <label class={hi ? "hi-text" : ""}>
-            <span>{t.partnerSign}</span>
-            <select name="sign2" required>
+          <div class="zc-field">
+            <label for="zc-partner-sun-sign" class={hi ? "hi-text" : ""}>{t.partnerSign}</label>
+            <select id="zc-partner-sun-sign" name="sign2" required>
               <option value="" selected disabled>{t.chooseTheir}</option>
               {ZODIAC_SIGNS.map((s) => (
-                <option value={s.slug}>{hi ? s.hi : s.en} · {s.hi}</option>
+                <option value={s.slug}>{hi ? s.hi : s.en} · {hi ? s.en : s.hi}</option>
               ))}
             </select>
-          </label>
+          </div>
         </div>
         <button type="submit" class={`zc-check ${hi ? "hi-text" : ""}`} disabled>{t.check}</button>
         <p class={`zc-hint ${hi ? "hi-text" : ""}`}>{t.hint}</p>
+        <a class="zc-sun-sign-link" href={withLang("/calculators/sun-sign", Astro.url.pathname)}>{ZC_METHOD[lang].findSign}</a>
       </form>
     </section>
 
@@ -77,6 +78,10 @@ const pairCount = canonicalPairs().length;
           </li>
         ))}
       </ol>
+      <details class="zc-method-detail">
+        <summary>{ZC_METHOD[lang].summary}</summary>
+        <p>{ZC_METHOD[lang].detail}</p>
+      </details>
     </section>
 
     <section class="zc-grid-wrap" aria-label={t.gridAria}>
@@ -171,8 +176,8 @@ const pairCount = canonicalPairs().length;
     padding: var(--space-5);
   }
   .zc-fields { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; }
-  .zc-fields label { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; }
-  .zc-fields label span { color: var(--text-dim); font-size: 12.5px; }
+  .zc-field { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; }
+  .zc-field label { color: var(--text-dim); font-size: 12.5px; }
   .zc-fields select {
     min-height: var(--target-min); padding: 0 var(--space-3);
     background: var(--color-tint, var(--bg-page)); border: 1px solid var(--color-border-strong);
@@ -181,6 +186,7 @@ const pairCount = canonicalPairs().length;
   .zc-fields select:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
   @media (max-width: 480px) {
     .zc-fields { flex-direction: column; align-items: stretch; }
+    .zc-field { flex-basis: auto; }
     .zc-swap { align-self: center; margin: -6px 0; }
   }
   .zc-swap {
@@ -199,6 +205,9 @@ const pairCount = canonicalPairs().length;
   .zc-check:disabled { opacity: 0.5; cursor: not-allowed; }
   @media (max-width: 639px) { .zc-check { width: 100%; } }
   .zc-hint { color: var(--text-dim); font-size: 12.5px; margin-top: var(--space-2); }
+  .zc-sun-sign-link { display: inline-block; padding-block: var(--space-2); color: var(--color-text); text-decoration: underline; font-size: 13px; }
+  .zc-method-detail { margin-top: var(--space-4); color: var(--text-muted); }
+  .zc-method-detail summary { cursor: pointer; padding-block: var(--space-2); }
 
   .zc-how { margin-top: var(--space-7); }
   .zc-how h2 { color: var(--ivory); font-size: 18px; font-weight: 500; }

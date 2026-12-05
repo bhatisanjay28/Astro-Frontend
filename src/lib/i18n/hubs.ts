@@ -51,7 +51,7 @@ export const ASTROLOGY_HUB: Record<
         href: "/compatibility",
         title: "Zodiac Compatibility",
         title_hi: "राशि मैत्री",
-        desc: "Western sun-sign matching for all 144 pairings — love, trust, communication and emotional scores with original tips.",
+        desc: "Compare two Western Sun signs for one editorial score, six relationship readings and practical tips.",
         desc_hi:
           "पश्चिमी सूर्य-राशि मैत्री — सभी 144 जोड़ियों के प्रेम, भरोसा, संवाद और भावनात्मक स्कोर, मौलिक सुझावों के साथ।",
       },
