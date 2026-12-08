@@ -114,7 +114,7 @@ const subjects = t.subjects[kind];
   }
   <div class="sm:col-span-2">
     <label class={labelClass} for="bk-message">{t.message}</label>
-    <textarea class={inputClass} id="bk-message" name="message" rows="3"></textarea>
+    <textarea class={inputClass} id="bk-message" name="message" rows="3" maxlength="2000"></textarea>
   </div>
   <div class="sm:col-span-2" data-turnstile-slot data-turnstile-sitekey={turnstileSitekey}></div>
   <div class="sm:col-span-2">
@@ -161,8 +161,18 @@ const subjects = t.subjects[kind];
       ],
     });
     ts()?.ensure(form);
+    const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const defaultSubmitText = submitBtn?.textContent?.trim() ?? "";
+    let inFlight = false;
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (inFlight) return;
+      inFlight = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.setAttribute("aria-busy", "true");
+        submitBtn.textContent = t.sending;
+      }
       const apiBase =
         import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
       const kind = form.getAttribute("data-booking-kind") ?? "consultation";
@@ -175,22 +185,22 @@ const subjects = t.subjects[kind];
         email: get("email") || undefined,
         message: get("message") || undefined,
       };
-      const turnstileToken = await ts()?.getToken(form);
-      if (turnstileToken) payload.turnstile_token = turnstileToken;
-      if (kind === "puja") {
-        payload.puja_slug = slug || undefined;
-        payload.puja_name = get("puja_name") || undefined;
-        payload.gotra = get("gotra") || undefined;
-        payload.date = get("date") || undefined;
-        payload.location = get("location") || undefined;
-      } else {
-        payload.astrologer_slug = slug || undefined;
-        payload.topic = get("topic") || "General guidance";
-        payload.preferred_date = get("preferred_date") || undefined;
-        payload.preferred_time = get("preferred_time") || undefined;
-      }
       box.innerHTML = `<p class="font-body text-body-sm text-light-outline dark:text-dark-outline">${t.sending}</p>`;
       try {
+        const turnstileToken = await ts()?.getToken(form);
+        if (turnstileToken) payload.turnstile_token = turnstileToken;
+        if (kind === "puja") {
+          payload.puja_slug = slug || undefined;
+          payload.puja_name = get("puja_name") || undefined;
+          payload.gotra = get("gotra") || undefined;
+          payload.date = get("date") || undefined;
+          payload.location = get("location") || undefined;
+        } else {
+          payload.astrologer_slug = slug || undefined;
+          payload.topic = get("topic") || "General guidance";
+          payload.preferred_date = get("preferred_date") || undefined;
+          payload.preferred_time = get("preferred_time") || undefined;
+        }
         const res = await fetch(`${apiBase}${form.getAttribute("data-booking-endpoint")}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -214,6 +224,13 @@ const subjects = t.subjects[kind];
         window.vyTrack?.("booking_request_sent", { kind });
       } catch {
         box.innerHTML = `<p class="font-body text-body-sm text-error">${t.unreachable}</p>`;
+      } finally {
+        inFlight = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.removeAttribute("aria-busy");
+          submitBtn.textContent = defaultSubmitText;
+        }
       }
     });
   }

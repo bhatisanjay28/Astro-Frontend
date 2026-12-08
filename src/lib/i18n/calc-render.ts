@@ -10,8 +10,9 @@
  * classes keep the EN band words — only display text is translated.
  */
 
-/** true when the page is Hindi (client scripts run in the browser). */
+/** true when the page is Hindi (browser client scripts; safe in SSR). */
 export const isDocHi = (): boolean =>
+  typeof document !== "undefined" &&
   (document.documentElement.lang || "en").toLowerCase().startsWith("hi");
 
 export const CALC_HI: Record<string, string> = {
@@ -253,5 +254,8 @@ export const CALC_HI: Record<string, string> = {
   "For entertainment only.": "केवल मनोरंजन के लिए।",
 };
 
-/** Exact-match EN→HI for result-renderer strings; unknown strings pass through. */
-export const calcTr = (s: string): string => (isDocHi() ? (CALC_HI[s] ?? s) : s);
+/** Exact-match EN→HI for result-renderer strings; unknown strings pass through.
+ * Accepts an explicit lang so SSR renders (e.g. AUD-004 compatibility pairs)
+ * stay pure without touching document. */
+export const calcTr = (s: string, lang?: "en" | "hi"): string =>
+  (lang ? lang === "hi" : isDocHi()) ? (CALC_HI[s] ?? s) : s;

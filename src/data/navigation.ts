@@ -439,8 +439,16 @@ export const NAV_TABS: NavTab[] = [
         title: "Categories",
         title_hi: "श्रेणियाँ",
         links: [
-          { label: "Astrology Basics", hi: "ज्योतिष आधार", href: "/blog/category/basics" },
-          { label: "Panchang Guides", hi: "पंचांग गाइड", href: "/blog/category/panchang-guides" },
+          {
+            label: "Astrology Basics",
+            hi: "ज्योतिष आधार",
+            href: "/blog/category/vedic-astrology-basics",
+          },
+          {
+            label: "Panchang Guides",
+            hi: "पंचांग गाइड",
+            href: "/blog/category/panchang-hindu-calendar",
+          },
           { label: "RSS feed", hi: "RSS फ़ीड", href: "/blog/rss.xml" },
         ],
       },

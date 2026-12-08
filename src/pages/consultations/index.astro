@@ -8,7 +8,7 @@ import OfferStrip from "../../components/OfferStrip.astro";
  * when unset. Honest empty states throughout.
  * S24: the /hi twin renders this same body via the page path. */
 import Base from "../../layouts/Base.astro";
-import { fetchAstrologers, fetchSettings, parseOffers } from "../../lib/content";
+import { availabilityLabel, fetchAstrologers, fetchSettings, parseOffers } from "../../lib/content";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { CONSULTATIONS_HUB } from "../../lib/i18n/hubs";
 
@@ -57,7 +57,7 @@ const offers = parseOffers(settings?.offers_config, "consultation");
               <div class="foot">
                 <span class="rate">{a.rate_per_min === null ? "—" : `₹${a.rate_per_min} / min`}</span>
                 <span class={`avail ${a.is_available ? "on" : ""}`}>
-                  <span class="dot" /> {a.availability_label || (a.is_available ? t.availOn : t.availOff)}
+                  <span class="dot" /> {availabilityLabel(a, lang, t.availOn, t.availOff)}
                 </span>
               </div>
               <a class="profile" href={withLang(`/consultations/${a.slug}`, Astro.url.pathname)}>{t.profile}</a>

@@ -70,20 +70,23 @@ const HINDI_FACTS: Record<string, string> = {
 };
 
 function factChips(facts: ZcPairPayload["facts"], lang: Lang): string {
-  const translate = (value: string) => HINDI_FACTS[value] ?? calcTr(value);
+  const translate = (value: string) => HINDI_FACTS[value] ?? calcTr(value, lang);
   const fact = (value: string, separator: string) =>
     lang === "hi" ? value.split(separator).map(translate).join(separator) : value;
   // Raw values — chip() escapes once; do NOT pre-escape (double-escape bug).
-  let html = chip(calcTr("Aspect"), `${fact(facts.aspect, " × ")} · ${facts.degrees}°`);
-  html += chip(calcTr("Elements"), fact(facts.element_pair, " × "));
-  html += chip(calcTr("Modes"), fact(facts.modality_pair, " × "));
-  html += chip(calcTr("Polarity"), fact(facts.polarity_pair, " × "));
-  html += chip(calcTr("Rulers"), fact(facts.rulers, " / "));
+  let html = chip(calcTr("Aspect", lang), `${fact(facts.aspect, " × ")} · ${facts.degrees}°`);
+  html += chip(calcTr("Elements", lang), fact(facts.element_pair, " × "));
+  html += chip(calcTr("Modes", lang), fact(facts.modality_pair, " × "));
+  html += chip(calcTr("Polarity", lang), fact(facts.polarity_pair, " × "));
+  html += chip(calcTr("Rulers", lang), fact(facts.rulers, " / "));
   if (facts.shared_ruler) {
     const disputed = facts.shared_ruler.disputed
-      ? calcTr(" (traditional — disputed by modern astrologers)")
+      ? calcTr(" (traditional — disputed by modern astrologers)", lang)
       : "";
-    html += chip(calcTr("Shared ruler"), `${calcTr(facts.shared_ruler.planet)}${disputed}`);
+    html += chip(
+      calcTr("Shared ruler", lang),
+      `${calcTr(facts.shared_ruler.planet, lang)}${disputed}`,
+    );
   }
   return html;
 }
@@ -129,8 +132,8 @@ export function renderPairResult(payload: ZcPairPayload, lang: Lang): string {
         <span class="zc-score-value">${esc(ov.score)}</span><span class="zc-score-range">/ 95</span>
       </div>
       <div class="zc-overall-copy">
-        <p class="zc-eyebrow">${esc(calcTr("Vyotish’s editorial score"))}</p>
-        <p class="zc-band-line"><span class="zc-band-chip">${esc(calcTr(ov.band))}</span></p>
+        <p class="zc-eyebrow">${esc(calcTr("Vyotish’s editorial score", lang))}</p>
+        <p class="zc-band-line"><span class="zc-band-chip">${esc(calcTr(ov.band, lang))}</span></p>
         ${lang !== readingLang && t.englishReading ? `<p class="zc-band-note">${esc(t.englishReading)}</p>` : ""}
         <p class="zc-verdict" lang="${readingLang}">${esc(ov.verdict)}</p>
         <p class="zc-band-note" lang="${readingLang}">${esc(ov.band_note)}</p>
@@ -139,9 +142,9 @@ export function renderPairResult(payload: ZcPairPayload, lang: Lang): string {
     ${scoreReasons(payload, lang)}
     <div class="zc-facts">${factChips(payload.facts, lang)}</div>
     ${payload.facts.ruler_note ? `<p class="zc-ruler-note" lang="${readingLang}">${esc(payload.facts.ruler_note)}</p>` : ""}
-    <h2 class="zc-section-title">${esc(calcTr("How the two signs compare"))}</h2>
+    <h2 class="zc-section-title">${esc(calcTr("How the two signs compare", lang))}</h2>
     <div class="zc-cats">${payload.categories.map((cat) => categoryCard(cat, lang, readingLang)).join("")}</div>
-    <h2 class="zc-section-title">${esc(calcTr("Relationship tips for this pairing"))}</h2>
+    <h2 class="zc-section-title">${esc(calcTr("Relationship tips for this pairing", lang))}</h2>
     <ul class="zc-tips" lang="${readingLang}">${payload.tips.map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul>
     <div class="zc-note-strip">
       <details class="zc-method">

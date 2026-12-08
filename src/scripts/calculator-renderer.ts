@@ -37,7 +37,7 @@ function trSpec(spec: ToolSpec): ToolSpec {
       rows: card.rows?.map(([k, v]) => [calcTr(k), calcTr(v)] as [string, string]),
       table: card.table
         ? {
-            head: card.table.head.map(calcTr),
+            head: card.table.head.map((h) => calcTr(h)),
             rows: card.table.rows.map((r) =>
               r.map((c) => (typeof c === "string" ? calcTr(c) : { ...c, text: calcTr(c.text) })),
             ),

@@ -18,6 +18,7 @@ import {
 } from "../../lib/content";
 import { langFromPath } from "../../lib/i18n";
 import { BLOG_HUB, BLOG_UI } from "../../lib/i18n/hubs";
+import type { Crumb } from "../../lib/structured-data";
 
 interface Props {
   category: BlogCategory;
@@ -62,6 +63,9 @@ const featuredHref = featured
     ? `/hi/blog/${featured.slug}`
     : `/blog/${featured.slug}`
   : null;
+// AUD-008 — BreadcrumbList mirrors the visible crumb trail (Home prepended
+// by the shared helper; suppressed on noindex editions automatically).
+const breadcrumbs: Crumb[] = [{ name: t.h1, path: hi ? "/hi/blog/" : "/blog/" }, { name: cl.name }];
 ---
 
 <Base
@@ -70,6 +74,7 @@ const featuredHref = featured
   noindex={posts.length < MIN_INDEXED_POSTS}
   translated={Boolean(category.slug_hi)}
   langSwitch={langSwitch}
+  breadcrumbs={breadcrumbs}
 >
   <section class="blogx" data-blog-listing data-blog-category={category.slug}>
     <header class="b-hero b-hero-slim">

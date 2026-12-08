@@ -5,9 +5,12 @@
  * wheel-order pages are the only URLs.
  * The /hi twin requests the Hindi edition of the pair reading. */
 import Base from "../../../layouts/Base.astro";
+import { fetchCompatibilityPair } from "../../../lib/content";
 import { langFromPath, withLang } from "../../../lib/i18n";
 import { ZC_PAIR } from "../../../lib/i18n/compatibility";
+import type { Crumb } from "../../../lib/structured-data";
 import { canonicalPairs, ZODIAC_SIGNS, type ZodiacSignMeta } from "../../../lib/zodiac-signs";
+import { renderPairResult, type ZcPairPayload } from "../../../scripts/compatibility-render";
 
 export function getStaticPaths() {
   return canonicalPairs().map(({ sign1, sign2 }) => ({
@@ -26,9 +29,23 @@ const n2 = hi ? sign2.hi : sign2.en;
 const pairLabel = t.pairLabel(n1, n2);
 const sameSign = sign1.slug === sign2.slug;
 const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
+// AUD-004 — prerender the pair reading into the HTML. The pair endpoint is
+// pure in-memory on the Worker (no DB reads), so 78 pairs × 2 editions cost
+// nothing at build and first paint no longer waits on a client fetch. On a
+// build-time API failure the page falls back to the original loading state
+// and the client fetch still runs (honest, never fake).
+const pair: ZcPairPayload | null = await fetchCompatibilityPair(sign1.slug, sign2.slug, lang);
+const pairHtml = pair ? renderPairResult(pair, lang) : "";
+// AUD-008 — BreadcrumbList mirrors the visible crumb trail (Home prepended
+// by the shared helper).
+const breadcrumbs: Crumb[] = [
+  { name: t.crumbsRoot, path: withLang("/astrology", here) },
+  { name: t.crumbsHub, path: withLang("/compatibility", here) },
+  { name: pairLabel, path: here },
+];
 ---
 
-<Base title={t.title(n1, n2)} description={t.description(n1, n2)}>
+<Base title={t.title(n1, n2)} description={t.description(n1, n2)} breadcrumbs={breadcrumbs}>
   <nav class="zc-crumbs" aria-label={hi ? "ब्रेडक्रंब" : "Breadcrumb"}>
     <a href={withLang("/astrology", here)}>{t.crumbsRoot}</a> <span aria-hidden="true">/</span>
     <a href={withLang("/compatibility", here)}>{t.crumbsHub}</a> <span aria-hidden="true">/</span>
@@ -46,10 +63,14 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
       </p>
     </header>
 
-    <div class="zc-result-shell" data-zc-result aria-live="polite" aria-busy="true">
-      <div class="zc-state zc-loading">
-        <p>{t.loading}</p>
-      </div>
+    <div class="zc-result-shell" data-zc-result aria-live="polite" aria-busy={pair ? "false" : "true"} data-zc-ssr={pair ? "1" : undefined}>
+      {pair ? (
+        <Fragment set:html={pairHtml} />
+      ) : (
+        <div class="zc-state zc-loading">
+          <p>{t.loading}</p>
+        </div>
+      )}
     </div>
 
     <section class="zc-picker" aria-label={t.pickerAria}>
@@ -184,7 +205,20 @@ const optLabel = (s: ZodiacSignMeta) => (hi ? `${s.hi} (${s.en})` : s.en);
     navigate();
   });
 
-  load();
+  if (region?.dataset.zcSsr === "1") {
+    // AUD-004 — the reading is already in the HTML; no client fetch. Defer the
+    // consent-gated analytics event until DOMContentLoaded if site-enhancements
+    // (loaded after <slot/> in Base.astro) has not defined window.vyTrack yet.
+    const w = window as unknown as { vyTrack?: (event: string, props: unknown) => void };
+    const track = () => w.vyTrack?.("compatibility_checked", { pair: `${sign1}-${sign2}` });
+    if (typeof w.vyTrack === "function") {
+      track();
+    } else {
+      window.addEventListener("DOMContentLoaded", track, { once: true });
+    }
+  } else {
+    load();
+  }
 </script>
 
 <style>

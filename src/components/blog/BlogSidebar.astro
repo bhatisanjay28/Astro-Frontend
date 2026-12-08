@@ -8,7 +8,7 @@
 import type { BlogCategory } from "../../lib/content";
 import { categoryForLang } from "../../lib/content";
 import { BLOG_UI } from "../../lib/i18n/hubs";
-import { fullIconClass } from "../../lib/site-icons";
+import { siteIcon } from "../../lib/site-icons";
 
 interface Props {
   categories: BlogCategory[];
@@ -79,8 +79,8 @@ const catCount = (cat: BlogCategory): number => counts[categoryForLang(cat, lang
               aria-current={active === categoryForLang(cat, lang).slug ? "page" : undefined}
             >
               <span class="b-cat-main">
-                <span class:list={["material-symbols-outlined b-cat-icon", fullIconClass(cat.icon || "category")]} aria-hidden="true">
-                  {cat.icon || "category"}
+                <span class="material-symbols-outlined b-cat-icon" aria-hidden="true">
+                  {siteIcon(cat.icon, "category")}
                 </span>
                 <span class="b-cat-name">{catName(cat)}</span>
               </span>

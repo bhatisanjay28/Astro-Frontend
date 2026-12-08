@@ -63,6 +63,18 @@ const NAV = [
       <slot />
     </main>
     <style is:global>
+      /* Full Material Symbols face stays admin-only (AUD-013) so public pages
+         never pull the 1.14 MB font when an editor enters an arbitrary glyph. */
+      @font-face {
+        font-family: "Material Symbols Full";
+        font-style: normal;
+        font-weight: 100 700;
+        font-display: block;
+        src: url("/fonts/material-symbols-outlined-var-latin.woff2") format("woff2");
+      }
+      .material-symbols-outlined.material-symbols-full {
+        font-family: "Material Symbols Full", sans-serif;
+      }
       :root { --a-bg: #14100c; --a-panel: #1d1710; --a-border: #3a2f1f; --a-gold: #d4a843; --a-text: #ece5d8; --a-dim: #9b8f7a; }
       /* DateField token mapping — admin pages don't load tokens.css, so the
          shared picker's token vars resolve to the admin palette here. */

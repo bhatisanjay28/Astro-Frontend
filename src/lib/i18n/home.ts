@@ -41,6 +41,9 @@ export const HOME: Record<
     specAll: string;
     specs: string[];
     yrsExp: (y: string) => string;
+    /** AUD-012 — dict fallbacks when the DB availability label has no hi twin. */
+    availOn: string;
+    availOff: string;
     bookCta: string;
     astroNote: string;
     poojanKicker: string;
@@ -190,6 +193,8 @@ export const HOME: Record<
     specAll: "All Specializations",
     specs: ["Vedic Kundli", "Marriage Muhurat", "Vastu Shastra", "Career & Business"],
     yrsExp: (y) => `${y} yrs exp`,
+    availOn: "Available",
+    availOff: "Unavailable",
     bookCta: "Request Consultation",
     astroNote:
       "Book by request — send your details and our team confirms every consultation personally. Live chat and audio calling are coming soon.",
@@ -381,6 +386,8 @@ export const HOME: Record<
     specAll: "सभी विशेषज्ञताएँ",
     specs: ["वैदिक कुंडली", "विवाह मुहूर्त", "वास्तु शास्त्र", "करियर और व्यापार"],
     yrsExp: (y) => `${y} वर्ष अनुभव`,
+    availOn: "उपलब्ध",
+    availOff: "उपलब्ध नहीं",
     bookCta: "परामर्श का अनुरोध करें",
     astroNote:
       "अनुरोध से बुकिंग — अपना विवरण भेजें और हमारी टीम हर परामर्श की व्यक्तिगत पुष्टि करती है। लाइव चैट और ऑडियो कॉल शीघ्र आ रहे हैं।",

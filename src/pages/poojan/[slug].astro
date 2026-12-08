@@ -10,6 +10,7 @@ import { type ApiPuja, fetchPujas } from "../../lib/content";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { POOJAN_SLUG } from "../../lib/i18n/poojan";
 import { canonicalUrl } from "../../lib/public-path";
+import type { Crumb } from "../../lib/structured-data";
 
 export async function getStaticPaths() {
   const pujas = (await fetchPujas()) ?? [];
@@ -29,6 +30,12 @@ const glossName = hi && p.name_hi ? p.name : p.name_hi;
 // S24 — admin Hindi description surfaces on the hi page when filled.
 const descText = hi && p.description_hi ? p.description_hi : p.description;
 const description = p.purpose || descText?.slice(0, 150) || t.descFallback(displayName);
+// AUD-008 — localized BreadcrumbList via the Base prop (replaces the
+// hardcoded-EN inline script; breadcrumbLd prepends the localized Home root).
+const breadcrumbs: Crumb[] = [
+  { name: t.hub, path: withLang("/poojan", here) },
+  { name: displayName, path: here },
+];
 const jsonLd = [
   {
     "@context": "https://schema.org",
@@ -41,7 +48,7 @@ const jsonLd = [
 ];
 ---
 
-<Base title={t.title(displayName)} description={description} jsonLd={jsonLd}>
+<Base title={t.title(displayName)} description={description} jsonLd={jsonLd} breadcrumbs={breadcrumbs}>
   <section class="prof">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={withLang("/", here)}>{t.home}</a> › <a href={withLang("/poojan", here)}>{t.hub}</a> › <span aria-current="page">{displayName}</span>
@@ -100,16 +107,6 @@ const jsonLd = [
     <p class="fine">{t.finePre}<a href={withLang("/poojan", here)}>{t.fineLink}</a>{t.finePost}</p>
   </section>
 </Base>
-
-<script is:inline type="application/ld+json" set:html={JSON.stringify({
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: "https://vyotish.com/" },
-    { "@type": "ListItem", position: 2, name: "Poojan", item: "https://vyotish.com/poojan" },
-    { "@type": "ListItem", position: 3, name: displayName },
-  ],
-})} />
 
 <style>
   .prof { max-width: 860px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); }

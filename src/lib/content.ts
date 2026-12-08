@@ -11,6 +11,8 @@
 export const API_BASE =
   import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
 
+import type { ZcPairPayload } from "../scripts/compatibility-render";
+
 export interface HomeAstrologer {
   slug: string;
   name: string;
@@ -25,8 +27,27 @@ export interface HomeAstrologer {
   rate_per_min: number | null;
   is_available: boolean;
   availability_label: string;
+  /** AUD-012 — admin-authored Hindi availability chip (empty falls back EN). */
+  availability_label_hi?: string | null;
   accent: "primary" | "secondary";
   is_sample: boolean;
+}
+
+/** The edition's availability chip (AUD-012): an admin-authored Hindi label
+ * wins on /hi; otherwise the page dict's on/off strings so the EN DB copy
+ * never leaks onto Hindi pages. EN pages keep the DB label with dict
+ * fallback (unchanged behaviour). */
+export function availabilityLabel(
+  a: Pick<HomeAstrologer, "availability_label" | "availability_label_hi" | "is_available">,
+  lang: "en" | "hi",
+  fallbackOn: string,
+  fallbackOff: string,
+): string {
+  if (lang === "hi") {
+    if (a.availability_label_hi) return a.availability_label_hi;
+    return a.is_available ? fallbackOn : fallbackOff;
+  }
+  return a.availability_label || (a.is_available ? fallbackOn : fallbackOff);
 }
 
 export interface HomePooja {
@@ -144,6 +165,21 @@ export async function fetchPujas(category?: string): Promise<ApiPuja[] | null> {
   const q = category ? `category=${encodeURIComponent(category)}&` : "";
   const body = await getJson<{ data: { pujas: ApiPuja[] } }>(`${API_BASE}/api/v1/pujas?${q}`);
   return body?.data.pujas ?? null;
+}
+
+/** Compatibility pair reading (AUD-004 SSR — GET /compatibility/signs/pair).
+ * Pure in-memory on the Worker (no DB reads), so prerendering all 78 pairs ×
+ * 2 editions at build is cheap and first paint no longer waits on JS. */
+export async function fetchCompatibilityPair(
+  sign1: string,
+  sign2: string,
+  lang: "en" | "hi",
+): Promise<ZcPairPayload | null> {
+  const p = new URLSearchParams({ sign1, sign2, lang });
+  const body = await getJson<{ data: ZcPairPayload }>(
+    `${API_BASE}/api/v1/compatibility/signs/pair?${p.toString()}`,
+  );
+  return body?.data ?? null;
 }
 
 /** Keyed published content blocks by block_key prefix (Epic 4.2b —

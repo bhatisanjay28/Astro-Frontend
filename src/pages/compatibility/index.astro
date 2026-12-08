@@ -8,6 +8,7 @@
 import Base from "../../layouts/Base.astro";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { COMPATIBILITY, ZC_METHOD } from "../../lib/i18n/compatibility";
+import type { Crumb } from "../../lib/structured-data";
 import { canonicalPairs, ZODIAC_SIGNS } from "../../lib/zodiac-signs";
 
 const lang = langFromPath(Astro.url.pathname);
@@ -19,11 +20,18 @@ const sameSignPairs = ZODIAC_SIGNS.map((s) => ({
   href: withLang(`/compatibility/${s.slug}/${s.slug}/`, Astro.url.pathname),
 }));
 const pairCount = canonicalPairs().length;
+// AUD-008 — BreadcrumbList mirrors the visible crumb trail (Home prepended
+// by the shared helper).
+const breadcrumbs: Crumb[] = [
+  { name: t.crumbsRoot, path: withLang("/astrology", Astro.url.pathname) },
+  { name: t.crumbsCurrent },
+];
 ---
 
 <Base
   title={t.title}
   description={t.description}
+  breadcrumbs={breadcrumbs}
 >
   <nav class={`zc-crumbs ${hi ? "hi-text" : ""}`} aria-label={hi ? "ब्रेडक्रंब" : "Breadcrumb"}>
     <a href={withLang("/astrology", Astro.url.pathname)}>{t.crumbsRoot}</a> <span aria-hidden="true">/</span>

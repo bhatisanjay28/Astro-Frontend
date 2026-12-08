@@ -108,6 +108,8 @@ import Admin from "../../layouts/Admin.astro";
           <textarea id="ed-st" style="min-height:70px" placeholder='[{"type":"call","duration_min":15}]'></textarea>
           <label for="ed-avail-label">Availability label</label>
           <input id="ed-avail-label" maxlength="80" />
+          <label for="ed-avail-label-hi">Availability label (Hindi)</label>
+          <input id="ed-avail-label-hi" maxlength="80" />
           <label style="margin-top:4px"><input id="ed-avail" type="checkbox" class="chk" /> Available now</label>
         </span>
         <span class="only-consent" hidden>
@@ -405,6 +407,7 @@ import Admin from "../../layouts/Admin.astro";
       set("#ed-st", item?.session_types == null ? "" : JSON.stringify(item.session_types, null, 1));
       set("#ed-photo", item?.photo_url);
       set("#ed-avail-label", item?.availability_label);
+      set("#ed-avail-label-hi", item?.availability_label_hi);
       (el<HTMLInputElement>("#ed-avail")!).checked = item?.is_available !== false;
       set("#ed-about", item?.about);
       set("#ed-about-hi", item?.about_hi);
@@ -466,6 +469,7 @@ import Admin from "../../layouts/Admin.astro";
       body.photo_url = val("#ed-photo") || null;
       body.is_available = (el<HTMLInputElement>("#ed-avail")!).checked;
       body.availability_label = val("#ed-avail-label") || null;
+      body.availability_label_hi = val("#ed-avail-label-hi") || null;
       if (canConsent()) {
         // true stamps a fresh now() server-side; an existing ISO is re-sent
         // as-is so re-saving an unchanged consent doesn't move the date

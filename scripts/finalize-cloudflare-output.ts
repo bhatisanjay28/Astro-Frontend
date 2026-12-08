@@ -117,5 +117,5 @@ await Bun.write(`${root}/_headers`, [
   `/*/\n${staticHtml}`,
   `/_astro/*\n${immutable}`,
   `/images/blog/optimized/*\n${immutable}`,
-  `/fonts/${siteFont}\n${immutable}`,
+  `/fonts/*\n${immutable}`,
 ].join("\n\n") + "\n");

@@ -20,6 +20,7 @@ import Base from "../../layouts/Base.astro";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { CALCULATOR_METHODS } from "../../lib/i18n/calculator-methods";
 import { CALC_TOOL } from "../../lib/i18n/calculators";
+import type { Crumb } from "../../lib/structured-data";
 
 type ToolKind =
   | "birth"
@@ -449,11 +450,18 @@ const toolSubmit = hi
   ? (tool.submitLabel_hi ?? t.submitDefault)
   : (tool.submitLabel ?? t.submitDefault);
 const here = Astro.url.pathname;
+// AUD-008 — BreadcrumbList mirrors the visible crumb trail (Home prepended
+// by the shared helper).
+const breadcrumbs: Crumb[] = [
+  { name: t.crumbsRoot, path: withLang("/calculators/", here) },
+  { name: hi ? tool.hi : tool.title },
+];
 ---
 
 <Base
   title={`${hi ? tool.hi : tool.title}${t.titleSuffix}`}
   description={`${toolDesc}${t.descSuffix}`}
+  breadcrumbs={breadcrumbs}
 >
   <section class="calc">
     <nav class="crumbs" aria-label="Breadcrumb">

@@ -19,6 +19,7 @@ import { hasHiTwin, hiPathOf, langFromPath, switcherHrefs } from "../lib/i18n";
 import { BASE_CHROME } from "../lib/i18n/chrome";
 import { canonicalUrl as canonicalDocument } from "../lib/public-path";
 import { searchDescription, searchTitle } from "../lib/search-metadata";
+import { breadcrumbLd, type Crumb } from "../lib/structured-data";
 
 interface Props {
   title: string;
@@ -35,6 +36,8 @@ interface Props {
   ogType?: string;
   /** JSON-LD blocks (structured data, Epic 7.1) */
   jsonLd?: Array<Record<string, unknown>>;
+  /** Schema.org BreadcrumbList trail after Home (AUD-008) */
+  breadcrumbs?: Crumb[];
   noindex?: boolean;
   /** Blog redesign: explicit language-switcher targets (both editions exist
    * or one falls back to the blog hub). Overrides the mechanical i18n switch —
@@ -53,6 +56,7 @@ const {
   ogImage,
   ogType = "website",
   jsonLd = [],
+  breadcrumbs,
   noindex = false,
   langSwitch,
   translated,
@@ -78,9 +82,9 @@ const hiAlt = langSwitch
     ? Astro.url.pathname
     : hiPathOf(Astro.url.pathname);
 const showAlternates = translated ?? (langSwitch ? enAlt !== hiAlt : hasHiTwin(enAlt));
-const structuredData =
+const baseLd =
   jsonLd.length > 0 || noindex || !chrome || (Astro.response.status ?? 200) >= 400
-    ? jsonLd
+    ? [...jsonLd]
     : [
         {
           "@context": "https://schema.org",
@@ -92,6 +96,16 @@ const structuredData =
           isPartOf: { "@id": "https://vyotish.com/#website" },
         },
       ];
+const hasBreadcrumbs = baseLd.some((item) => item["@type"] === "BreadcrumbList");
+const structuredData =
+  breadcrumbs &&
+  breadcrumbs.length > 0 &&
+  !noindex &&
+  chrome &&
+  (Astro.response.status ?? 200) < 400 &&
+  !hasBreadcrumbs
+    ? [...baseLd, breadcrumbLd(breadcrumbs, pageLang)]
+    : baseLd;
 ---
 
 <!doctype html>
@@ -111,6 +125,20 @@ const structuredData =
     {ogImage && <meta property="og:image" content={ogImage} />}
     <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/cinzel-600-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/poppins-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/poppins-600-latin.woff2" as="font" type="font/woff2" crossorigin />
+    {
+      pageLang === "hi" && (
+        <link
+          rel="preload"
+          href="/fonts/noto-sans-devanagari-400-devanagari.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin
+        />
+      )
+    }
     <link rel="alternate" type="application/rss+xml" title="Vyotish Blog" href="/blog/rss.xml" />
     <title>{title}</title>
     {structuredData.length > 0 && (

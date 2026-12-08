@@ -17,11 +17,12 @@ import { NAV_TABS } from "../../data/navigation";
  * Code-authored copy (hero, section chrome, forms) comes from the HOME dict.
  */
 import Base from "../../layouts/Base.astro";
+import { availabilityLabel } from "../../lib/content";
 import type { loadHomePage } from "../../lib/home-page";
 import type { Lang } from "../../lib/i18n";
 import { withLang } from "../../lib/i18n";
 import { HOME } from "../../lib/i18n/home";
-import { fullIconClass } from "../../lib/site-icons";
+import { siteIcon } from "../../lib/site-icons";
 import BookingModal from "../home/BookingModal.astro";
 import HomeHoroscope from "../home/HomeHoroscope.astro";
 import HomeKundli from "../home/HomeKundli.astro";
@@ -116,7 +117,7 @@ const ASTROLOGERS = (astrologersSrc?.astrologers ?? []).map((a) => ({
   meta: `${t.yrsExp(String(a.experience_years ?? "—"))} • ${a.languages.join(", ")}`,
   bio: hi && a.about_hi ? a.about_hi : a.about,
   rate: a.rate_per_min === null ? "—" : `₹${a.rate_per_min} / min`,
-  avail: a.availability_label,
+  avail: availabilityLabel(a, lang, t.availOn, t.availOff),
   free: a.is_available,
   slug: a.slug,
 }));
@@ -210,12 +211,12 @@ const jsonLd = [
             {
               HERO_TRUST.map((b) => (
                 <div class="flex items-center gap-1.5">
-                  <span class={`material-symbols-outlined text-title-md ${fullIconClass(b.icon) ?? ""} ${b.tone === "success"
+                  <span class={`material-symbols-outlined text-title-md ${b.tone === "success"
                     ? "text-success"
                     : b.tone === "accent"
                       ? "text-accent"
                       : "text-light-primary dark:text-dark-primary"}`}>
-                    {b.icon}
+                    {siteIcon(b.icon)}
                   </span>
                   <span>{b.text}</span>
                 </div>
@@ -356,7 +357,7 @@ const jsonLd = [
               CALCULATORS.map((c) => (
                 <div class={`p-4 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant/60 dark:border-dark-outline-variant/40 hover:border-light-primary dark:hover:border-dark-primary transition-all ${hi ? "hi-text" : ""}`}>
                   <div class="flex items-center gap-2 mb-2 text-saffron">
-                    <span class:list={["material-symbols-outlined text-headline-sm", fullIconClass(c.icon)]}>{c.icon}</span>
+                    <span class="material-symbols-outlined text-headline-sm">{siteIcon(c.icon)}</span>
                     <h3 class="font-title text-title-sm font-semibold text-light-on-surface dark:text-dark-on-surface">{c.title}</h3>
                   </div>
                   <p class="font-body text-body-sm text-light-outline dark:text-dark-outline mb-3">{c.text}</p>
@@ -622,7 +623,7 @@ const jsonLd = [
                   <div class={`w-12 h-12 rounded-lg flex items-center justify-center mb-4 mx-auto md:mx-0 ${tc.accent === "secondary"
                     ? "bg-light-secondary-container text-light-secondary dark:bg-dark-secondary-container dark:text-dark-on-secondary-container"
                     : "bg-light-primary-container text-light-primary dark:bg-dark-primary-container dark:text-dark-primary"}`}>
-                    <span class:list={["material-symbols-outlined text-headline-sm", fullIconClass(tc.icon)]}>{tc.icon}</span>
+                    <span class="material-symbols-outlined text-headline-sm">{siteIcon(tc.icon)}</span>
                   </div>
                   <h3 class="font-title text-title-md font-semibold mb-2 text-light-on-surface dark:text-dark-on-surface">{tc.title}</h3>
                   <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed">{tc.text}</p>

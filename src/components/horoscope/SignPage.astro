@@ -11,6 +11,7 @@ import {
   WEEKDAYS,
 } from "../../lib/horoscope-l10n";
 import { HOROSCOPE_PERIODS, HOROSCOPE_SIGNS, type HoroscopeSign } from "../../lib/horoscope-routes";
+import type { Crumb } from "../../lib/structured-data";
 /**
  * Shared body of /horoscope/{sign}/{period} and its Hindi twin
  * /hi/horoscope/{sign}/{period} (S22).
@@ -99,9 +100,15 @@ const titleTag = hi
 const descTag = hi
   ? `${title} वैदिक राशिफल ${sign.hi} (${sign.zodiac}, चंद्र राशि) — सारांश, प्रेम, करियर, धन, स्वास्थ्य, करें और बचें, साथ ही शुभ रंग, संख्या, देवता और मंत्र।`
   : `${title} Vedic horoscope for ${sign.en} (Moon sign) — overview, love, career, money, health, dos & don'ts, plus lucky colours, number, deity and mantra.`;
+// AUD-008 — BreadcrumbList mirrors the visible crumb trail (Home prepended
+// by the shared helper).
+const breadcrumbs: Crumb[] = [
+  { name: hi ? "राशिफल" : "Horoscope", path: hubHref },
+  { name: hi ? sign.hi : sign.en },
+];
 ---
 
-<Base title={titleTag} description={descTag}>
+<Base title={titleTag} description={descTag} breadcrumbs={breadcrumbs}>
   <section class:list={["hz", { "hz-hi": hi }]}>
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={hubHref}>{hi ? "राशिफल" : "Horoscope"}</a>
