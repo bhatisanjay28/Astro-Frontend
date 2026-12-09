@@ -44,8 +44,27 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 <script define:vars={{ apiBase: import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev", source: source, failTxt: fail }}>
   var form = document.querySelector('[data-newsletter-form][data-source="' + source + '"]');
   if (form) {
+    // AUD-037: block double submits (mirrors BookingModal's guard) — a
+    // second Enter/click while the POST or the Turnstile token fetch is in
+    // flight must not fire another POST. The guard releases in .finally(),
+    // and a rejected getToken() also releases + shows the failure line.
+    var submitBtn = form.querySelector('button[type="submit"]');
+    var inFlight = false;
+    var releaseGuard = function () {
+      inFlight = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.removeAttribute("aria-busy");
+      }
+    };
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (inFlight) return;
+      inFlight = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.setAttribute("aria-busy", "true");
+      }
       var ok = form.nextElementSibling;
       var fail = ok && ok.nextElementSibling;
       var email = form.querySelector("input[type=email]").value.trim();
@@ -78,10 +97,19 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
                 (err && err.serverMsg) || failTxt;
               fail.classList.remove("hidden");
             }
-          });
+          })
+          .finally(releaseGuard);
       };
       if (window.VyotishTurnstile) {
-        window.VyotishTurnstile.getToken(form).then(send);
+        window.VyotishTurnstile.getToken(form)
+          .then(send)
+          .catch(function () {
+            releaseGuard();
+            if (fail) {
+              fail.textContent = failTxt;
+              fail.classList.remove("hidden");
+            }
+          });
       } else {
         send("");
       }
