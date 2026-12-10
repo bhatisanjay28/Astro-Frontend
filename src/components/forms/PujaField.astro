@@ -1,0 +1,83 @@
+---
+import type { ApiPuja } from "../../lib/content";
+import type { Lang } from "../../lib/i18n";
+import { BOOKING_FORM } from "../../lib/i18n/booking-form";
+
+interface Props {
+  pujas: Pick<ApiPuja, "slug" | "name" | "name_hi">[];
+  slug: string;
+  lang: Lang;
+  label: string;
+  inputClass: string;
+  labelClass: string;
+}
+
+const { pujas, slug, lang, label, inputClass, labelClass } = Astro.props;
+const t = BOOKING_FORM[lang];
+const selected = pujas.find((puja) => puja.slug === slug);
+const displayName = (puja: Props["pujas"][number]) =>
+  lang === "hi" && puja.name_hi ? puja.name_hi : puja.name;
+---
+
+<div class="min-w-0" data-puja-field>
+  <label class={labelClass} for="bk-puja-select" id="bk-puja-label">{label}</label>
+  <select class={inputClass} id="bk-puja-select" name="puja_slug" disabled={pujas.length === 0}>
+    <option value="" selected={!selected}>{pujas.length ? t.pujaPlaceholder : t.pujaUnavailable}</option>
+    {pujas.map((puja) => (
+      <option value={puja.slug} selected={puja.slug === slug} data-names={[puja.name, puja.name_hi].join(" ")}>
+        {displayName(puja)}
+      </option>
+    ))}
+  </select>
+  <div hidden data-puja-search>
+    <div class="relative">
+      <input
+        class={`${inputClass} pr-10`}
+        id="bk-subject"
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="bk-puja-options"
+        aria-expanded="false"
+        autocomplete="off"
+        placeholder={t.pujaPlaceholder}
+        value={selected ? displayName(selected) : ""}
+      />
+      <span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true">expand_more</span>
+    </div>
+    <div class="puja-options" id="bk-puja-options" role="listbox" aria-labelledby="bk-puja-label" hidden></div>
+    <p class="mt-1 font-body text-body-sm" data-puja-status role="status"></p>
+  </div>
+</div>
+
+<style>
+  .puja-options {
+    max-block-size: 14rem;
+    overflow-y: auto;
+    margin-block-start: 0.25rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 0.25rem;
+    background: var(--bg-raised);
+  }
+
+  .puja-options :global([role="option"]) {
+    min-block-size: 44px;
+    padding: 0.65rem 0.75rem;
+    cursor: pointer;
+    font-size: var(--text-body-sm);
+  }
+
+  .puja-options :global([aria-selected="true"]) {
+    font-weight: 600;
+  }
+
+  .puja-options :global([data-active]),
+  .puja-options :global([role="option"]:hover) {
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+  }
+
+  [data-puja-status]:empty {
+    margin: 0;
+  }
+</style>

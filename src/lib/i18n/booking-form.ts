@@ -13,6 +13,10 @@ export const BOOKING_FORM: Record<
     phone: string;
     emailOptional: string;
     pujaPlaceholder: string;
+    pujaLabel: string;
+    pujaNoMatches: string;
+    pujaUnavailable: string;
+    errPuja: string;
     gotra: string;
     prefDate: string;
     modePlace: string;
@@ -31,16 +35,19 @@ export const BOOKING_FORM: Record<
     errName: string;
     errPhone: string;
     /** defaults when the page passes no explicit submit/subject label */
-    subjectLabelFallback: string;
     submitFallback: string;
-    subjects: { puja: string[]; consultation: string[] };
+    subjects: { consultation: string[] };
   }
 > = {
   en: {
     yourName: "Your name",
     phone: "Phone (WhatsApp preferred)",
     emailOptional: "Email (optional)",
-    pujaPlaceholder: "Which puja?",
+    pujaPlaceholder: "Search for a puja",
+    pujaLabel: "Puja",
+    pujaNoMatches: "No matching pujas.",
+    pujaUnavailable: "No pujas are currently available.",
+    errPuja: "Choose a puja from the list.",
     gotra: "Gotra (optional)",
     prefDate: "Preferred date (optional)",
     modePlace: "Mode / place (optional)",
@@ -60,18 +67,8 @@ export const BOOKING_FORM: Record<
     unreachable: "The booking service could not be reached — please refresh and try again.",
     errName: "Please enter your name.",
     errPhone: "Please enter your phone number.",
-    subjectLabelFallback: "Topic",
     submitFallback: "Send Request",
     subjects: {
-      puja: [
-        "Graha Shanti",
-        "Satyanarayan Katha",
-        "Griha Pravesh",
-        "Rudrabhishek",
-        "Navagraha",
-        "Kaal Sarp Shanti",
-        "Other",
-      ],
       consultation: [
         "Vedic Kundli Reading",
         "Career & Business",
@@ -87,7 +84,11 @@ export const BOOKING_FORM: Record<
     yourName: "आपका नाम",
     phone: "फ़ोन (व्हाट्सएप प्राथमिक)",
     emailOptional: "ईमेल (वैकल्पिक)",
-    pujaPlaceholder: "कौन सी पूजा?",
+    pujaPlaceholder: "पूजा खोजें",
+    pujaLabel: "पूजा",
+    pujaNoMatches: "खोज से मेल खाने वाली कोई पूजा नहीं मिली।",
+    pujaUnavailable: "अभी कोई पूजा उपलब्ध नहीं है।",
+    errPuja: "सूची से एक पूजा चुनें।",
     gotra: "गोत्र (वैकल्पिक)",
     prefDate: "पसंदीदा तारीख़ (वैकल्पिक)",
     modePlace: "माध्यम / स्थान (वैकल्पिक)",
@@ -106,10 +107,8 @@ export const BOOKING_FORM: Record<
     unreachable: "बुकिंग सेवा उपलब्ध नहीं है — कृपया पेज रीफ़्रेश करके दोबारा कोशिश करें।",
     errName: "कृपया अपना नाम दर्ज करें।",
     errPhone: "कृपया अपना फ़ोन नंबर दर्ज करें।",
-    subjectLabelFallback: "विषय",
     submitFallback: "अनुरोध भेजें",
     subjects: {
-      puja: ["ग्रह शांति", "सत्यनारायण कथा", "गृह प्रवेश", "रुद्राभिषेक", "नवग्रह", "काल सर्प शांति", "अन्य"],
       consultation: [
         "वैदिक कुंडली वाचन",
         "करियर और व्यापार",

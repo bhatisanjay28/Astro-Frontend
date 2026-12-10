@@ -14,13 +14,14 @@ import type { Crumb } from "../../lib/structured-data";
 
 export async function getStaticPaths() {
   const pujas = (await fetchPujas()) ?? [];
-  return pujas.map((p) => ({ params: { slug: p.slug }, props: { puja: p } }));
+  return pujas.map((p) => ({ params: { slug: p.slug }, props: { puja: p, pujas } }));
 }
 
 interface Props {
   puja: ApiPuja;
+  pujas: ApiPuja[];
 }
-const { puja: p } = Astro.props;
+const { puja: p, pujas } = Astro.props;
 const lang = langFromPath(Astro.url.pathname);
 const t = POOJAN_SLUG[lang];
 const hi = lang === "hi";
@@ -101,7 +102,7 @@ const jsonLd = [
 
     <h2>{t.requestH(displayName)}</h2>
     <div class="formpanel">
-      <BookingForm kind="puja" slug={p.slug} subjectLabel={t.subjectLabel} submitLabel={t.submitLabel} />
+      <BookingForm kind="puja" pujas={pujas} slug={p.slug} subjectLabel={t.subjectLabel} submitLabel={t.submitLabel} />
     </div>
 
     <p class="fine">{t.finePre}<a href={withLang("/poojan", here)}>{t.fineLink}</a>{t.finePost}</p>

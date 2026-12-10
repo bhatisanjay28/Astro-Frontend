@@ -57,7 +57,7 @@ const offers = parseOffers(settings?.offers_config, "puja");
               {p.muhurat_note && <p class="note">{p.muhurat_note}</p>}
               <div class="foot">
                 <span class="price">{p.price_inr === null ? t.onRequest : `₹${p.price_inr.toLocaleString("en-IN")}`}</span>
-                <a class="profile" href={withLang(`/poojan/${p.slug}`, Astro.url.pathname)}>{t.details}</a>
+                <a class="profile" href={withLang(`/poojan/${p.slug}/`, Astro.url.pathname)}>{t.details}</a>
               </div>
             </article>
           ))
@@ -67,7 +67,7 @@ const offers = parseOffers(settings?.offers_config, "puja");
 
     <h2 class={hi ? "hi-text" : ""}>{t.formH2}</h2>
     <div class="formpanel">
-      <BookingForm kind="puja" subjectLabel={t.subjectLabel} submitLabel={t.submitLabel} lang={lang} />
+      <BookingForm kind="puja" pujas={pujas} subjectLabel={t.subjectLabel} submitLabel={t.submitLabel} lang={lang} />
     </div>
   </section>
 </Base>

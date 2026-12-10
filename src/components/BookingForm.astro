@@ -1,4 +1,5 @@
 ---
+import type { ApiPuja } from "../lib/content";
 import { langFromPath } from "../lib/i18n";
 import { BOOKING_FORM } from "../lib/i18n/booking-form";
 /**
@@ -11,22 +12,23 @@ import { BOOKING_FORM } from "../lib/i18n/booking-form";
 import DateField from "./DateField.astro";
 import FieldLabel from "./forms/FieldLabel.astro";
 import PhoneField from "./forms/PhoneField.astro";
+import PujaField from "./forms/PujaField.astro";
 import RequiredNote from "./forms/RequiredNote.astro";
 
 interface Props {
   kind: "consultation" | "puja";
   /** Preselect the astrologer/puja slug (profile page embeds). */
   slug?: string;
+  pujas?: Pick<ApiPuja, "slug" | "name" | "name_hi">[];
   subjectLabel?: string;
   submitLabel?: string;
   /** S24 — page language; derived from the URL path when omitted. */
   lang?: "en" | "hi";
 }
-const { kind, slug = "", subjectLabel, submitLabel, lang } = Astro.props;
+const { kind, slug = "", pujas = [], subjectLabel, submitLabel, lang } = Astro.props;
 const pageLang = lang ?? langFromPath(Astro.url.pathname);
 const hi = pageLang === "hi";
 const t = BOOKING_FORM[pageLang];
-const effSubjectLabel = subjectLabel ?? (kind === "puja" ? t.subjectLabelFallback : undefined);
 const effSubmitLabel = submitLabel ?? t.submitFallback;
 const endpoint = kind === "puja" ? "/api/v1/requests/puja" : "/api/v1/requests/consultation";
 const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
@@ -34,7 +36,6 @@ const inputClass =
   "w-full px-3 py-2 min-h-[44px] rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-sm";
 const labelClass =
   "block font-label text-label-sm font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1";
-const subjects = t.subjects[kind];
 ---
 
 <form
@@ -59,20 +60,20 @@ const subjects = t.subjects[kind];
     <label class={labelClass} for="bk-email">{t.emailOptional}</label>
     <input class={inputClass} id="bk-email" name="email" type="email" />
   </div>
-  <div>
-    <label class={labelClass} for="bk-subject">{effSubjectLabel}</label>
-    {
-      kind === "puja" ? (
-        <input class={inputClass} id="bk-subject" name="puja_name" type="text" placeholder={t.pujaPlaceholder} />
-      ) : (
+  {
+    kind === "puja" ? (
+      <PujaField pujas={pujas} slug={slug} lang={pageLang} label={subjectLabel ?? t.pujaLabel} inputClass={inputClass} labelClass={labelClass} />
+    ) : (
+      <div>
+        <label class={labelClass} for="bk-subject">{subjectLabel}</label>
         <select class={inputClass} id="bk-subject" name="topic">
-          {subjects.map((s) => (
+          {t.subjects.consultation.map((s) => (
             <option value={s}>{s}</option>
           ))}
         </select>
-      )
-    }
-  </div>
+      </div>
+    )
+  }
   {
     kind === "puja" ? (
       <>
@@ -138,6 +139,7 @@ const subjects = t.subjects[kind];
 <script>
   import { installFormValidation } from "../scripts/form-validation";
   import { installPhoneField } from "../scripts/phone-field";
+  import { installPujaField } from "../scripts/puja-field";
   import { langFromPath } from "../lib/i18n";
   import { BOOKING_FORM } from "../lib/i18n/booking-form";
 
@@ -151,6 +153,7 @@ const subjects = t.subjects[kind];
     // S24 — page language from the html element Base sets; JS-injected
     // copy (sending/fail/success) follows it.
     const t = BOOKING_FORM[langFromPath(document.documentElement.lang === "hi" ? "/hi" : "/")];
+    const pujaField = installPujaField(form, t.errPuja, t.pujaNoMatches);
     // S18 — shared validation gate: name + phone required (backend enforces
     // 2–120 chars / valid phone); email stays optional, the rest carry defaults
     installFormValidation(form, {
@@ -158,6 +161,7 @@ const subjects = t.subjects[kind];
         { el: form.querySelector<HTMLInputElement>("#bk-name")!, required: true, message: t.errName },
         installPhoneField(form),
         { el: form.querySelector<HTMLInputElement>("#bk-email")! },
+        ...(pujaField ? [pujaField] : []),
       ],
     });
     ts()?.ensure(form);
@@ -190,8 +194,7 @@ const subjects = t.subjects[kind];
         const turnstileToken = await ts()?.getToken(form);
         if (turnstileToken) payload.turnstile_token = turnstileToken;
         if (kind === "puja") {
-          payload.puja_slug = slug || undefined;
-          payload.puja_name = get("puja_name") || undefined;
+          if (!pujaField || pujaField.el.value.trim()) payload.puja_slug = get("puja_slug") || undefined;
           payload.gotra = get("gotra") || undefined;
           payload.date = get("date") || undefined;
           payload.location = get("location") || undefined;
