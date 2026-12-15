@@ -32,7 +32,7 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 <form data-newsletter-form data-source={source} class="max-w-md w-full mx-auto flex flex-col sm:flex-row flex-wrap gap-2 mt-2">
   {/* min-h appended here so every call site gets the 44px tap target without
       each caller having to remember it (UX audit F6) */}
-  <input type="email" required placeholder={placeholder} aria-label="Email address" class={`${inputClass} min-h-[44px]${hi ? " hi-text" : ""}`} />
+  <input type="email" required placeholder={placeholder} aria-label={hi ? "ईमेल पता" : "Email address"} class={`${inputClass} min-h-[44px]${hi ? " hi-text" : ""}`} />
   <button type="submit" class={`${buttonClass} min-h-[44px]`}>
     <span class={hi ? "hi-text" : ""}>{buttonLabel}</span>
   </button>

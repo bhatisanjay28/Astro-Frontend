@@ -2,6 +2,8 @@
 import DateField from "../../components/DateField.astro";
 import RequiredNote from "../../components/forms/RequiredNote.astro";
 import PlaceField from "../../components/PlaceField.astro";
+// S40: hub intro (verdicts + rule checks, engine-cited) under the lede.
+import HubIntro from "../../components/seo/HubIntro.astro";
 /** /muhurat/ — today's windows + finder form (Epic 3.4). Client islands on
  * the LIVE /api/v1/muhurat routes. City pickers use the /places proxy
  * (owner directive, 2026-11-20); the today-island keeps a New Delhi default
@@ -38,6 +40,7 @@ const EVENTS = [
   <section class="mt">
     <h1 class={hi ? "hi-text" : ""}>{t.h1}</h1>
     <p class={`lede ${hi ? "hi-text" : ""}`}>{t.lede}</p>
+    <HubIntro hub="muhurat" lang={lang} />
   </section>
 
   <section class="today" aria-labelledby="today-h" data-muhurat-api={apiBase}>

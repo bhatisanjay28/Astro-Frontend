@@ -7,6 +7,8 @@ import FieldLabel from "../../components/forms/FieldLabel.astro";
 import PhoneField from "../../components/forms/PhoneField.astro";
 import RequiredNote from "../../components/forms/RequiredNote.astro";
 import PlaceField from "../../components/PlaceField.astro";
+// S40: visible "About this calculator" copy; SEO_UI holds the breadcrumb aria label (AUD-011).
+import CalculatorExplainer from "../../components/seo/CalculatorExplainer.astro";
 /**
  * /calculators/{tool} — Epic 4.4 (Tier 1) + 4.6 (Tier 2) + Epic 14 (S14-2).
  * One shared template (PRD §5.7) driven by a registry: slug/titles/input kind.
@@ -20,6 +22,7 @@ import Base from "../../layouts/Base.astro";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { CALCULATOR_METHODS } from "../../lib/i18n/calculator-methods";
 import { CALC_TOOL } from "../../lib/i18n/calculators";
+import { SEO_UI } from "../../lib/i18n/seo";
 import type { Crumb } from "../../lib/structured-data";
 
 type ToolKind =
@@ -73,7 +76,7 @@ export function getStaticPaths() {
       title: "Nakshatra Calculator",
       hi: "नक्षत्र",
       description:
-        "Your birth Nakshatra, pada and its planetary lord — the anchor of your Vimshottari dasha timeline.",
+        "Your birth Nakshatra, pada and planetary lord — the anchor of your Vimshottari dasha.",
       description_hi: "आपका जन्म नक्षत्र, उसका पद और ग्रह-स्वामी — विंशोत्तरी दशा-गाथा की धुरी।",
       kind: "birth",
       endpoint: "/api/v1/calculators/nakshatra",
@@ -83,7 +86,7 @@ export function getStaticPaths() {
       title: "Rising Sign (Lagna) Calculator",
       hi: "लग्न",
       description:
-        "The sign rising on the eastern horizon at your birth moment — your ascendant, its lord and nakshatra.",
+        "The sign rising on the eastern horizon at birth — your ascendant, its lord and nakshatra.",
       description_hi: "जन्म क्षण पर पूर्व क्षितिज पर उदित राशि — आपका लग्न, उसका स्वामी और नक्षत्र।",
       kind: "birth",
       endpoint: "/api/v1/calculators/lagna",
@@ -93,7 +96,7 @@ export function getStaticPaths() {
       title: "Vimshottari Dasha Calculator",
       hi: "विंशोत्तरी दशा",
       description:
-        "Your Vimshottari mahadashas from birth, the current period, and the antardashas within the active mahadasha.",
+        "Your Vimshottari mahadashas from birth, the current period and its antardashas.",
       description_hi: "जन्म से विंशोत्तरी महादशाएँ, वर्तमान दशा और सक्रिय महादशा की अंतर्दशाएँ।",
       kind: "birth",
       endpoint: "/api/v1/calculators/vimshottari-dasha",
@@ -103,7 +106,7 @@ export function getStaticPaths() {
       title: "Shani Sade Sati Check",
       hi: "साढ़े साती",
       description:
-        "Saturn's 7.5-year transit relative to your Moon sign — current phase, window start/end, dhaiya and next window.",
+        "Saturn's 7.5-year transit around your Moon sign — current phase, window dates and dhaiya.",
       description_hi:
         "आपकी चंद्र राशि के सापेक्ष शनि का 7.5-वर्षीय गोचर — वर्तमान चरण, अवधि का आरंभ/अंत, ढैया और अगली अवधि।",
       kind: "birth",
@@ -117,7 +120,7 @@ export function getStaticPaths() {
       title: "Mangal Dosha Check",
       hi: "मंगल दोष",
       description:
-        "Mars placement in houses 1, 2, 4, 7, 8, 12 from Lagna, Moon and Venus — with classical cancellations.",
+        "Mars in houses 1, 2, 4, 7, 8 and 12 from Lagna, Moon and Venus, with classical cancellation.",
       description_hi:
         "लग्न, चंद्र और शुक्र से भाव 1, 2, 4, 7, 8, 12 में मंगल की स्थिति — शास्त्रीय निवारण (cancellation) सहित।",
       kind: "birth",
@@ -140,7 +143,7 @@ export function getStaticPaths() {
       title: "Kaal Sarp Yoga Check",
       hi: "काल सर्प योग",
       description:
-        "Whether all seven grahas are hemmed within one Rahu–Ketu axis, and the classical type by Rahu's house.",
+        "Are all seven grahas hemmed within one Rahu–Ketu axis? The type follows Rahu's house.",
       description_hi: "क्या सातों ग्रह एक ही राहु–केतु अक्ष में बंद हैं, और राहु के भाव से शास्त्रीय प्रकार क्या है।",
       kind: "birth",
       endpoint: "/api/v1/calculators/kaal-sarp",
@@ -162,9 +165,8 @@ export function getStaticPaths() {
       title: "Ishta Devata (Atmakaraka base)",
       hi: "इष्ट देवता",
       description:
-        "Atmakaraka and its Navamsha sign — the classical anchor for personal worship. Individual traditions vary — treat the table as guidance.",
-      description_hi:
-        "आत्मकारक और उसकी नवांश राशि — व्यक्तिगत उपासना का शास्त्रीय आधार। परंपराएँ भिन्न हो सकती हैं — तालिका को मार्गदर्शन मानें।",
+        "Atmakaraka and its Navamsha sign — the classical anchor for worship; traditions vary.",
+      description_hi: "आत्मकारक और उसकी नवांश राशि — उपासना का शास्त्रीय आधार; परंपराएँ भिन्न हो सकती हैं।",
       kind: "birth",
       endpoint: "/api/v1/calculators/ishta-devata",
     },
@@ -201,7 +203,7 @@ export function getStaticPaths() {
       title: "Sun Sign Calculator",
       hi: "सूर्य राशि",
       description:
-        "Your Western sun sign AND your Vedic Surya Rashi — with the Sun's nakshatra, pada and planetary lord.",
+        "Your Western sun sign and Vedic Surya Rashi — with nakshatra, pada and planetary lord.",
       description_hi:
         "आपकी पाश्चात्य सूर्य राशि और वैदिक सूर्य राशि दोनों — सूर्य के नक्षत्र, पद और ग्रह-स्वामी सहित।",
       kind: "date-place",
@@ -256,9 +258,8 @@ export function getStaticPaths() {
       title: "Lucky Vehicle Number",
       hi: "वाहन अंक",
       description:
-        "Is a registration plate lucky for you? Two numerology schools read the plate against your birth numbers.",
-      description_hi:
-        "क्या कोई रजिस्ट्रेशन प्लेट आपके लिए शुभ है? दो अंक-ज्योतिष परंपराएँ आपके जन्म-अंकों के साथ प्लेट पढ़ती हैं।",
+        "Is a registration plate lucky for you? Two schools read it against your birth numbers.",
+      description_hi: "क्या कोई रजिस्ट्रेशन प्लेट आपके लिए शुभ है? दो परंपराएँ उसे आपके जन्म-अंकों से मिलाती हैं।",
       kind: "date",
       endpoint: "/api/v1/calculators/vehicle-plate",
       extraFields: [
@@ -373,7 +374,7 @@ export function getStaticPaths() {
       title: "Love Compatibility (fun)",
       hi: "प्रेम मिलान",
       description: "Playful name-numerology love score.",
-      description_hi: "खेल-खेल में नाम-अंकज्योतिष प्रेम स्कोर।",
+      description_hi: "दो नामों के LOVE अक्षर गिनकर प्रेम स्कोर — केवल मनोरंजन हेतु।",
       kind: "names",
       endpoint: "/api/v1/calculators/love",
       extraFields: [
@@ -394,7 +395,7 @@ export function getStaticPaths() {
       title: "Friendship Compatibility (fun)",
       hi: "मित्रता मिलान",
       description: "Playful name-numerology friendship score.",
-      description_hi: "खेल-खेल में नाम-अंकज्योतिष मित्रता स्कोर।",
+      description_hi: "दो नामों के FRIEND अक्षर गिनकर मित्रता स्कोर — केवल मनोरंजन हेतु।",
       kind: "names",
       endpoint: "/api/v1/calculators/friendship",
       extraFields: [
@@ -464,7 +465,7 @@ const breadcrumbs: Crumb[] = [
   breadcrumbs={breadcrumbs}
 >
   <section class="calc">
-    <nav class="crumbs" aria-label="Breadcrumb">
+    <nav class="crumbs" aria-label={SEO_UI.crumbAria[lang]}>
       <a href={withLang("/calculators/", here)}>{t.crumbsRoot}</a>
       <span>/</span>
       <span>{hi ? tool.hi : tool.title}</span>
@@ -604,6 +605,7 @@ const breadcrumbs: Crumb[] = [
         <h2>{hi ? "हम गणना कैसे करते हैं" : "How we calculate this"}</h2>
         <p>{CALCULATOR_METHODS[tool.slug]?.[hi ? 1 : 0]}</p>
       </section>
+      <CalculatorExplainer slug={tool.slug} lang={lang} />
     </div>
 
     <p class="more"><a href={withLang("/calculators/", here)}>{t.allCalc}</a> · {t.kundliPre}<a href={withLang("/kundli", here)}>{t.kundliLink}</a>{t.kundliPost}{t.matchPre}<a href={withLang("/matching", here)}>{t.matchLink}</a>{t.matchPost}</p>

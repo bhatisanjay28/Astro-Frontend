@@ -1,5 +1,72 @@
+# https://vyotish.com/robots.txt — index control (Epic 15, S34).
+#
+# Default for every crawler, AI crawlers included: ALLOWED. The groups below
+# only make that explicit for the AI crawlers that honour robots.txt, so the
+# site shows up in AI answers and search summaries. To opt one out later, change
+# its "Allow" to "Disallow" — or use Cloudflare's AI-bot control.
+# Full token table and the owner-only switches: docs/seo-runbook.md.
+#
+# Sitemap: https://vyotish.com/sitemap.xml (human-readable: /sitemap/ and /hi/sitemap/)
+
 User-agent: *
 Allow: /
 Disallow: /admin/
+
+# --- AI crawlers (default: allow) ---
+
+# OpenAI — training models (GPTBot), ChatGPT search (OAI-SearchBot), and live
+# pages opened from ChatGPT on a user's request (ChatGPT-User).
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+# Anthropic — training (ClaudeBot), search (Claude-SearchBot), and live pages
+# opened from Claude on a user's request (Claude-User).
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+# Perplexity — training (PerplexityBot), and live pages opened on a user's
+# request (Perplexity-User).
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+# Google — Gemini training (Google-Extended). Googlebot itself is covered by
+# the "*" group.
+User-agent: Google-Extended
+Allow: /
+
+# Apple — Applebot is covered by "*"; Applebot-Extended is the training control.
+User-agent: Applebot-Extended
+Allow: /
+
+# Meta — training and link previews.
+User-agent: meta-externalagent
+Allow: /
+
+# Common Crawl — open training-data corpus.
+User-agent: CCBot
+Allow: /
+
+# ByteDance — Doubao training.
+User-agent: Bytespider
+Allow: /
+
+# Amazon — Alexa answers and training.
+User-agent: Amazonbot
+Allow: /
 
 Sitemap: https://vyotish.com/sitemap.xml

@@ -19,6 +19,9 @@ import { langFromPath, withLang } from "../../lib/i18n";
 import { LEARN_ART } from "../../lib/i18n/learn";
 import { renderArticle } from "../../lib/markdown";
 import { canonicalUrl, publicPath } from "../../lib/public-path";
+import { DESCRIPTION_MIN, graphemeCount, searchDescription } from "../../lib/search-metadata";
+import { defaultOgImage, ORGANIZATION_ID } from "../../lib/share-meta";
+import { breadcrumbLd } from "../../lib/structured-data";
 
 interface Props {
   article: LearnArticle;
@@ -55,41 +58,50 @@ const noindex = !article.has_body;
 const translated = Boolean(article.has_body && sibling?.has_body);
 
 const canonical = canonicalUrl(article.canonical_url ?? `${baseHref}/${article.slug}`);
-const pageTitle = article.seo_title || `${article.title} | ${t.siteSuffix}`;
-const pageDesc = article.seo_description || article.description;
+// S35: a Hindi article title plus the site suffix can fall under 25 graphemes;
+// those get the longer descriptive form instead.
+const plainTitle = `${article.title} | ${t.siteSuffix}`;
+const pageTitle =
+  article.seo_title || (graphemeCount(plainTitle) < 25 ? t.longTitle(article.title) : plainTitle);
+// S35: a stored description under 70 graphemes is too thin for a snippet —
+// the article's own opening text is used instead.
+const storedDesc = article.seo_description || article.description;
+const openingText =
+  rendered?.html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/\s+/gu, " ")
+    .trim() ?? "";
+const pageDesc =
+  graphemeCount(storedDesc) >= DESCRIPTION_MIN
+    ? storedDesc
+    : searchDescription(openingText) || storedDesc;
+// S37: the article's own share image, else the brand card.
+const imageUrl = article.og_image_url ?? defaultOgImage(lang).url;
 
 const jsonLd = article.has_body
   ? [
       {
         "@context": "https://schema.org",
         "@type": "Article",
+        "@id": `${canonical}#article`,
         headline: article.title,
         description: pageDesc,
+        image: imageUrl,
         datePublished: article.created_at,
         dateModified: article.updated_at,
         inLanguage: lang,
         author: { "@type": "Organization", name: "Vyotish", url: "https://vyotish.com" },
-        publisher: { "@type": "Organization", name: "Vyotish", url: "https://vyotish.com" },
-        mainEntityOfPage: canonical,
+        publisher: { "@id": ORGANIZATION_ID },
+        mainEntityOfPage: { "@type": "WebPage", "@id": `${canonical}#webpage` },
       },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: t.learnLabel,
-            item: canonicalUrl(hi ? "/hi/astrology/learn/" : "/astrology/learn/"),
-          },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: article.title,
-            item: canonical,
-          },
+      breadcrumbLd(
+        [
+          { name: t.learnLabel, path: withLang("/astrology/learn/", here) },
+          { name: article.title },
         ],
-      },
+        lang,
+      ),
     ]
   : [];
 

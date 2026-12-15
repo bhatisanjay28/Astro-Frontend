@@ -4,6 +4,8 @@
  * GET /api/v1/settings (Epic 5.4). While the setting is empty this page
  * renders; once the owner sets it, the page links straight out to the store.
  * S24: the /hi twin renders this same body via the page path.
+ * S34: noindex until the store exists — a "coming soon" page must not be a
+ * search landing page. Remove `noindex` when GEMSTONES_SITE_URL is set.
  */
 import Base from "../layouts/Base.astro";
 import { fetchSettings } from "../lib/content";
@@ -22,6 +24,7 @@ const storeUrl = settings?.gemstones_site_url ?? null;
   title={storeUrl ? t.titleLive : t.titleSoon}
   description={t.description}
   lockDark
+  noindex={!storeUrl}
 >
   <section class="gem">
     <div class="om" aria-hidden="true">💎</div>

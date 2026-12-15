@@ -14,6 +14,10 @@ export const PANCHANG_CITY: Record<
     lede: (lat: string, lng: string, tz: string) => string;
     citiesLink: string;
     citiesPost: string;
+    /** S37 — visible breadcrumb trail (matches the BreadcrumbList). */
+    crumbAria: string;
+    home: string;
+    hub: string;
   }
 > = {
   en: {
@@ -25,9 +29,12 @@ export const PANCHANG_CITY: Record<
       `Coordinates ${lat}°, ${lng}° · Timezone ${tz} · Vedic day runs sunrise → sunrise. See also `,
     citiesLink: "other cities",
     citiesPost: ".",
+    crumbAria: "Breadcrumb",
+    home: "Home",
+    hub: "Panchang",
   },
   hi: {
-    title: (name) => `${name} का पंचांग — आज | Vyotish`,
+    title: (name) => `${name} का आज का पंचांग — दैनिक वैदिक कैलेंडर | Vyotish`,
     description: (name, tz) =>
       `${name} का आज का वैदिक पंचांग: तिथि, नक्षत्र, योग, करण — प्रारंभ/समाप्ति समय, सूर्योदय/सूर्यास्त, राहु काल और भी बहुत कुछ — ${tz} में।`,
     h1Label: "पंचांग",
@@ -35,5 +42,8 @@ export const PANCHANG_CITY: Record<
       `निर्देशांक ${lat}°, ${lng}° · समय-क्षेत्र ${tz} · वैदिक दिन सूर्योदय → सूर्योदय। यह भी देखें `,
     citiesLink: "अन्य शहर",
     citiesPost: "।",
+    crumbAria: "पृष्ठ मार्ग",
+    home: "मुखपृष्ठ",
+    hub: "पंचांग",
   },
 };

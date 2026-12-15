@@ -28,7 +28,7 @@ const base = lang === "hi" ? "/hi/blog" : "/blog";
 
 const catHref = (cat: BlogCategory): string => {
   const cl = categoryForLang(cat, lang);
-  return lang === "hi" ? `/hi/blog/category/${cl.slug}` : `/blog/category/${cl.slug}`;
+  return lang === "hi" ? `/hi/blog/category/${cl.slug}/` : `/blog/category/${cl.slug}/`;
 };
 const catName = (cat: BlogCategory): string => categoryForLang(cat, lang).name;
 const catCount = (cat: BlogCategory): number => counts[categoryForLang(cat, lang).slug] ?? 0;

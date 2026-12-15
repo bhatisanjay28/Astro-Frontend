@@ -1,6 +1,8 @@
 ---
 import PanchangDetail from "../../components/PanchangDetail.astro";
 import PanchangPlaceField from "../../components/PanchangPlaceField.astro";
+// S40: visible "About this panchang" block (five limbs + Vedic day, engine-cited).
+import PanchangExplainer from "../../components/seo/PanchangExplainer.astro";
 /** /panchang/{city} — SEO per-city page (Epic 3.2). D12: static paths are
  * generated at BUILD time from the backend city API (Supabase `cities`
  * table) — no mirrored dataset. The day view fetches the LIVE API client-side.
@@ -9,6 +11,7 @@ import Base from "../../layouts/Base.astro";
 import { type ApiCity, fetchPanchangCities } from "../../lib/content";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { PANCHANG_CITY } from "../../lib/i18n/panchang-city";
+import type { Crumb } from "../../lib/structured-data";
 
 export async function getStaticPaths() {
   const cities = await fetchPanchangCities();
@@ -24,10 +27,18 @@ const leadName = hi && info.name_hi ? info.name_hi : info.name;
 const glossName = hi && info.name_hi ? info.name : info.name_hi;
 const lat = info.lat.toFixed(4);
 const lng = info.lng.toFixed(4);
+// S37 — BreadcrumbList (Base prop) + the visible trail the other detail pages show.
+const breadcrumbs: Crumb[] = [
+  { name: t.hub, path: withLang("/panchang", here) },
+  { name: leadName, path: here },
+];
 ---
 
-<Base title={t.title(leadName)} description={t.description(leadName, info.tz)}>
+<Base title={t.title(leadName)} description={t.description(leadName, info.tz)} breadcrumbs={breadcrumbs}>
   <section class="ph">
+    <nav class="crumbs" aria-label={t.crumbAria}>
+      <a href={withLang("/", here)}>{t.home}</a> › <a href={withLang("/panchang", here)}>{t.hub}</a> › <span aria-current="page">{leadName}</span>
+    </nav>
     <h1>
       {t.h1Label} — {leadName}
       {glossName && <span class="hi-text">({glossName})</span>}
@@ -37,11 +48,14 @@ const lng = info.lng.toFixed(4);
     </p>
     <PanchangPlaceField />
   </section>
+  <PanchangExplainer lang={lang} city={leadName} />
   <PanchangDetail apiBase={import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev"} citySlug={info.slug} cityName={leadName} lat={info.lat} lng={info.lng} tz={info.tz} />
 </Base>
 
 <style>
   .ph { max-width: 1000px; margin: 0 auto; padding: var(--space-6) var(--space-4) 0; }
+  .crumbs { color: var(--text-dim); font-size: 13px; }
+  .crumbs a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
   h1 { font-family: var(--font-display); color: var(--ivory); font-size: clamp(26px, 5vw, 38px); }
   .hi-text { color: var(--text-dim); font-size: 0.7em; }
   .lede { color: var(--text-muted); font-size: 14px; margin-top: var(--space-2); }

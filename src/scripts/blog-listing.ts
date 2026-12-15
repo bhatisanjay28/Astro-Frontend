@@ -80,7 +80,7 @@ function initListing(root: HTMLElement): void {
       .filter(Boolean)
       .join("");
     return [
-      `<a class="b-card" href="${baseHref}/${esc(p.slug)}">`,
+      `<a class="b-card" href="${baseHref}/${esc(p.slug)}/">`,
       `<span class="b-card-media">${img}</span>`,
       `<span class="b-card-body">`,
       cat ? `<span class="b-card-cat">${esc(cat)}</span>` : "",
@@ -155,8 +155,11 @@ function initListing(root: HTMLElement): void {
     // the server-rendered grid omits it — the clear-restore refetch must
     // keep that exclusion or the featured article appears twice (review
     // [R-P2-5])
-    const featuredSlug =
-      featured?.querySelector("a[href]")?.getAttribute("href")?.split("/").pop() ?? null;
+    // the card href ends with a slash (S33), so trim before reading the slug
+    const featuredHref = featured?.querySelector("a[href]")?.getAttribute("href") ?? "";
+    const featuredSlug = featuredHref
+      ? (featuredHref.replace(/\/+$/, "").split("/").pop() ?? null)
+      : null;
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const q = (form.elements.namedItem("q") as HTMLInputElement | null)?.value.trim() ?? "";

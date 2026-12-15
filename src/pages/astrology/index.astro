@@ -1,4 +1,6 @@
 ---
+// S40: hub intro (one engine convention sitewide, engine-cited) under the lede.
+import HubIntro from "../../components/seo/HubIntro.astro";
 /** /astrology/ — Astrology tab hub (Epic 4.5): kundli, matching, calculators,
  * learn. All computation lives in the backend (D12); this page is navigation.
  * S24: the /hi twin renders this same body via the page path. */
@@ -18,6 +20,7 @@ const lp = (href: string) => withLang(href, Astro.url.pathname);
     <p class={`lede ${hi ? "hi-text" : ""}`}>
       {t.lede}
     </p>
+    <HubIntro hub="astrology" lang={lang} />
     <div class="grid">
       {
         t.sections.map((s) => (

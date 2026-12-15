@@ -37,7 +37,7 @@ export const CONTACT: Record<
   }
 > = {
   en: {
-    title: "Contact | Vyotish",
+    title: "Contact Vyotish — Support & Grievance | Vyotish",
     description:
       "Contact Vyotish — consultations, corrections, feedback or just a hello. Every genuine message reaches a human.",
     eyebrow: "We're here to help",
@@ -73,9 +73,9 @@ export const CONTACT: Record<
     breadcrumbAria: "Breadcrumb",
   },
   hi: {
-    title: "संपर्क करें | Vyotish",
+    title: "संपर्क करें — सहायता और शिकायत | Vyotish",
     description:
-      "व्योतिष से संपर्क — परामर्श, सुधार, प्रतिक्रिया या बस एक नमस्ते। हर सच्चा संदेश किसी व्यक्ति तक पहुँचता है।",
+      "व्योतिष से संपर्क — परामर्श, सुधार, प्रतिक्रिया या बस एक नमस्ते। हर सच्चा संदेश किसी व्यक्ति तक पहुँचता है। संपर्क का पूरा विवरण इसी पृष्ठ पर नीचे दिया गया है।",
     eyebrow: "हम मदद के लिए यहाँ हैं",
     h1: "व्योतिष से संपर्क करें",
     intro: "परामर्श, सुधार, प्रतिक्रिया या बस एक नमस्ते — हर सच्चा संदेश किसी व्यक्ति तक पहुँचता है।",

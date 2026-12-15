@@ -1,0 +1,59 @@
+---
+/** S40 — visible "About this calculator" block (story AC-1/AC-2). Renders the
+ * EN or HI explainer for one tool slug; nothing renders for a slug without an
+ * entry, so pages without copy stay unchanged. All copy lives in
+ * src/lib/i18n/seo/ with the engine source cited next to each fact. */
+import type { Lang } from "../../lib/i18n";
+import { CALCULATOR_SEO } from "../../lib/i18n/seo";
+
+interface Props {
+  slug: string;
+  lang: Lang;
+}
+
+const { slug, lang } = Astro.props;
+const t = CALCULATOR_SEO[slug]?.[lang];
+---
+
+{
+  t && (
+    <section class="calc-about">
+      <h2>{t.heading}</h2>
+      {t.paras.map((p) => (
+        <p>{p}</p>
+      ))}
+      {t.qa.map((s) => (
+        <div class="qa">
+          <h3>{s.q}</h3>
+          {s.a.map((p) => (
+            <p>{p}</p>
+          ))}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+<style>
+  /* Matches the neighbouring .calc-method section's type treatment. */
+  .calc-about {
+    margin-top: var(--space-4);
+    color: var(--text-muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .calc-about h2 {
+    color: var(--ivory);
+    font-weight: 600;
+    margin-bottom: var(--space-1);
+  }
+  .calc-about p {
+    margin-top: var(--space-2);
+  }
+  .calc-about .qa h3 {
+    color: var(--ivory);
+    font-weight: 600;
+    font-size: 13.5px;
+    margin-top: var(--space-3);
+  }
+</style>

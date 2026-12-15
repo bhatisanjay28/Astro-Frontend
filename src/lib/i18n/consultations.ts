@@ -12,6 +12,7 @@ export const CONSULT_SLUG: Record<
     descFallback: (name: string, title: string, expertise: string) => string;
     home: string;
     hub: string;
+    crumbAria: string;
     availYes: string;
     availNo: string;
     expK: string;
@@ -39,6 +40,7 @@ export const CONSULT_SLUG: Record<
       `${name} — ${title || "Vedic astrologer"} on Vyotish: ${expertise}. Request a consultation directly.`,
     home: "Home",
     hub: "Consultations",
+    crumbAria: "Breadcrumb",
     availYes: "Available",
     availNo: "Unavailable",
     expK: "Experience",
@@ -65,6 +67,7 @@ export const CONSULT_SLUG: Record<
       `${name} — ${title || "वैदिक ज्योतिषी"} व्योतिष पर: ${expertise}। सीधे परामर्श का अनुरोध करें।`,
     home: "मुखपृष्ठ",
     hub: "परामर्श",
+    crumbAria: "पृष्ठ मार्ग",
     availYes: "उपलब्ध",
     availNo: "उपलब्ध नहीं",
     expK: "अनुभव",

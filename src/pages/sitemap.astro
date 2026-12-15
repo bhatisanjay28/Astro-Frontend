@@ -1,0 +1,73 @@
+---
+/**
+ * /sitemap/ — human HTML sitemap (S39-4). Renders the SAME shared entry list
+ * as /sitemap.xml (lib/sitemap-entries.ts), filtered to this edition's
+ * language, so the HTML and XML sitemaps can never disagree. Every URL is a
+ * visible <a href> in a labelled <ul> section — no <details>, no hidden
+ * content, no content-visibility (search-hidden-content guide; S39-6:
+ * tab order follows reading order). Indexable, and in the XML sitemap itself.
+ */
+import Base from "../layouts/Base.astro";
+import { langFromPath, withLang } from "../lib/i18n";
+import { SITEMAP_GROUP_LABELS, SITEMAP_GROUP_ORDER, SITEMAP_PAGE } from "../lib/i18n/sitemap-page";
+import { publicPath } from "../lib/public-path";
+import { buildSitemapEntries, entryLang } from "../lib/sitemap-entries";
+import type { Crumb } from "../lib/structured-data";
+
+const lang = langFromPath(Astro.url.pathname);
+const t = SITEMAP_PAGE[lang];
+const here = Astro.url.pathname;
+const all = await buildSitemapEntries();
+const mine = all.filter((e) => entryLang(e) === lang);
+const sections = SITEMAP_GROUP_ORDER.map((group) => ({
+  id: `smap-${group}`,
+  heading: SITEMAP_GROUP_LABELS[group][lang],
+  items: mine.filter((e) => e.group === group),
+})).filter((s) => s.items.length > 0);
+// AUD-008 — BreadcrumbList mirrors the visible crumb trail (Home prepended
+// by the shared helper).
+const breadcrumbs: Crumb[] = [{ name: t.crumbsCurrent }];
+---
+
+<Base title={t.title} description={t.description} breadcrumbs={breadcrumbs}>
+  <section class="smap">
+    <nav class="crumbs" aria-label={t.crumbsAria}>
+      <a href={withLang("/", here)}>{t.crumbsHome}</a> ›
+      <span aria-current="page">{t.crumbsCurrent}</span>
+    </nav>
+    <h1>{t.h1}</h1>
+    <p class="lede">{t.lede}</p>
+    <p class="count">{t.countNote(mine.length)}</p>
+    {
+      sections.map((s) => (
+        <section class="grp" aria-labelledby={s.id}>
+          <h2 id={s.id}>{s.heading}</h2>
+          <ul>
+            {s.items.map((e) => (
+              <li>
+                <a href={publicPath(e.loc)}>{e.label}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </section>
+</Base>
+
+<style>
+  .smap { max-width: 900px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); }
+  .crumbs { color: var(--text-dim); font-size: 13px; }
+  .crumbs a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
+  h1 { font-family: var(--font-display); color: var(--ivory); font-size: clamp(24px, 4.5vw, 34px); margin-top: var(--space-4); }
+  .lede { color: var(--text-muted); font-size: 14.5px; margin-top: var(--space-2); }
+  .count { color: var(--text-faint); font-size: 12.5px; }
+  .grp h2 { font-family: var(--font-display); color: var(--gold); font-size: 18px; margin: var(--space-6) 0 var(--space-3); }
+  .grp ul { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: var(--space-6); }
+  .grp li { break-inside: avoid; padding: 3px 0; font-size: 13.5px; }
+  .grp a { color: var(--text-muted); }
+  .grp a:hover { color: var(--gold); text-decoration: underline; }
+  @media (max-width: 640px) {
+    .grp ul { columns: 1; }
+  }
+</style>

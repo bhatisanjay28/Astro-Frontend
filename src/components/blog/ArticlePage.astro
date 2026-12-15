@@ -21,6 +21,9 @@ import { BLOG_CARD, BLOG_UI } from "../../lib/i18n/hubs";
 import { editorialImageAlt } from "../../lib/image-alt";
 import { renderArticle } from "../../lib/markdown";
 import { canonicalUrl, publicPath } from "../../lib/public-path";
+import { graphemeCount, searchDescription } from "../../lib/search-metadata";
+import { defaultOgImage, ORGANIZATION_ID } from "../../lib/share-meta";
+import { breadcrumbLd } from "../../lib/structured-data";
 
 interface Props {
   post: BlogPost;
@@ -62,6 +65,17 @@ const hiSwitch =
 
 const shareUrl = encodeURIComponent(canonical);
 const shareTitle = encodeURIComponent(post.seo_title ?? post.title);
+
+// S35: a stored description or excerpt under 70 graphemes (common on Hindi
+// rows) is too thin for a snippet — the article's own opening text is used.
+const metaSource = post.seo_description ?? post.excerpt ?? post.title;
+const openingText = bodyHtml
+  .replace(/<[^>]+>/g, " ")
+  .replace(/&[a-z#0-9]+;/gi, " ")
+  .replace(/\s+/gu, " ")
+  .trim();
+const description =
+  graphemeCount(metaSource) >= 70 ? metaSource : searchDescription(openingText) || metaSource;
 const shareLinks = [
   { label: "WhatsApp", href: `https://wa.me/?text=${shareTitle}%20${shareUrl}` },
   { label: "X", href: `https://twitter.com/intent/tweet?text=${shareTitle}&url=${shareUrl}` },
@@ -69,10 +83,11 @@ const shareLinks = [
   { label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}` },
 ];
 
+// S33: category archive hrefs end with a slash (the crumb link uses catUrl as is).
 const catUrl = post.category
   ? hi && post.category.slug_hi
-    ? `/hi/blog/category/${post.category.slug_hi}`
-    : `/blog/category/${post.category.slug}`
+    ? `/hi/blog/category/${post.category.slug_hi}/`
+    : `/blog/category/${post.category.slug}/`
   : null;
 
 // category DISPLAY name follows the page edition (hi pages show name_hi —
@@ -80,63 +95,59 @@ const catUrl = post.category
 // hardcoded the EN name). The LINK above still targets the slug_hi twin.
 const categoryName = post.category ? categoryForLang(post.category, lang).name : null;
 
+// S36: a hero becomes the share card only when it is at least 1200 px wide
+// (the build-blog-images manifest knows the source size); a smaller hero falls
+// back to the brand card. An admin-set share image always wins.
+const heroImage = blogImage(post.featured_image_url);
+const ownImage = post.og_image_url
+  ? { url: post.og_image_url, alt: post.title, width: undefined, height: undefined }
+  : heroImage && heroImage.width >= 1200 && post.featured_image_url
+    ? {
+        url: post.featured_image_url,
+        alt: editorialImageAlt(post.alt_text),
+        width: heroImage.width,
+        height: heroImage.height,
+      }
+    : null;
+const imageUrl = ownImage?.url ?? defaultOgImage(lang).url;
+
 const jsonLd = [
   {
     "@context": "https://schema.org",
     "@type": "Article",
+    "@id": `${canonical}#article`,
     headline: post.title,
-    description: post.seo_description ?? post.excerpt ?? undefined,
-    image: post.og_image_url ?? post.featured_image_url ?? undefined,
+    description,
+    image: imageUrl,
     datePublished: post.publish_at ?? post.created_at,
     dateModified: post.updated_at,
     inLanguage: lang,
     ...(post.category ? { articleSection: categoryName } : {}),
     author: { "@type": "Organization", name: post.author.name, url: "https://vyotish.com" },
-    publisher: { "@type": "Organization", name: "Vyotish", url: "https://vyotish.com" },
-    mainEntityOfPage: canonical,
+    publisher: { "@id": ORGANIZATION_ID },
+    mainEntityOfPage: { "@type": "WebPage", "@id": `${canonical}#webpage` },
   },
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: `https://vyotish.com${hi ? "/hi" : ""}`,
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: hi ? "ब्लॉग" : "Blog",
-        item: `https://vyotish.com${baseHref}`,
-      },
-      ...(post.category
-        ? [
-            {
-              "@type": "ListItem",
-              position: 3,
-              name: categoryName,
-              item: `https://vyotish.com${catUrl}`,
-            },
-          ]
-        : []),
-      {
-        "@type": "ListItem",
-        position: post.category ? 4 : 3,
-        name: post.title,
-        item: canonical,
-      },
+  // AUD-008 — BreadcrumbList mirrors the visible crumb trail (Home prepended
+  // by the shared helper).
+  breadcrumbLd(
+    [
+      { name: hi ? "ब्लॉग" : "Blog", path: baseHref },
+      ...(post.category ? [{ name: categoryName ?? "", path: catUrl ?? undefined }] : []),
+      { name: post.title },
     ],
-  },
+    lang,
+  ),
 ];
 ---
 
 <Base
   title={`${post.seo_title ?? post.title} | Vyotish Blog`}
-  description={post.seo_description ?? post.excerpt ?? post.title}
+  description={description}
   canonical={canonical}
-  ogImage={post.og_image_url ?? post.featured_image_url ?? undefined}
+  ogImage={ownImage?.url}
+  ogImageAlt={ownImage?.alt}
+  ogImageWidth={ownImage?.width}
+  ogImageHeight={ownImage?.height}
   ogType="article"
   jsonLd={jsonLd}
   langSwitch={{ en: enSwitch, hi: hiSwitch }}
@@ -144,7 +155,7 @@ const jsonLd = [
 >
   <article class="art" data-article>
     <header class="art-head">
-      <nav class="crumbs" aria-label="Breadcrumb">
+      <nav class="crumbs" aria-label={hi ? "पृष्ठ मार्ग" : "Breadcrumb"}>
         <a href={`${baseHref}/`}>{hi ? "ब्लॉग" : "Blog"}</a>
         {post.category && catUrl && <a href={catUrl}>{categoryName}</a>}
         <span aria-current="page">{post.title}</span>
@@ -214,7 +225,8 @@ const jsonLd = [
           post.tags.length > 0 && (
             <div class="tags">
               {post.tags.filter(({ slug }) => isBlogTagSlug(slug)).map((t) => (
-                <a class="chip" href={`/blog/tag/${t.slug}/`}>#{t.name}</a>
+                // S33: tag archives are noindex — keep the chips for readers, keep crawlers off them.
+                <a class="chip" href={`/blog/tag/${t.slug}/`} rel="nofollow">#{t.name}</a>
               ))}
             </div>
           )

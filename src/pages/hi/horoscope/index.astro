@@ -1,7 +1,11 @@
 ---
-/** /hi/horoscope/ — Hindi twin of the rashiphal hub (S22 item 4): same shared
- * HubPage component with lang="hi" (Hindi chrome + title/description). */
 import HubPage from "../../../components/horoscope/HubPage.astro";
+/** /hi/horoscope/ — Hindi twin of the rashiphal hub (S22 item 4): same shared
+ * HubPage component with lang="hi" (Hindi chrome + title/description).
+ * S40: the hub intro renders in HubPage's slot. */
+import HubIntro from "../../../components/seo/HubIntro.astro";
 ---
 
-<HubPage lang="hi" />
+<HubPage lang="hi">
+  <HubIntro hub="horoscope" lang="hi" />
+</HubPage>

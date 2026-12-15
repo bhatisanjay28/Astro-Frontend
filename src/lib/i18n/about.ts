@@ -26,7 +26,7 @@ export const ABOUT: Record<
   }
 > = {
   en: {
-    title: "About Vyotish | Vyotish",
+    title: "About Us — How Vyotish Works | Vyotish",
     heading: "About Vyotish",
     eyebrow: "About Vyotish",
     intro:
@@ -56,7 +56,7 @@ export const ABOUT: Record<
           "<strong>250+ automated tests</strong> across the calculation engine and APIs, and growing with every fix.",
         ],
         note: [
-          'Precision in astronomy is our standard; honesty about interpretation is our promise. Where computation ends and opinion begins, we say so — see our <a href="/disclaimer">astrological disclaimer</a>.',
+          'Precision in astronomy is our standard; honesty about interpretation is our promise. Where computation ends and opinion begins, we say so — see our <a href="/disclaimer/">astrological disclaimer</a>.',
         ],
       },
       {
@@ -83,14 +83,14 @@ export const ABOUT: Record<
           "<strong>No cure claims:</strong> no gemstone, pooja or mantra is sold as medicine. Ever.",
           "<strong>No guaranteed results:</strong> predictions are opinions; you will never see “100% guaranteed” here.",
           "<strong>No fabricated trust:</strong> no invented reviews, ratings, user counts or awards. Real numbers, real testimonials, or an honest empty space.",
-          '<strong>No hidden fees:</strong> the tools are free; when paid services open, their prices and this site’s <a href="/refund">refund policy</a> will be published before you are ever charged.',
+          '<strong>No hidden fees:</strong> the tools are free; when paid services open, their prices and this site’s <a href="/refund/">refund policy</a> will be published before you are ever charged.',
         ],
       },
       {
         id: "privacy",
         heading: "How we handle your data",
         paragraphs: [
-          'The tools run without storing your inputs — you compute a chart, take your result, and the details are not kept in our database. Booking requests collect only what a human needs to schedule your session, and birth details for consultations are taken only with an explicit consent tick. Deletion on request is a promise, not a process. The full detail lives in our <a href="/privacy">Privacy Policy</a>, written against India’s DPDP Act, 2023.',
+          'The tools run without storing your inputs — you compute a chart, take your result, and the details are not kept in our database. Booking requests collect only what a human needs to schedule your session, and birth details for consultations are taken only with an explicit consent tick. Deletion on request is a promise, not a process. The full detail lives in our <a href="/privacy/">Privacy Policy</a>, written against India’s DPDP Act, 2023.',
         ],
       },
       {
@@ -105,13 +105,13 @@ export const ABOUT: Record<
         id: "contact",
         heading: "Talk to us",
         paragraphs: [
-          'Every genuine message reaches a human: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>, or through our <a href="/contact">contact page</a>. Corrections, questions, feedback and well-wishes are all welcome — especially corrections.',
+          'Every genuine message reaches a human: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>, or through our <a href="/contact/">contact page</a>. Corrections, questions, feedback and well-wishes are all welcome — especially corrections.',
         ],
       },
     ],
   },
   hi: {
-    title: "व्योतिष के बारे में | Vyotish",
+    title: "व्योतिष के बारे में — हम कैसे काम करते हैं | Vyotish",
     heading: "व्योतिष के बारे में",
     eyebrow: "व्योतिष के बारे में",
     intro:
@@ -139,7 +139,7 @@ export const ABOUT: Record<
           "<strong>250+ स्वचालित टेस्ट</strong> गणना-इंजन और API पर — और हर सुधार के साथ बढ़ते हुए।",
         ],
         note: [
-          'खगोलीय सटीकता हमारा मानक है; व्याख्या के बारे में ईमानदारी हमारा वादा। जहाँ गणना समाप्त और राय शुरू होती है, हम वही खुलकर कहते हैं — देखें हमारा <a href="/hi/disclaimer">ज्योतिषीय अस्वीकरण</a>।',
+          'खगोलीय सटीकता हमारा मानक है; व्याख्या के बारे में ईमानदारी हमारा वादा। जहाँ गणना समाप्त और राय शुरू होती है, हम वही खुलकर कहते हैं — देखें हमारा <a href="/hi/disclaimer/">ज्योतिषीय अस्वीकरण</a>।',
         ],
       },
       {
@@ -166,14 +166,14 @@ export const ABOUT: Record<
           "<strong>इलाज के दावे नहीं:</strong> कोई रत्न, पूजा या मंत्र दवा के रूप में नहीं बेचा जाता। कभी नहीं।",
           "<strong>गारंटीड नतीजे नहीं:</strong> भविष्यवाणियाँ राय हैं; यहाँ आपको कभी “100% गारंटीड” नहीं दिखेगा।",
           "<strong>बनावटी विश्वास नहीं:</strong> कोई गढ़े हुए रिव्यू, रेटिंग, उपयोगकर्ता-संख्या या पुरस्कार नहीं। या तो असली आँकड़े और असली प्रशंसापत्र — या एक ईमानदार खाली जगह।",
-          '<strong>छिपे हुए शुल्क नहीं:</strong> टूल मुफ़्त हैं; जब सशुल्क सेवाएँ खुलेंगी, उनकी कीमतें और साइट की <a href="/hi/refund">रिफ़ंड नीति</a> आपसे कोई शुल्क लेने से पहले प्रकाशित होगी।',
+          '<strong>छिपे हुए शुल्क नहीं:</strong> टूल मुफ़्त हैं; जब सशुल्क सेवाएँ खुलेंगी, उनकी कीमतें और साइट की <a href="/hi/refund/">रिफ़ंड नीति</a> आपसे कोई शुल्क लेने से पहले प्रकाशित होगी।',
         ],
       },
       {
         id: "privacy",
         heading: "आपका डेटा हम कैसे संभालते हैं",
         paragraphs: [
-          'टूल आपके दिए विवरण संग्रहीत किए बिना चलते हैं — आप चार्ट बनाते हैं, परिणाम ले जाते हैं, और विवरण हमारे डेटाबेस में नहीं रखे जाते। बुकिंग अनुरोध में केवल वही चीज़ें ली जाती हैं जो आपका सत्र निर्धारित करने के लिए किसी व्यक्ति को चाहिए, और परामर्श के लिए जन्म विवरण केवल स्पष्ट सहमति चिह्न पर लिए जाते हैं। अनुरोध पर मिटाना वादा है, लंबी प्रक्रिया नहीं। पूरा विवरण हमारी <a href="/hi/privacy">गोपनीयता नीति</a> में है, जो भारत के DPDP अधिनियम, 2023 के अनुरूप लिखी गई है।',
+          'टूल आपके दिए विवरण संग्रहीत किए बिना चलते हैं — आप चार्ट बनाते हैं, परिणाम ले जाते हैं, और विवरण हमारे डेटाबेस में नहीं रखे जाते। बुकिंग अनुरोध में केवल वही चीज़ें ली जाती हैं जो आपका सत्र निर्धारित करने के लिए किसी व्यक्ति को चाहिए, और परामर्श के लिए जन्म विवरण केवल स्पष्ट सहमति चिह्न पर लिए जाते हैं। अनुरोध पर मिटाना वादा है, लंबी प्रक्रिया नहीं। पूरा विवरण हमारी <a href="/hi/privacy/">गोपनीयता नीति</a> में है, जो भारत के DPDP अधिनियम, 2023 के अनुरूप लिखी गई है।',
         ],
       },
       {
@@ -188,7 +188,7 @@ export const ABOUT: Record<
         id: "contact",
         heading: "हमसे बात करें",
         paragraphs: [
-          'हर सच्चा संदेश किसी व्यक्ति तक पहुँचता है: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>, या हमारे <a href="/hi/contact">संपर्क पृष्ठ</a> से। सुधार, प्रश्न, प्रतिक्रिया और शुभकामनाएँ — सब स्वागत योग्य हैं, विशेष रूप से सुधार।',
+          'हर सच्चा संदेश किसी व्यक्ति तक पहुँचता है: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>, या हमारे <a href="/hi/contact/">संपर्क पृष्ठ</a> से। सुधार, प्रश्न, प्रतिक्रिया और शुभकामनाएँ — सब स्वागत योग्य हैं, विशेष रूप से सुधार।',
         ],
       },
     ],

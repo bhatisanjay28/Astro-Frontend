@@ -54,10 +54,18 @@ export const HEADER: Record<
   },
 };
 
-/** Skip link + consent banner + cookie notice (Base.astro). */
+/** Skip link + consent banner + cookie notice (Base.astro), plus the brand
+ * name and feed title the page head needs per language (S36/S38). */
 export const BASE_CHROME: Record<
   Lang,
-  { skip: string; consent: string; consentOk: string; consentAria: string }
+  {
+    skip: string;
+    consent: string;
+    consentOk: string;
+    consentAria: string;
+    siteName: string;
+    rssTitle: string;
+  }
 > = {
   en: {
     skip: "Skip to main content",
@@ -65,6 +73,8 @@ export const BASE_CHROME: Record<
       "Vyotish uses cookieless Cloudflare Web Analytics for aggregate traffic — no cookies or tracking. We will ask here before any cookie-based analytics run.",
     consentOk: "Got it",
     consentAria: "Cookie notice",
+    siteName: "Vyotish",
+    rssTitle: "Vyotish Blog",
   },
   hi: {
     skip: "मुख्य सामग्री पर जाएँ",
@@ -72,6 +82,8 @@ export const BASE_CHROME: Record<
       "व्योतिष समग्र ट्रैफ़िक के लिए कुकी-रहित Cloudflare Web Analytics का उपयोग करता है — इसमें कुकी या ट्रैकिंग नहीं है। कुकी-आधारित एनालिटिक्स से पहले यहीं सहमति ली जाएगी।",
     consentOk: "ठीक है",
     consentAria: "कुकी सूचना",
+    siteName: "व्योतिष",
+    rssTitle: "व्योतिष ब्लॉग",
   },
 };
 
@@ -93,11 +105,18 @@ export const FOOTER: Record<
     disclaimerBody: string;
     copyright: (year: number) => string;
     guidance: string;
+    /** bottom-row site links (S38/S39) */
+    siteAria: string;
+    sitemapLabel: string;
+    rssLabel: string;
     tools: Array<{ label: string; href: string }>;
     legal: Array<{ label: string; href: string }>;
   }
 > = {
   en: {
+    siteAria: "Site links",
+    sitemapLabel: "Sitemap",
+    rssLabel: "RSS feed",
     mission:
       "Authentic Vedic astrology calculated with modern astronomical rigor. Providing accessible, zero-cost Janam Kundli charts, precision daily Panchang, and straightforward consultation booking.",
     metaEngine: "Engine: astronomy-engine • Lahiri Ayanamsha",
@@ -148,6 +167,9 @@ export const FOOTER: Record<
       "व्योतिष पर दी गई ज्योतिषीय सामग्री, राशिफल वाचन और गणना यंत्र केवल दार्शनिक मार्गदर्शन, आत्म-अन्वेषण और सांस्कृतिक जानकारी के उद्देश्य से हैं। ज्योतिषीय परिणामों की गारंटी नहीं दी जा सकती। यह मंच प्रमाणित चिकित्सा निदान, कानूनी सलाह, मनोचिकित्सीय उपचार या लाइसेंसी वित्तीय योजना नहीं देता, न ही इनका विकल्प है।",
     copyright: (year) => `© ${year} व्योतिष प्लेटफ़ॉर्म। सर्वाधिकार सुरक्षित।`,
     guidance: "ज्योतिषीय सामग्री मार्गदर्शन के लिए है — किसी विशेषज्ञ सलाह का विकल्प नहीं।",
+    siteAria: "साइट लिंक",
+    sitemapLabel: "साइटमैप",
+    rssLabel: "RSS फ़ीड",
     tools: [
       { label: "मुफ्त जन्म कुंडली", href: "/kundli" },
       { label: "कुंडली मिलान (36 गुण)", href: "/matching" },

@@ -110,7 +110,7 @@ const breadcrumbs: Crumb[] = [
 
 <Base title={titleTag} description={descTag} breadcrumbs={breadcrumbs}>
   <section class:list={["hz", { "hz-hi": hi }]}>
-    <nav class="crumbs" aria-label="Breadcrumb">
+    <nav class="crumbs" aria-label={hi ? "पृष्ठ मार्ग" : "Breadcrumb"}>
       <a href={hubHref}>{hi ? "राशिफल" : "Horoscope"}</a>
       <span>/</span>
       <span>{hi ? sign.hi : sign.en}</span>

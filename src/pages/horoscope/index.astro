@@ -1,7 +1,11 @@
 ---
-/** /horoscope/ — thin English wrapper (S22): markup lives in HubPage.astro;
- * /hi/horoscope/ renders the same component with lang="hi". */
 import HubPage from "../../components/horoscope/HubPage.astro";
+/** /horoscope/ — thin English wrapper (S22): markup lives in HubPage.astro;
+ * /hi/horoscope/ renders the same component with lang="hi".
+ * S40: HubPage got a slot so the hub intro renders under the lede. */
+import HubIntro from "../../components/seo/HubIntro.astro";
 ---
 
-<HubPage lang="en" />
+<HubPage lang="en">
+  <HubIntro hub="horoscope" lang="en" />
+</HubPage>

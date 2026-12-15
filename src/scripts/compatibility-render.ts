@@ -152,7 +152,7 @@ export function renderPairResult(payload: ZcPairPayload, lang: Lang): string {
         <p>${esc(t.detail)}</p>
       </details>
       <p class="zc-disclaimer">${esc(t.limit)}</p>
-      <a class="zc-matching-link" href="${lang === "hi" ? "/hi/matching" : "/matching"}">${esc(COMPATIBILITY[lang].vedicBtn)}</a>
+      <a class="zc-matching-link" href="${lang === "hi" ? "/hi/matching/" : "/matching/"}">${esc(COMPATIBILITY[lang].vedicBtn)}</a>
     </div>`;
   return html;
 }

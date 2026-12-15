@@ -1,0 +1,41 @@
+---
+/** S40 — hub intro (story AC-4). Renders a 120–200 word EN or HI intro under
+ * a hub page's h1; copy in src/lib/i18n/seo-hubs.ts cites the engine for each
+ * method statement. */
+import type { Lang } from "../../lib/i18n";
+import { type HubId, SEO_HUBS } from "../../lib/i18n/seo-hubs";
+
+interface Props {
+  hub: HubId;
+  lang: Lang;
+}
+
+const { hub, lang } = Astro.props;
+const t = SEO_HUBS[hub][lang];
+---
+
+<section class="hub-intro">
+  <h2>{t.heading}</h2>
+  {t.paras.map((p) => (
+    <p>{p}</p>
+  ))}
+</section>
+
+<style>
+  .hub-intro {
+    max-width: 720px;
+    margin-top: var(--space-4);
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .hub-intro h2 {
+    color: var(--ivory);
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: var(--space-1);
+  }
+  .hub-intro p {
+    margin-top: var(--space-2);
+  }
+</style>

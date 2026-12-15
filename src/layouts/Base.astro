@@ -17,8 +17,9 @@ import Header from "../components/Header.astro";
 import UtilityBar from "../components/UtilityBar.astro";
 import { hasHiTwin, hiPathOf, langFromPath, switcherHrefs } from "../lib/i18n";
 import { BASE_CHROME } from "../lib/i18n/chrome";
-import { canonicalUrl as canonicalDocument } from "../lib/public-path";
+import { canonicalUrl as canonicalDocument, navPath } from "../lib/public-path";
 import { searchDescription, searchTitle } from "../lib/search-metadata";
+import { absoluteUrl, defaultOgImage, imageType, ogLocale, WEBSITE_ID } from "../lib/share-meta";
 import { breadcrumbLd, type Crumb } from "../lib/structured-data";
 
 interface Props {
@@ -30,8 +31,14 @@ interface Props {
   chrome?: boolean;
   /** explicit canonical override (blog articles honour admin-set URLs) */
   canonical?: string;
-  /** Open Graph image (absolute URL) for social shares */
+  /** Open Graph image (absolute URL) for social shares; defaults to the page
+   * language's brand card (S36) */
   ogImage?: string;
+  /** alt text for a custom ogImage; ignored for the brand card */
+  ogImageAlt?: string;
+  /** pixel size of a custom ogImage — omitted when unknown */
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   /** Open Graph type — "article" on blog posts */
   ogType?: string;
   /** JSON-LD blocks (structured data, Epic 7.1) */
@@ -54,6 +61,9 @@ const {
   chrome = true,
   canonical,
   ogImage,
+  ogImageAlt,
+  ogImageWidth,
+  ogImageHeight,
   ogType = "website",
   jsonLd = [],
   breadcrumbs,
@@ -66,13 +76,29 @@ const description = searchDescription(rawDescription);
 const canonicalUrl = canonicalDocument(canonical ?? Astro.url.pathname);
 const themeLock = lockDark ? "dark" : null;
 
+// Share card (S36): a page's own image when it passes one, else the brand
+// card of the page language. Alt, size and type describe the actual file.
+const fallbackImage = defaultOgImage(langFromPath(Astro.url.pathname));
+const shareImage = ogImage
+  ? {
+      url: absoluteUrl(ogImage),
+      alt: ogImageAlt ?? title,
+      width: ogImageWidth,
+      height: ogImageHeight,
+    }
+  : fallbackImage;
+const shareImageType = imageType(shareImage.url);
+
 // Language-switcher hrefs + hreflang alternates (S24): computed from the page
 // path itself — /hi twins exist site-wide, so the counterpart is mechanical.
 // Deep blog routes (no twin) emit no cross-language alternates. Blog pages
 // pass langSwitch explicitly (bilingual redesign) — alternates follow it.
 const pageLang = langFromPath(Astro.url.pathname);
 const chromeT = BASE_CHROME[pageLang];
-const sw = langSwitch ?? switcherHrefs(Astro.url.pathname);
+// Pages hand in blog switch targets as bare paths; the visible switcher must
+// still get a trailing slash (S33).
+const switchTarget = langSwitch ?? switcherHrefs(Astro.url.pathname);
+const sw = { en: navPath(switchTarget.en), hi: navPath(switchTarget.hi) };
 // Explicit blog switches carry their true counterpart URLs (slugs differ
 // across languages); the mechanical path only works for same-slug twins.
 const enAlt = langSwitch ? sw.en : pageLang === "hi" ? sw.en : Astro.url.pathname;
@@ -89,11 +115,12 @@ const baseLd =
         {
           "@context": "https://schema.org",
           "@type": "WebPage",
+          "@id": `${canonicalUrl}#webpage`,
           url: canonicalUrl,
           name: title,
           description,
           inLanguage: pageLang,
-          isPartOf: { "@id": "https://vyotish.com/#website" },
+          isPartOf: { "@id": WEBSITE_ID },
         },
       ];
 const hasBreadcrumbs = baseLd.some((item) => item["@type"] === "BreadcrumbList");
@@ -114,17 +141,32 @@ const structuredData =
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex, follow" />}
+    {/* Indexable pages opt into Google Discover's large preview images (S36). */}
+    <meta name="robots" content={noindex ? "noindex, follow" : "max-image-preview:large"} />
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:site_name" content="Vyotish" />
-    {ogImage && <meta property="og:image" content={ogImage} />}
-    <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
+    <meta property="og:site_name" content={chromeT.siteName} />
+    <meta property="og:locale" content={ogLocale(pageLang)} />
+    {showAlternates && <meta property="og:locale:alternate" content={ogLocale(pageLang === "hi" ? "en" : "hi")} />}
+    <meta property="og:image" content={shareImage.url} />
+    {shareImage.width && <meta property="og:image:width" content={String(shareImage.width)} />}
+    {shareImage.height && <meta property="og:image:height" content={String(shareImage.height)} />}
+    <meta property="og:image:alt" content={shareImage.alt} />
+    {shareImageType && <meta property="og:image:type" content={shareImageType} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={shareImage.url} />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    {
+      !themeLock && <meta name="theme-color" content="#fcfbf8" media="(prefers-color-scheme: light)" />
+    }
+    <meta name="theme-color" content="#141312" media={themeLock ? undefined : "(prefers-color-scheme: dark)"} />
     <link rel="preload" href="/fonts/cinzel-600-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/poppins-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/poppins-600-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -139,7 +181,8 @@ const structuredData =
         />
       )
     }
-    <link rel="alternate" type="application/rss+xml" title="Vyotish Blog" href="/blog/rss.xml" />
+    {/* Feed autodiscovery follows the page language (S38). */}
+    <link rel="alternate" type="application/rss+xml" title={chromeT.rssTitle} href={pageLang === "hi" ? "/hi/blog/rss.xml" : "/blog/rss.xml"} />
     <title>{title}</title>
     {structuredData.length > 0 && (
       <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData.length === 1 ? structuredData[0] : structuredData).replace(/</g, "\\u003c")} />

@@ -1,4 +1,6 @@
 ---
+// S40: hub intro (live compute + one engine convention, engine-cited) under the lede.
+import HubIntro from "../../components/seo/HubIntro.astro";
 /** /calculators/ — hub (Epic 4.4). Tier 1 cards come from the Supabase
  * content_blocks via /content/home (D12, build-time fetch, honest empty
  * state); the Tier 2 tool list is URL/presentation config (like NAV_TABS).
@@ -15,7 +17,8 @@ const hi = lang === "hi";
 const t = CALCULATORS_HUB[lang];
 const lp = (href: string) => withLang(href, Astro.url.pathname);
 
-const home = await fetchHomeContent("en");
+// AUD-011 follow-up: featured blocks must follow the page language, not "en".
+const home = await fetchHomeContent(lang);
 const blocks = (home?.blocks ?? {}) as Record<string, unknown>;
 interface CalcCard {
   icon?: string;
@@ -55,6 +58,7 @@ const TIER2 = [
     <p class={`lede ${hi ? "hi-text" : ""}`}>
       {t.lede}
     </p>
+    <HubIntro hub="calculators" lang={lang} />
 
     <h2 class={hi ? "hi-text" : ""}>{t.featured}</h2>
     <div class={`grid ${hi ? "hi-text" : ""}`}>

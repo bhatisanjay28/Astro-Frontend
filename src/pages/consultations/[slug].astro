@@ -11,6 +11,7 @@ import { type ApiAstrologer, availabilityLabel, fetchAstrologers } from "../../l
 import { langFromPath, withLang } from "../../lib/i18n";
 import { CONSULT_SLUG } from "../../lib/i18n/consultations";
 import { canonicalUrl } from "../../lib/public-path";
+import { searchDescription } from "../../lib/search-metadata";
 import type { Crumb } from "../../lib/structured-data";
 
 export async function getStaticPaths() {
@@ -35,8 +36,11 @@ const initials = a.name
   .join("")
   .slice(0, 2)
   .toUpperCase();
+// S35 AC6: a Hindi page whose row has no Hindi about/title uses the Hindi
+// template (fed by the name and list fields) — never the English text verbatim.
 const description =
-  aAbout.slice(0, 150) || t.descFallback(a.name, aTitle || "", a.expertise.slice(0, 3).join(", "));
+  (hi && !a.about_hi ? "" : searchDescription(aAbout)) ||
+  t.descFallback(a.name, hi && !a.title_hi ? "" : aTitle || "", a.expertise.slice(0, 3).join(", "));
 const url = canonicalUrl(here);
 // AUD-008 — localized BreadcrumbList via the Base prop (replaces the
 // hardcoded-EN inline script; breadcrumbLd prepends the localized Home root).
@@ -44,13 +48,17 @@ const breadcrumbs: Crumb[] = [
   { name: t.hub, path: withLang("/consultations", here) },
   { name: a.name, path: here },
 ];
+// S37 — stable @ids so other nodes can reference the profile.
 const jsonLd = [
   {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
+    "@id": `${url}#profilepage`,
     url,
+    inLanguage: hi ? "hi" : "en",
     mainEntity: {
       "@type": "Person",
+      "@id": `${url}#person`,
       name: a.name,
       url,
       ...(aTitle ? { jobTitle: aTitle } : {}),
@@ -62,7 +70,7 @@ const jsonLd = [
 
 <Base title={`${a.name}${aTitle ? ` — ${aTitle}` : ""}${t.titleSuffix}`} description={description} jsonLd={jsonLd} breadcrumbs={breadcrumbs}>
   <section class="prof">
-    <nav class="crumbs" aria-label="Breadcrumb">
+    <nav class="crumbs" aria-label={t.crumbAria}>
       <a href={withLang("/", here)}>{t.home}</a> › <a href={withLang("/consultations", here)}>{t.hub}</a> › <span aria-current="page">{a.name}</span>
     </nav>
 

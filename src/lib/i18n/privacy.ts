@@ -8,7 +8,7 @@ import type { LegalDoc } from "./legal";
 
 export const PRIVACY: Record<Lang, LegalDoc> = {
   en: {
-    title: "Privacy Policy | Vyotish",
+    title: "Privacy Policy — DPDP Act | Vyotish",
     heading: "Privacy Policy",
     intro:
       "How Vyotish collects, uses and protects personal data — written against India's Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025.",
@@ -135,7 +135,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         heading: "Grievance contact",
         paragraphs: [
           '<strong>Grievance Officer, Vyotish</strong> — email: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>.',
-          'We acknowledge every grievance as it arrives and respond within <strong>30 days</strong>. In no case will the response period exceed 90 days, the maximum published period permitted under DPDP Rules (Rule 14). This contact also handles consumer complaints under the Consumer Protection (E-Commerce) Rules, 2020 — see our <a href="/refund">Refund &amp; Cancellation</a> page for service-related matters.',
+          'We acknowledge every grievance as it arrives and respond within <strong>30 days</strong>. In no case will the response period exceed 90 days, the maximum published period permitted under DPDP Rules (Rule 14). This contact also handles consumer complaints under the Consumer Protection (E-Commerce) Rules, 2020 — see our <a href="/refund/">Refund &amp; Cancellation</a> page for service-related matters.',
           "If you are not satisfied with our response, you may escalate to the <strong>Data Protection Board of India</strong>, as set up under the DPDP Act, once it is operational.",
         ],
       },
@@ -149,7 +149,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     ],
   },
   hi: {
-    title: "गोपनीयता नीति | Vyotish",
+    title: "गोपनीयता नीति — DPDP अधिनियम | Vyotish",
     heading: "गोपनीयता नीति",
     intro:
       "व्योतिष व्यक्तिगत डेटा कैसे एकत्र करता है, उसका उपयोग कैसे करता है और उसे कैसे सुरक्षित रखता है — भारत के डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम, 2023 और DPDP नियम, 2025 के अनुरूप।",
@@ -276,7 +276,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
         heading: "शिकायत संपर्क",
         paragraphs: [
           '<strong>शिकायत अधिकारी, Vyotish</strong> — ईमेल: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>।',
-          'हर शिकायत को आते ही स्वीकार करते हैं और <strong>30 दिनों</strong> के भीतर उत्तर देते हैं। किसी भी स्थिति में उत्तर-अवधि 90 दिनों से अधिक नहीं होगी — DPDP नियम (नियम 14) के अंतर्गत अनुमत अधिकतम प्रकाशित अवधि। यह संपर्क उपभोक्ता संरक्षण (ई-कॉमर्स) नियम, 2020 के अंतर्गत उपभोक्ता शिकायतें भी संभालता है — सेवा-संबंधी विषयों के लिए हमारा <a href="/hi/refund">रिफ़ंड और रद्दीकरण</a> पृष्ठ देखें।',
+          'हर शिकायत को आते ही स्वीकार करते हैं और <strong>30 दिनों</strong> के भीतर उत्तर देते हैं। किसी भी स्थिति में उत्तर-अवधि 90 दिनों से अधिक नहीं होगी — DPDP नियम (नियम 14) के अंतर्गत अनुमत अधिकतम प्रकाशित अवधि। यह संपर्क उपभोक्ता संरक्षण (ई-कॉमर्स) नियम, 2020 के अंतर्गत उपभोक्ता शिकायतें भी संभालता है — सेवा-संबंधी विषयों के लिए हमारा <a href="/hi/refund/">रिफ़ंड और रद्दीकरण</a> पृष्ठ देखें।',
           "हमारे उत्तर से संतुष्ट न होने पर आप DPDP अधिनियम के अंतर्गत स्थापित <strong>भारत डेटा संरक्षण बोर्ड</strong> के पास जा सकते हैं, वह परिचालित होने के बाद।",
         ],
       },

@@ -20,6 +20,15 @@ const sameSignPairs = ZODIAC_SIGNS.map((s) => ({
   href: withLang(`/compatibility/${s.slug}/${s.slug}/`, Astro.url.pathname),
 }));
 const pairCount = canonicalPairs().length;
+// S39-2 — all 78 canonical pair pages as visible links with descriptive
+// anchors (the same-sign card grid above covers only 12; the lede already
+// says 78 pairings). Plain <ul>, page language, initial HTML.
+const allPairs = canonicalPairs().map((p) => ({
+  href: withLang(`/compatibility/${p.sign1.slug}/${p.sign2.slug}/`, Astro.url.pathname),
+  label: hi
+    ? `${p.sign1.hi} और ${p.sign2.hi} अनुकूलता`
+    : `${p.sign1.en} and ${p.sign2.en} compatibility`,
+}));
 // AUD-008 — BreadcrumbList mirrors the visible crumb trail (Home prepended
 // by the shared helper).
 const breadcrumbs: Crumb[] = [
@@ -106,6 +115,19 @@ const breadcrumbs: Crumb[] = [
       <p class={`zc-grid-note ${hi ? "hi-text" : ""}`}>
         {t.gridNote}
       </p>
+    </section>
+
+    <section class="zc-all-pairs" aria-labelledby="zc-all-pairs-h">
+      <h2 id="zc-all-pairs-h" class={hi ? "hi-text" : ""}>
+        {hi ? `सभी ${pairCount} राशि-जोड़ियाँ` : `All ${pairCount} zodiac pairings`}
+      </h2>
+      <ul class="zc-pairs-list">
+        {allPairs.map((p) => (
+          <li>
+            <a class={hi ? "hi-text" : ""} href={p.href}>{p.label}</a>
+          </li>
+        ))}
+      </ul>
     </section>
 
     <section class="zc-strip" aria-label={t.stripAria}>
@@ -244,6 +266,18 @@ const breadcrumbs: Crumb[] = [
   .zc-name { color: var(--ivory); font-size: 13px; font-weight: 500; }
   .zc-hi { color: var(--text-dim); font-size: 12px; }
   .zc-grid-note { color: var(--text-dim); font-size: 12.5px; margin-top: var(--space-3); max-width: 640px; }
+
+  /* All-78-pairs list (S39-2): plain visible <ul>, no hidden content. */
+  .zc-all-pairs { margin-top: var(--space-7); }
+  .zc-all-pairs h2 { color: var(--ivory); font-size: 18px; font-weight: 500; }
+  .zc-pairs-list {
+    margin: var(--space-4) 0 0; padding: 0; list-style: none;
+    columns: 1; column-gap: var(--space-6);
+  }
+  .zc-pairs-list li { break-inside: avoid; padding: 3px 0; font-size: 13px; }
+  .zc-pairs-list a { color: var(--text-muted); }
+  .zc-pairs-list a:hover { color: var(--gold); text-decoration: underline; }
+  @media (min-width: 640px) { .zc-pairs-list { columns: 3; } }
 
   .zc-strip {
     margin-top: var(--space-7); padding: var(--space-4) var(--space-5);

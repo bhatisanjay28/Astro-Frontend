@@ -48,8 +48,8 @@ const gridPosts = posts
 
 // language counterparts: EN slug vs Devanagari slug_hi — an unpublished HI
 // twin (or a category missing slug_hi) falls back to the /hi/blog hub
-const enUrl = `/blog/category/${category.slug}`;
-const hiUrl = category.slug_hi ? `/hi/blog/category/${category.slug_hi}` : "/hi/blog/";
+const enUrl = `/blog/category/${category.slug}/`;
+const hiUrl = category.slug_hi ? `/hi/blog/category/${category.slug_hi}/` : "/hi/blog/";
 const langHrefs = { en: enUrl, hi: hiUrl };
 const langSwitch = { en: enUrl, hi: hiUrl };
 const intro =
@@ -79,7 +79,7 @@ const breadcrumbs: Crumb[] = [{ name: t.h1, path: hi ? "/hi/blog/" : "/blog/" },
   <section class="blogx" data-blog-listing data-blog-category={category.slug}>
     <header class="b-hero b-hero-slim">
       <div class="b-hero-inner">
-        <nav class="b-crumbs" aria-label="Breadcrumb">
+        <nav class="b-crumbs" aria-label={hi ? "पृष्ठ मार्ग" : "Breadcrumb"}>
           <a href={hi ? "/hi/blog/" : "/blog/"}>{t.h1}</a>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{cl.name}</span>

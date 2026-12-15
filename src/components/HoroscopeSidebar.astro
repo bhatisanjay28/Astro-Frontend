@@ -65,8 +65,10 @@ const ARIA = hi
   : { trust: "About this content", explore: "Explore more" };
 const CTA = hi ? "परामर्श बुक करें" : "Book a Consultation";
 
-// Links stay inside the current language section (S22 carry).
-const base = hi ? "/hi/horoscope" : "/horoscope";
+// Links stay inside the current language section (S22 carry). Trailing slash
+// on every route href (S33) — the sidebar builds these by hand, outside withLang.
+const base = hi ? "/hi/horoscope/" : "/horoscope/";
+const bookHref = hi ? "/hi/consultations/" : "/consultations/";
 const OTHER_PERIODS = ["yesterday", "daily", "tomorrow", "weekly", "monthly", "yearly"]
   .filter((p) => p !== period)
   .map((p) => ({ slug: p, label: PERIOD_SIDEBAR_LABEL[lang][p] ?? p }));
@@ -133,12 +135,12 @@ const OTHER_PERIODS = ["yesterday", "daily", "tomorrow", "weekly", "monthly", "y
       {
         OTHER_PERIODS.map((p) => (
           <li>
-            <a href={`${base}/${signSlug}/${p.slug}`}>{p.label}</a>
+            <a href={`${base}${signSlug}/${p.slug}`}>{p.label}</a>
           </li>
         ))
       }
     </ul>
-    <a class="book" href="/consultations/">{CTA}</a>
+    <a class="book" href={bookHref}>{CTA}</a>
   </section>
 </aside>
 

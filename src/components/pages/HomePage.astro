@@ -22,6 +22,7 @@ import type { loadHomePage } from "../../lib/home-page";
 import type { Lang } from "../../lib/i18n";
 import { withLang } from "../../lib/i18n";
 import { HOME } from "../../lib/i18n/home";
+import { ORGANIZATION_ID, WEBSITE_ID } from "../../lib/share-meta";
 import { siteIcon } from "../../lib/site-icons";
 import BookingModal from "../home/BookingModal.astro";
 import HomeHoroscope from "../home/HomeHoroscope.astro";
@@ -116,7 +117,7 @@ const ASTROLOGERS = (astrologersSrc?.astrologers ?? []).map((a) => ({
   role: hi && a.title_hi ? a.title_hi : a.title,
   meta: `${t.yrsExp(String(a.experience_years ?? "—"))} • ${a.languages.join(", ")}`,
   bio: hi && a.about_hi ? a.about_hi : a.about,
-  rate: a.rate_per_min === null ? "—" : `₹${a.rate_per_min} / min`,
+  rate: a.rate_per_min === null ? "—" : `₹${a.rate_per_min} ${hi ? "/ मिनट" : "/ min"}`,
   avail: availabilityLabel(a, lang, t.availOn, t.availOff),
   free: a.is_available,
   slug: a.slug,
@@ -135,23 +136,39 @@ const POOJAS = (poojasSrc?.poojas ?? []).map((p) => ({
 
 const FAQS = (faqsSrc?.faqs ?? []).map((f) => ({ q: f.question, a: f.answer }));
 
-// JSON-LD structured data (Epic 7.1): Organization + WebSite + FAQPage.
+// JSON-LD structured data (Epic 7.1 + S37): Organization + WebSite + FAQPage.
+// Both language pages reference the same @ids; only the site name is localised
+// (Google's site-name feature reads WebSite.name). No other identity claim.
 const jsonLd = [
   {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "@id": "https://vyotish.com/#organization",
+    "@id": ORGANIZATION_ID,
     name: "Vyotish",
+    alternateName: "व्योतिष",
     url: "https://vyotish.com",
+    logo: {
+      "@type": "ImageObject",
+      url: "https://vyotish.com/icons/icon-512.png",
+      width: 512,
+      height: 512,
+    },
     description: t.jsonLdDesc,
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      url: withLang("/contact", Astro.url.pathname),
+      availableLanguage: ["en", "hi"],
+    },
   },
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "@id": "https://vyotish.com/#website",
-    name: "Vyotish",
+    "@id": WEBSITE_ID,
+    name: hi ? "व्योतिष" : "Vyotish",
     url: "https://vyotish.com",
-    publisher: { "@id": "https://vyotish.com/#organization" },
+    inLanguage: hi ? "hi" : "en",
+    publisher: { "@id": ORGANIZATION_ID },
   },
   ...(FAQS.length > 0
     ? [

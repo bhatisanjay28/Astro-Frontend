@@ -165,7 +165,7 @@ export const HOME: Record<
     heroBadge: "Vedic Ephemeris Accuracy • Lahiri Ayanamsha • Free Forever",
     heroH1: "Authentic Vedic Wisdom, Calculated with Astronomical Precision.",
     heroSub:
-      "Vyotish brings traditional Jyotish science to modern life. Calculate your free Janam Kundli without signup, inspect city-accurate Panchang and Shubh Muhurat, or consult verified Vedic scholars.",
+      "Vyotish brings traditional Jyotish science to modern life. Calculate your free Janam Kundli without signup, inspect city-accurate Panchang and Shubh Muhurat, or consult Vedic astrologers.",
     ctaKundli: "Free Kundli (No Signup)",
     ctaPanchang: "Today's Panchang",
     ctaTalk: "Talk to Astrologer",
@@ -186,7 +186,7 @@ export const HOME: Record<
     calcSearch: "Search calculators…",
     calcSearchAria: "Search calculators",
     astroKicker: "Astrologer Directory",
-    astroH2: "Consult Verified Jyotish Scholars",
+    astroH2: "Consult Jyotish Scholars",
     astroSub:
       "Choose an expert based on expertise, language, and lineage. Transparent consultation request process.",
     specAria: "Specialization",
@@ -207,8 +207,8 @@ export const HOME: Record<
     mode: "Mode:",
     dakshina: "Dakshina",
     poojaBookCta: "Book Pooja",
-    gemBody:
-      "We are preparing our dedicated lab-certified gemstone platform. Each gemstone is verified with government-accredited lab certificates and energised by traditional Vedic rituals before dispatch.",
+    // S33 (AUD-024): no certification claim until the store exists.
+    gemBody: "Our gemstone store is being prepared. Launch details will be published on this page.",
     gemPlaceholder: "Enter your email for launch access",
     gemSuccess: "Thank you! You will be notified when the Gemstones platform launches.",
     gemNote: "Our dedicated gemstones store is launching soon.",
@@ -358,7 +358,7 @@ export const HOME: Record<
     heroBadge: "वैदिक ग्रह-गणना सूक्ष्मता • लहरी अयनांश • हमेशा मुफ्त",
     heroH1: "प्रामाणिक वैदिक ज्ञान, खगोलीय सूक्ष्मता के साथ गणित।",
     heroSub:
-      "व्योतिष पारंपरिक ज्योतिष-विज्ञान को आधुनिक जीवन तक लाता है। बिना रजिस्ट्रेशन मुफ्त जन्म कुंडली बनाएँ, अपने शहर का सटीक पंचांग और शुभ मुहूर्त देखें, या प्रमाणित वैदिक विद्वानों से परामर्श लें।",
+      "व्योतिष पारंपरिक ज्योतिष-विज्ञान को आधुनिक जीवन तक लाता है। बिना रजिस्ट्रेशन मुफ्त जन्म कुंडली बनाएँ, अपने शहर का सटीक पंचांग और शुभ मुहूर्त देखें, या वैदिक ज्योतिषियों से परामर्श लें।",
     ctaKundli: "मुफ्त कुंडली (बिना रजिस्ट्रेशन)",
     ctaPanchang: "आज का पंचांग",
     ctaTalk: "ज्योतिषी से बात करें",
@@ -379,7 +379,7 @@ export const HOME: Record<
     calcSearch: "यंत्र खोजें…",
     calcSearchAria: "गणना यंत्र खोजें",
     astroKicker: "ज्योतिषी निर्देशिका",
-    astroH2: "प्रमाणित ज्योतिष विद्वानों से परामर्श करें",
+    astroH2: "ज्योतिष विद्वानों से परामर्श करें",
     astroSub:
       "विशेषज्ञता, भाषा और परंपरा के आधार पर अपने ज्योतिषी चुनें। परामर्श अनुरोध की पूरी प्रक्रिया पारदर्शी है।",
     specAria: "विशेषज्ञता",
@@ -400,8 +400,7 @@ export const HOME: Record<
     mode: "विधि:",
     dakshina: "दक्षिणा",
     poojaBookCta: "पूजा बुक करें",
-    gemBody:
-      "हम लैब-प्रमाणित रत्नों का समर्पित मंच तैयार कर रहे हैं। हर रत्न सरकारी मान्यता प्राप्त प्रयोगशाला प्रमाणपत्र से सत्यापित और प्रेषण से पहले पारंपरिक वैदिक अनुष्ठान से प्राण-प्रतिष्ठित होता है।",
+    gemBody: "हमारा रत्न भंडार तैयार किया जा रहा है। लॉन्च की जानकारी इसी पृष्ठ पर दी जाएगी।",
     gemPlaceholder: "लॉन्च सूचना के लिए अपना ईमेल दर्ज करें",
     gemSuccess: "धन्यवाद! रत्न मंच लॉन्च होते ही आपको सूचित किया जाएगा।",
     gemNote: "हमारा समर्पित रत्न भंडार शीघ्र लॉन्च हो रहा है।",

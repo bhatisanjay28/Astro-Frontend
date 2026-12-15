@@ -97,10 +97,23 @@ import { pagesPolicy } from "./pages-policy.mjs";
 import adminPages from "./admin-pages.mjs";
 export default pagesPolicy(astro, ${JSON.stringify(aliases)}, adminPages);
 `);
+// Static files skip the Worker. Brand assets are cached for a week and must be
+// renamed when their bytes change — their names are not content-hashed (S41).
 await Bun.write(`${root}/_routes.json`, JSON.stringify({
   version: 1,
   include: ["/*"],
-  exclude: ["/_astro/*", "/images/*", "/fonts/*", "/favicon.svg", "/robots.txt", "/turnstile.js"],
+  exclude: [
+    "/_astro/*",
+    "/images/*",
+    "/fonts/*",
+    "/icons/*",
+    "/favicon.svg",
+    "/favicon.ico",
+    "/apple-touch-icon.png",
+    "/manifest.webmanifest",
+    "/robots.txt",
+    "/turnstile.js",
+  ],
 }, null, 2));
 
 const format = (headers: Record<string, string>) =>
@@ -110,6 +123,8 @@ const staticHtml = format({
   "Content-Type": "text/html; charset=utf-8",
   "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
 });
+const brandAsset = format({ "Cache-Control": "public, max-age=604800" });
+const dayLong = format({ "Cache-Control": "public, max-age=86400" });
 const siteFont = (await readdir("public/fonts")).find((name) => /^material-symbols-site-.*\.woff2$/.test(name));
 if (!siteFont) throw new Error("The versioned Material Symbols subset is missing");
 await Bun.write(`${root}/_headers`, [
@@ -118,4 +133,11 @@ await Bun.write(`${root}/_headers`, [
   `/_astro/*\n${immutable}`,
   `/images/blog/optimized/*\n${immutable}`,
   `/fonts/*\n${immutable}`,
+  `/icons/*\n${brandAsset}`,
+  `/images/og/*\n${brandAsset}`,
+  `/favicon.ico\n${brandAsset}`,
+  `/favicon.svg\n${brandAsset}`,
+  `/apple-touch-icon.png\n${brandAsset}`,
+  `/manifest.webmanifest\n${dayLong}`,
+  `/turnstile.js\n${dayLong}`,
 ].join("\n\n") + "\n");

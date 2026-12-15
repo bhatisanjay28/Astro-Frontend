@@ -7,7 +7,7 @@ import type { LegalDoc } from "./legal";
 
 export const TERMS: Record<Lang, LegalDoc> = {
   en: {
-    title: "Terms of Use | Vyotish",
+    title: "Terms of Use — Vyotish Platform | Vyotish",
     heading: "Terms of Use",
     intro:
       "The rules for using vyotish.com — what we provide, how to use it fairly, and how disputes are handled.",
@@ -24,7 +24,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         id: "about",
         heading: "About these terms",
         paragraphs: [
-          'In these terms, “Vyotish”, “we”, “our” and “us” mean the operator of the Site, and “you” means the user. Our <a href="/privacy">Privacy Policy</a> is part of these terms, and so is our <a href="/disclaimer">Astrological Disclaimer</a> — please read all three.',
+          'In these terms, “Vyotish”, “we”, “our” and “us” mean the operator of the Site, and “you” means the user. Our <a href="/privacy/">Privacy Policy</a> is part of these terms, and so is our <a href="/disclaimer/">Astrological Disclaimer</a> — please read all three.',
         ],
       },
       {
@@ -53,7 +53,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         heading: "The nature of astrology guidance",
         paragraphs: [
           "All astrological content on Vyotish — charts, scores, horoscopes, muhurat suggestions, blog posts and consultations — is provided for personal insight, reflection and guidance only. Astrology is a faith-based advisory tradition; its interpretations are opinions and are not an exact science. Outcomes of your decisions are never guaranteed by us.",
-          'Nothing on the Site is a substitute for advice from a licensed professional — a doctor, lawyer, financial adviser or mental-health professional. See our <a href="/disclaimer">full disclaimer</a>.',
+          'Nothing on the Site is a substitute for advice from a licensed professional — a doctor, lawyer, financial adviser or mental-health professional. See our <a href="/disclaimer/">full disclaimer</a>.',
         ],
       },
       {
@@ -85,7 +85,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         heading: "Bookings, consultations and poojas",
         paragraphs: [
           "Submitting a booking request is an enquiry, not a confirmed appointment. A booking is confirmed only when we reach back and fix the date and time with you, and — once payments open — the applicable fee is paid. Until then, availability is not guaranteed and no fee is charged.",
-          'If you need to cancel or reschedule, see our <a href="/refund">Refund &amp; Cancellation</a> policy for the windows and conditions that will apply when payments are live. Once a consultation or pooja has been delivered, the advice given in it is the personal professional opinion of the astrologer or pujari concerned, and we are not responsible for outcomes flowing from it.',
+          'If you need to cancel or reschedule, see our <a href="/refund/">Refund &amp; Cancellation</a> policy for the windows and conditions that will apply when payments are live. Once a consultation or pooja has been delivered, the advice given in it is the personal professional opinion of the astrologer or pujari concerned, and we are not responsible for outcomes flowing from it.',
         ],
       },
       {
@@ -137,7 +137,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         heading: "Grievance and complaints",
         paragraphs: [
           '<strong>Grievance Officer, Vyotish</strong> — email: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>.',
-          'Under the Consumer Protection (E-Commerce) Rules, 2020, we acknowledge every complaint within 48 hours and redress it within one month of receipt. Service and refund matters are described on our <a href="/refund">Refund &amp; Cancellation</a> page; data-protection grievances on our <a href="/privacy#grievance">Privacy Policy</a> page.',
+          'Under the Consumer Protection (E-Commerce) Rules, 2020, we acknowledge every complaint within 48 hours and redress it within one month of receipt. Service and refund matters are described on our <a href="/refund/">Refund &amp; Cancellation</a> page; data-protection grievances on our <a href="/privacy#grievance">Privacy Policy</a> page.',
         ],
       },
       {
@@ -158,13 +158,13 @@ export const TERMS: Record<Lang, LegalDoc> = {
         id: "contact",
         heading: "Contact",
         paragraphs: [
-          'Questions about these terms: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>, or through our <a href="/contact">contact page</a>.',
+          'Questions about these terms: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>, or through our <a href="/contact/">contact page</a>.',
         ],
       },
     ],
   },
   hi: {
-    title: "उपयोग की शर्तें | Vyotish",
+    title: "उपयोग की शर्तें — व्योतिष प्लेटफ़ॉर्म | Vyotish",
     heading: "उपयोग की शर्तें",
     intro:
       "vyotish.com के उपयोग के नियम — हम क्या देते हैं, उसका न्यायसंगत उपयोग कैसे करें, और विवाद कैसे निपटे जाते हैं।",
@@ -181,7 +181,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         id: "about",
         heading: "इन शर्तों के बारे में",
         paragraphs: [
-          'इन शर्तों में “Vyotish”, “हम”, “हमारा” और “हमारे द्वारा” का अर्थ साइट के संचालक से है, और “आप” का अर्थ उपयोगकर्ता से। हमारी <a href="/hi/privacy">गोपनीयता नीति</a> इन शर्तों का भाग है, और हमारा <a href="/hi/disclaimer">ज्योतिषीय अस्वीकरण</a> भी — कृपया तीनों पढ़ें।',
+          'इन शर्तों में “Vyotish”, “हम”, “हमारा” और “हमारे द्वारा” का अर्थ साइट के संचालक से है, और “आप” का अर्थ उपयोगकर्ता से। हमारी <a href="/hi/privacy/">गोपनीयता नीति</a> इन शर्तों का भाग है, और हमारा <a href="/hi/disclaimer/">ज्योतिषीय अस्वीकरण</a> भी — कृपया तीनों पढ़ें।',
         ],
       },
       {
@@ -210,7 +210,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         heading: "ज्योतिष मार्गदर्शन की प्रकृति",
         paragraphs: [
           "व्योतिष की सारी ज्योतिषीय सामग्री — चार्ट, स्कोर, राशिफल, मुहूर्त सुझाव, ब्लॉग लेख और परामर्श — केवल व्यक्तिगत अंतर्दृष्टि, मंथन और मार्गदर्शन के लिए है। ज्योतिष एक श्रद्धा-आधारित परामर्श परंपरा है; उसकी व्याख्याएँ मत हैं, एकदम सटीक विज्ञान नहीं। आपके निर्णयों के परिणामों की गारंटी हम कभी नहीं देते।",
-          'साइट की कोई चीज़ किसी लाइसेंस-प्राप्त पेशेवर — चिकित्सक, अधिवक्ता, वित्तीय सलाहकार या मानसिक-स्वास्थ्य विशेषज्ञ — की सलाह का विकल्प नहीं है। हमारा <a href="/hi/disclaimer">पूर्ण अस्वीकरण</a> देखें।',
+          'साइट की कोई चीज़ किसी लाइसेंस-प्राप्त पेशेवर — चिकित्सक, अधिवक्ता, वित्तीय सलाहकार या मानसिक-स्वास्थ्य विशेषज्ञ — की सलाह का विकल्प नहीं है। हमारा <a href="/hi/disclaimer/">पूर्ण अस्वीकरण</a> देखें।',
         ],
       },
       {
@@ -242,7 +242,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         heading: "बुकिंग, परामर्श और पूजा",
         paragraphs: [
           "बुकिंग अनुरोध भेजना एक पूछताछ है, पुष्ट अपॉइंटमेंट नहीं। बुकिंग तभी पुष्ट होती है जब हम आप तक पहुँचकर तिथि और समय आपके साथ तय करें, और — भुगतान खुलने पर — लागू शुल्क का भुगतान हो जाए। तब तक उपलब्धता की गारंटी नहीं और कोई शुल्क नहीं लिया जाता।",
-          'रद्द या पुनर्निर्धारण करना हो तो हमारी <a href="/hi/refund">रिफ़ंड और रद्दीकरण</a> नीति देखें — भुगतान लाइव होने पर लागू होने वाली अवधियाँ और शर्तें वहीं हैं। एक बार परामर्श या पूजा प्रदान हो जाने के बाद उसमें दी गई सलाह संबंधित ज्योतिषी या पुजारी का व्यक्तिगत व्यावसायिक मत है, और उससे निकले परिणामों के लिए हम उत्तरदायी नहीं।',
+          'रद्द या पुनर्निर्धारण करना हो तो हमारी <a href="/hi/refund/">रिफ़ंड और रद्दीकरण</a> नीति देखें — भुगतान लाइव होने पर लागू होने वाली अवधियाँ और शर्तें वहीं हैं। एक बार परामर्श या पूजा प्रदान हो जाने के बाद उसमें दी गई सलाह संबंधित ज्योतिषी या पुजारी का व्यक्तिगत व्यावसायिक मत है, और उससे निकले परिणामों के लिए हम उत्तरदायी नहीं।',
         ],
       },
       {
@@ -294,7 +294,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         heading: "शिकायत और अभियोग",
         paragraphs: [
           '<strong>शिकायत अधिकारी, Vyotish</strong> — ईमेल: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>।',
-          'उपभोक्ता संरक्षण (ई-कॉमर्स) नियम, 2020 के अंतर्गत हम हर शिकायत 48 घंटों में स्वीकार करते हैं और प्राप्ति के एक मास के भीतर निवारण करते हैं। सेवा और रिफ़ंड विषय हमारे <a href="/hi/refund">रिफ़ंड और रद्दीकरण</a> पृष्ठ पर; डेटा-संरक्षण शिकायतें हमारे <a href="/hi/privacy#grievance">गोपनीयता नीति</a> पृष्ठ पर।',
+          'उपभोक्ता संरक्षण (ई-कॉमर्स) नियम, 2020 के अंतर्गत हम हर शिकायत 48 घंटों में स्वीकार करते हैं और प्राप्ति के एक मास के भीतर निवारण करते हैं। सेवा और रिफ़ंड विषय हमारे <a href="/hi/refund/">रिफ़ंड और रद्दीकरण</a> पृष्ठ पर; डेटा-संरक्षण शिकायतें हमारे <a href="/hi/privacy#grievance">गोपनीयता नीति</a> पृष्ठ पर।',
         ],
       },
       {
@@ -315,7 +315,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
         id: "contact",
         heading: "संपर्क",
         paragraphs: [
-          'इन शर्तों के बारे में प्रश्न: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>, या हमारे <a href="/hi/contact">संपर्क पृष्ठ</a> से।',
+          'इन शर्तों के बारे में प्रश्न: <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a>, या हमारे <a href="/hi/contact/">संपर्क पृष्ठ</a> से।',
         ],
       },
     ],

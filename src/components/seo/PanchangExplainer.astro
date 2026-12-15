@@ -1,0 +1,56 @@
+---
+/** S40 — visible "About this panchang" block (story AC-3). Names the city and
+ * explains the five limbs and the sunrise-to-sunrise Vedic day; copy in
+ * src/lib/i18n/seo-panchang.ts cites the panchang engine for every limb rule. */
+import type { Lang } from "../../lib/i18n";
+import { SEO_PANCHANG } from "../../lib/i18n/seo-panchang";
+
+interface Props {
+  lang: Lang;
+  city: string;
+}
+
+const { lang, city } = Astro.props;
+const t = SEO_PANCHANG[lang];
+---
+
+<section class="panchang-about">
+  <h2>{t.heading}</h2>
+  <p>{t.intro(city)}</p>
+  {
+    t.qa.map((s) => (
+      <div class="qa">
+        <h3>{s.q}</h3>
+        {s.a.map((p) => (
+          <p>{p}</p>
+        ))}
+      </div>
+    ))
+  }
+</section>
+
+<style>
+  /* Same muted treatment as the page lede and calculator explainer blocks. */
+  .panchang-about {
+    max-width: 1000px;
+    margin: var(--space-6) auto 0;
+    padding: 0 var(--space-4);
+    color: var(--text-muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .panchang-about h2 {
+    color: var(--ivory);
+    font-weight: 600;
+    margin-bottom: var(--space-1);
+  }
+  .panchang-about p {
+    margin-top: var(--space-2);
+  }
+  .panchang-about .qa h3 {
+    color: var(--ivory);
+    font-weight: 600;
+    font-size: 13.5px;
+    margin-top: var(--space-3);
+  }
+</style>

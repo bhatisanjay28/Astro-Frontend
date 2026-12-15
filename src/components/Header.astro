@@ -131,7 +131,7 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
         <span class="material-symbols-outlined text-title-md">support_agent</span>
         <span class={hi ? "hi-text" : undefined}>{t.cta}</span>
       </a>
-      <button type="button" data-drawer-toggle aria-label={t.openMenu} aria-expanded="false" aria-controls="mobile-drawer" class="nav-mobile-trigger p-2 rounded text-light-on-surface dark:text-dark-on-surface">
+      <button type="button" data-drawer-toggle data-label-open={t.openMenu} data-label-close={t.closeMenu} aria-label={t.openMenu} aria-expanded="false" aria-controls="mobile-drawer" class="nav-mobile-trigger p-2 rounded text-light-on-surface dark:text-dark-on-surface">
         <span class="material-symbols-outlined text-headline-sm">menu</span>
       </button>
     </div>
@@ -497,7 +497,11 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
       if (open) drawer.removeAttribute("hidden");
       else drawer.setAttribute("hidden", "");
       btn.setAttribute("aria-expanded", String(open));
-      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      // AUD-011: labels follow the page language (from the header dictionary).
+      btn.setAttribute(
+        "aria-label",
+        open ? (btn.dataset.labelClose ?? "Close menu") : (btn.dataset.labelOpen ?? "Open menu"),
+      );
     };
     btn.addEventListener("click", () => {
       const open = drawer.hasAttribute("hidden");

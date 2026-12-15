@@ -74,13 +74,24 @@ function upgradeConsentBanner(settings: PublicSettings): void {
     return;
   }
   if (localStorage.getItem(CONSENT_KEY)) return; // declined/acknowledged earlier
-  span.textContent =
-    "We use Google Analytics (with IP anonymisation) to understand which pages help visitors. Nothing loads until you accept. You can decline and still use everything.";
-  ok.textContent = "Accept analytics";
+  const copy =
+    document.documentElement.lang === "hi"
+      ? {
+          text: "हम यह समझने के लिए Google Analytics (IP गुमनामीकरण के साथ) का उपयोग करते हैं कि कौन-से पृष्ठ आगंतुकों की मदद करते हैं। एनालिटिक्स आपकी स्वीकृति के बाद ही लोड होता है। आप अस्वीकार करके भी सब कुछ इस्तेमाल कर सकते हैं।",
+          accept: "एनालिटिक्स स्वीकारें",
+          decline: "अस्वीकारें",
+        }
+      : {
+          text: "We use Google Analytics (with IP anonymisation) to understand which pages help visitors. Nothing loads until you accept. You can decline and still use everything.",
+          accept: "Accept analytics",
+          decline: "Decline",
+        };
+  span.textContent = copy.text;
+  ok.textContent = copy.accept;
   // add a decline link next to the accept button
   const decline = document.createElement("button");
   decline.type = "button";
-  decline.textContent = "Decline";
+  decline.textContent = copy.decline;
   decline.style.marginLeft = "8px";
   decline.addEventListener("click", () => {
     localStorage.setItem(CONSENT_KEY, "analytics-declined");
@@ -97,7 +108,10 @@ function addWhatsAppFloat(number: string): void {
   a.href = `https://wa.me/${digits.replace(/^\+/, "")}`;
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  a.setAttribute("aria-label", "Chat with us on WhatsApp");
+  a.setAttribute(
+    "aria-label",
+    document.documentElement.lang === "hi" ? "WhatsApp पर हमसे चैट करें" : "Chat with us on WhatsApp",
+  );
   a.textContent = "WhatsApp";
   document.body.appendChild(a);
   const style = document.createElement("style");

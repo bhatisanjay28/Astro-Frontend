@@ -12,6 +12,7 @@ export const POOJAN_SLUG: Record<
     descFallback: (name: string) => string;
     home: string;
     hub: string;
+    crumbAria: string;
     purposeK: string;
     durK: string;
     modeK: string;
@@ -33,6 +34,7 @@ export const POOJAN_SLUG: Record<
     descFallback: (name) => `${name} — Vedic puja on Vyotish. Request a booking directly.`,
     home: "Home",
     hub: "Poojan",
+    crumbAria: "Breadcrumb",
     purposeK: "Purpose:",
     durK: "Duration",
     modeK: "Mode",
@@ -50,9 +52,11 @@ export const POOJAN_SLUG: Record<
   },
   hi: {
     title: (name) => `${name} — वैदिक पूजा | व्योतिष पूजन`,
-    descFallback: (name) => `${name} — व्योतिष पर वैदिक पूजा। सीधे बुकिंग का अनुरोध करें।`,
+    descFallback: (name) =>
+      `${name} — व्योतिष पर वैदिक पूजा। उद्देश्य, अवधि, माध्यम और दक्षिणा देखें और सीधे बुकिंग का अनुरोध करें।`,
     home: "मुखपृष्ठ",
     hub: "पूजन",
+    crumbAria: "पृष्ठ मार्ग",
     purposeK: "उद्देश्य:",
     durK: "अवधि",
     modeK: "माध्यम",

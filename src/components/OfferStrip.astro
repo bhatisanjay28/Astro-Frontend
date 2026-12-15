@@ -6,20 +6,23 @@
  * (honest empty state — no fake offers, ever).
  */
 import type { ApiOffer } from "../lib/content";
+import { langFromPath } from "../lib/i18n";
 
 interface Props {
   offers: ApiOffer[];
 }
 const { offers } = Astro.props;
+// AUD-011: chrome strings follow the page language.
+const hi = langFromPath(Astro.url.pathname) === "hi";
 ---
 
 {
   offers.length > 0 && (
-    <aside class="offers" aria-label="Current offers">
+    <aside class="offers" aria-label={hi ? "वर्तमान ऑफ़र" : "Current offers"}>
       {offers.map((o) => (
         <div class="offer">
           <span class="tag" aria-hidden="true">
-            Offer
+            {hi ? "ऑफ़र" : "Offer"}
           </span>
           {o.href ? <a href={o.href}>{o.text}</a> : <span>{o.text}</span>}
         </div>

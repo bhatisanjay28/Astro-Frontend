@@ -18,7 +18,7 @@ export const DISCLAIMER: Record<Lang, LegalDoc> = {
         id: "purpose",
         heading: "What this disclaimer covers",
         paragraphs: [
-          'This disclaimer applies to everything on Vyotish: kundli charts, matching scores, panchang data, muhurat suggestions, calculators, daily horoscopes, Learn and blog content, and consultations. It sits alongside our <a href="/terms">Terms of Use</a>.',
+          'This disclaimer applies to everything on Vyotish: kundli charts, matching scores, panchang data, muhurat suggestions, calculators, daily horoscopes, Learn and blog content, and consultations. It sits alongside our <a href="/terms/">Terms of Use</a>.',
         ],
       },
       {
@@ -104,23 +104,23 @@ export const DISCLAIMER: Record<Lang, LegalDoc> = {
         id: "contact",
         heading: "Questions and corrections",
         paragraphs: [
-          'Found an error, or want to question a claim? Email <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a> or use our <a href="/contact">contact page</a>. We publish corrections — silence is not our style.',
+          'Found an error, or want to question a claim? Email <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a> or use our <a href="/contact/">contact page</a>. We publish corrections — silence is not our style.',
         ],
       },
     ],
   },
   hi: {
-    title: "ज्योतिषीय अस्वीकरण | Vyotish",
+    title: "ज्योतिषीय अस्वीकरण — व्योतिष की घोषणा | Vyotish",
     heading: "ज्योतिषीय अस्वीकरण",
     intro:
-      "व्योतिष की ज्योतिषीय सामग्री क्या है — और क्या नहीं। साफ़ भाषा में लिखा गया, क्योंकि भरोसा ईमानदारी से शुरू होता है।",
+      "व्योतिष की ज्योतिषीय सामग्री क्या है — और क्या नहीं। साफ़ भाषा में लिखा गया, क्योंकि भरोसा ईमानदारी से शुरू होता है। ज्योतिषीय सामग्री मार्गदर्शन के लिए है, किसी विशेषज्ञ सलाह का विकल्प नहीं।",
     updated: "21 नवंबर 2026",
     sections: [
       {
         id: "purpose",
         heading: "इस अस्वीकरण का विस्तार",
         paragraphs: [
-          'यह अस्वीकरण व्योतिष की हर चीज़ पर लागू होता है: कुंडली चार्ट, मिलान स्कोर, पंचांग डेटा, मुहूर्त सुझाव, कैलकुलेटर, दैनिक राशिफल, Learn और ब्लॉग सामग्री, और परामर्श। यह हमारे <a href="/hi/terms">उपयोग की शर्तों</a> के साथ खड़ा है।',
+          'यह अस्वीकरण व्योतिष की हर चीज़ पर लागू होता है: कुंडली चार्ट, मिलान स्कोर, पंचांग डेटा, मुहूर्त सुझाव, कैलकुलेटर, दैनिक राशिफल, Learn और ब्लॉग सामग्री, और परामर्श। यह हमारे <a href="/hi/terms/">उपयोग की शर्तों</a> के साथ खड़ा है।',
         ],
       },
       {
@@ -206,7 +206,7 @@ export const DISCLAIMER: Record<Lang, LegalDoc> = {
         id: "contact",
         heading: "प्रश्न और सुधार",
         paragraphs: [
-          'कोई त्रुटि मिली, या किसी दावे पर प्रश्न है? <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a> पर लिखें या हमारे <a href="/hi/contact">संपर्क पृष्ठ</a> का उपयोग करें। हम सुधार प्रकाशित करते हैं — चुप्पी हमारी शैली नहीं।',
+          'कोई त्रुटि मिली, या किसी दावे पर प्रश्न है? <a href="mailto:vyotish@gmail.com">vyotish@gmail.com</a> पर लिखें या हमारे <a href="/hi/contact/">संपर्क पृष्ठ</a> का उपयोग करें। हम सुधार प्रकाशित करते हैं — चुप्पी हमारी शैली नहीं।',
         ],
       },
     ],

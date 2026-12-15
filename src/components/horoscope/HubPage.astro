@@ -56,10 +56,11 @@ const SIGNS = [
         )
       }
     </p>
+    <slot />
     <div class="grid">
       {
         SIGNS.map((s) => (
-          <a class="card" href={`${hubBase}/${s.slug}/daily`} hreflang={lang}>
+          <a class="card" href={`${hubBase}/${s.slug}/daily/`} hreflang={lang}>
             <span class="sym" aria-hidden="true">{s.symbol}</span>
             <span class="name">{hi ? s.hi : s.en}</span>
             <span class="alt">{hi ? s.en : s.hi}</span>

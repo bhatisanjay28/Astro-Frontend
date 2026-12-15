@@ -55,7 +55,7 @@ const offers = parseOffers(settings?.offers_config, "consultation");
                 ))}
               </div>
               <div class="foot">
-                <span class="rate">{a.rate_per_min === null ? "—" : `₹${a.rate_per_min} / min`}</span>
+                <span class="rate">{a.rate_per_min === null ? "—" : `₹${a.rate_per_min} ${hi ? "/ मिनट" : "/ min"}`}</span>
                 <span class={`avail ${a.is_available ? "on" : ""}`}>
                   <span class="dot" /> {availabilityLabel(a, lang, t.availOn, t.availOff)}
                 </span>

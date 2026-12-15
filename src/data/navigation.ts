@@ -79,8 +79,9 @@ export const NAV_TABS: NavTab[] = [
             label: "All astrologers",
             hi: "सभी ज्योतिषी",
             href: "/consultations",
-            desc: "Verified Jyotish scholars — browse by expertise and language",
-            hi_desc: "प्रमाणित ज्योतिष विद्वान — विशेषज्ञता और भाषा के अनुसार देखें",
+            // S33 (AUD-024): no verification process exists, so no "verified" claim.
+            desc: "Browse astrologers by expertise and language",
+            hi_desc: "विशेषज्ञता और भाषा के अनुसार ज्योतिषियों को देखें",
           },
         ],
       },
@@ -247,8 +248,9 @@ export const NAV_TABS: NavTab[] = [
             label: "Zodiac Compatibility",
             hi: "राशि अनुकूलता",
             href: "/compatibility",
-            desc: "All 144 sun-sign pairings",
-            hi_desc: "सभी 144 सूर्य-राशि जोड़े",
+            // S33: the count equals the pair pages the hub links (S39).
+            desc: "All 78 sun-sign pairings",
+            hi_desc: "सभी 78 सूर्य-राशि जोड़े",
           },
         ],
       },
@@ -430,25 +432,11 @@ export const NAV_TABS: NavTab[] = [
             label: "All articles",
             hi: "सभी लेख",
             href: "/blog",
-            desc: "Astro-education from the Vyotish team — also as RSS",
-            hi_desc: "व्योतिष टीम के ज्योतिष-शिक्षा लेख — RSS भी उपलब्ध",
+            desc: "Astro-education from the Vyotish team",
+            hi_desc: "व्योतिष टीम के ज्योतिष-शिक्षा लेख",
           },
-        ],
-      },
-      {
-        title: "Categories",
-        title_hi: "श्रेणियाँ",
-        links: [
-          {
-            label: "Astrology Basics",
-            hi: "ज्योतिष आधार",
-            href: "/blog/category/vedic-astrology-basics",
-          },
-          {
-            label: "Panchang Guides",
-            hi: "पंचांग गाइड",
-            href: "/blog/category/panchang-hindu-calendar",
-          },
+          // S33: the thin category archives are noindex, so the menu links only
+          // indexable targets — the hub and the feed.
           { label: "RSS feed", hi: "RSS फ़ीड", href: "/blog/rss.xml" },
         ],
       },

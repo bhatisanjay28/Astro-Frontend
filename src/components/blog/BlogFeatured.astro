@@ -5,6 +5,7 @@
 import type { BlogPostSummary } from "../../lib/content";
 import { langFromPath } from "../../lib/i18n";
 import { BLOG_CARD, BLOG_UI } from "../../lib/i18n/hubs";
+import { publicPath } from "../../lib/public-path";
 
 interface Props {
   post: BlogPostSummary;
@@ -24,7 +25,7 @@ const date = post.publish_at ? dateFmt.format(new Date(post.publish_at)) : null;
 ---
 
 <article class="b-feat" data-blog-featured>
-  <a class="b-feat-link" href={href}>
+  <a class="b-feat-link" href={publicPath(href)}>
     <span class="b-feat-media">
       {
         post.featured_image_url ? (

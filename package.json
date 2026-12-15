@@ -9,6 +9,7 @@
     "preview": "bun scripts/preview-static.ts",
     "check": "astro check",
     "lint": "biome check src",
+    "check:seo": "bun scripts/check-seo-dist.ts",
     "format": "biome format --write src"
   },
   "dependencies": {

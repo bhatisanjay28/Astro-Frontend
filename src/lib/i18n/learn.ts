@@ -37,7 +37,7 @@ export const LEARN_HUB: Record<
   hi: {
     title: "वैदिक ज्योतिष सीखें — मौलिक लेख | Vyotish",
     description:
-      "मौलिक वैदिक ज्योतिष: 12 राशियाँ, नवग्रह, 27 नक्षत्र, भाव, पंचांग योग, दोष और विंशोत्तरी दशा।",
+      "मौलिक वैदिक ज्योतिष: 12 राशियाँ, नवग्रह, 27 नक्षत्र, भाव, पंचांग योग, दोष और विंशोत्तरी दशा — शास्त्रीय पद्धति और आधुनिक गणना, सरल हिंदी में।",
     h1: "वैदिक ज्योतिष सीखें",
     ledePre: "",
     ledeLink: "मुफ़्त कैलकुलेटर",
@@ -61,6 +61,9 @@ export const LEARN_ART: Record<
   Lang,
   {
     siteSuffix: string;
+    /** S35: title form used when "<article title> | siteSuffix" would be
+     * under 25 graphemes (Hindi titles are short in graphemes). */
+    longTitle: (title: string) => string;
     learnLabel: string;
     breadcrumbLabel: string;
     moreH: string;
@@ -77,6 +80,7 @@ export const LEARN_ART: Record<
 > = {
   en: {
     siteSuffix: "Vyotish Learn",
+    longTitle: (title) => `${title} — Vedic astrology guide | Vyotish Learn`,
     learnLabel: "Learn",
     breadcrumbLabel: "Breadcrumb",
     moreH: "Keep learning",
@@ -93,6 +97,7 @@ export const LEARN_ART: Record<
   },
   hi: {
     siteSuffix: "व्योतिष सीखें",
+    longTitle: (title) => `${title} — ज्योतिष शिक्षा | व्योतिष`,
     learnLabel: "सीखें",
     breadcrumbLabel: "पृष्ठ मार्ग",
     moreH: "सीखते रहें",

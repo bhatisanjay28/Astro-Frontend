@@ -53,7 +53,7 @@ export const ASTROLOGY_HUB: Record<
         title_hi: "राशि मैत्री",
         desc: "Compare two Western Sun signs for one editorial score, six relationship readings and practical tips.",
         desc_hi:
-          "पश्चिमी सूर्य-राशि मैत्री — सभी 144 जोड़ियों के प्रेम, भरोसा, संवाद और भावनात्मक स्कोर, मौलिक सुझावों के साथ।",
+          "पश्चिमी सूर्य-राशि मैत्री — सभी 78 जोड़ियों के प्रेम, भरोसा, संवाद और भावनात्मक स्कोर, मौलिक सुझावों के साथ।",
       },
       {
         href: "/calculators",
@@ -115,7 +115,7 @@ export const CALCULATORS_HUB: Record<
     empty:
       "Featured tools are temporarily unavailable — the backend content service could not be reached at build time. The full list below still works.",
     open: "Open →",
-    note: 'Building a match? Use the <a href="/matching">Guna Milan (Ashtakoota) page</a>, or generate a full chart on the <a href="/kundli">Free Kundli page</a>. Fun tools are always labelled <em>"for fun"</em>; astrological verdicts carry their verification status.',
+    note: 'Building a match? Use the <a href="/matching/">Guna Milan (Ashtakoota) page</a>, or generate a full chart on the <a href="/kundli/">Free Kundli page</a>. Fun tools are always labelled <em>"for fun"</em>; astrological verdicts carry their verification status.',
   },
   hi: {
     title: "मुफ़्त ज्योतिष एवं अंक ज्योतिष यंत्र | Vyotish",
@@ -128,7 +128,7 @@ export const CALCULATORS_HUB: Record<
     empty:
       "चुनिंदा यंत्र अस्थायी रूप से उपलब्ध नहीं हैं — बिल्ड के समय बैकएंड सामग्री सेवा तक पहुँच नहीं बन पाई। नीचे की पूरी सूची फिर भी काम करती है।",
     open: "खोलें →",
-    note: 'मिलान कर रहे हैं? <a href="/hi/matching">गुण मिलान (अष्टकूट) पेज</a> इस्तेमाल करें, या <a href="/hi/kundli">मुफ़्त कुंडली पेज</a> पर पूरी कुंडली बनाएँ। मनोरंजन-यंत्र हमेशा <em>"मनोरंजन हेतु"</em> लिखे होते हैं; ज्योतिषीय निष्कर्ष अपना सत्यापन स्टेटस साथ रखते हैं।',
+    note: 'मिलान कर रहे हैं? <a href="/hi/matching/">गुण मिलान (अष्टकूट) पेज</a> इस्तेमाल करें, या <a href="/hi/kundli/">मुफ़्त कुंडली पेज</a> पर पूरी कुंडली बनाएँ। मनोरंजन-यंत्र हमेशा <em>"मनोरंजन हेतु"</em> लिखे होते हैं; ज्योतिषीय निष्कर्ष अपना सत्यापन स्टेटस साथ रखते हैं।',
   },
 };
 
@@ -145,7 +145,8 @@ export const PANCHANG_HUB: Record<
   }
 > = {
   en: {
-    title: "Panchang by City | Vyotish",
+    // S35: was "Panchang by City | Vyotish" — 25 characters, under the title floor.
+    title: "Panchang by City — Daily Vedic Calendar | Vyotish",
     description:
       "Daily Vedic Panchang for your city — five limbs with start/end times, sunrise-based day, Rahu Kaal and more.",
     h1: "Panchang",
@@ -155,7 +156,7 @@ export const PANCHANG_HUB: Record<
     empty: "The popular city list is unavailable. Use the search above to find a city.",
   },
   hi: {
-    title: "शहर के अनुसार पंचांग | Vyotish",
+    title: "शहर के अनुसार दैनिक पंचांग — व्योतिष | Vyotish",
     description:
       "आपके शहर का दैनिक वैदिक पंचांग — पाँच अंग, प्रारंभ/समाप्ति समय, सूर्योदय-आधारित दिन, राहु काल और भी बहुत कुछ।",
     h1: "पंचांग",
@@ -186,8 +187,9 @@ export const CONSULTATIONS_HUB: Record<
 > = {
   en: {
     title: "Consult a Jyotish Scholar — Astrologer Directory | Vyotish",
+    // S33 (AUD-024): no verification process exists, so no "verified" claim.
     description:
-      "Browse verified Vedic astrologers by expertise, language and experience — request a consultation directly; an astrologer responds within 24–48 hours.",
+      "Browse Vedic astrologers by expertise, language and experience — request a consultation directly; an astrologer responds within 24–48 hours.",
     h1: "Consultations",
     lede: "Choose a scholar by expertise, language and lineage. An astrologer responds personally within 24–48 hours. No payment is taken online yet.",
     empty:
@@ -205,7 +207,7 @@ export const CONSULTATIONS_HUB: Record<
   hi: {
     title: "ज्योतिषी से परामर्श — ज्योतिषी निर्देशिका | Vyotish",
     description:
-      "विशेषज्ञता, भाषा और अनुभव के आधार पर प्रमाणित वैदिक ज्योतिषी खोजें — सीधे परामर्श का अनुरोध करें; ज्योतिषी 24–48 घंटों में व्यक्तिगत उत्तर देता है।",
+      "विशेषज्ञता, भाषा और अनुभव के आधार पर वैदिक ज्योतिषी खोजें — सीधे परामर्श का अनुरोध करें; ज्योतिषी 24–48 घंटों में व्यक्तिगत उत्तर देता है।",
     h1: "ज्योतिष परामर्श",
     lede: "विशेषज्ञता, भाषा और परंपरा के आधार पर विद्वान चुनें। ज्योतिषी 24–48 घंटों में व्यक्तिगत रूप से उत्तर देता है। अभी ऑनलाइन भुगतान नहीं लिया जाता।",
     empty:
@@ -238,8 +240,9 @@ export const GEMSTONES: Record<
   en: {
     titleLive: "Gemstones | Vyotish",
     titleSoon: "Gemstones — Coming soon..! | Vyotish",
+    // S33 (AUD-024): no certification claim until the store exists.
     description:
-      "Vyotish gemstones recommendations — lab-certified stones with traditional Vedic energisation.",
+      "The Vyotish gemstone store is being prepared — launch details will be published on this page.",
     h1Live: "Vyotish Gemstones",
     pLive:
       "Our dedicated lab-certified gemstone platform is ready — every stone ships with a government-accredited certificate and traditional Vedic energisation.",
@@ -252,7 +255,7 @@ export const GEMSTONES: Record<
   hi: {
     titleLive: "रत्न | Vyotish",
     titleSoon: "रत्न — शीघ्र आ रहा है..! | Vyotish",
-    description: "व्योतिष रत्न सुझाव — प्रयोगशाला-प्रमाणित रत्न, पारंपरिक वैदिक प्राण-प्रतिष्ठा के साथ।",
+    description: "व्योतिष का रत्न भंडार तैयार किया जा रहा है — लॉन्च की जानकारी इसी पृष्ठ पर दी जाएगी।",
     h1Live: "व्योतिष रत्न",
     pLive:
       "हमारा समर्पित प्रयोगशाला-प्रमाणित रत्न मंच तैयार है — हर रत्न सरकार-मान्यता प्राप्त प्रमाणपत्र और पारंपरिक वैदिक प्राण-प्रतिष्ठा के साथ भेजा जाता है।",

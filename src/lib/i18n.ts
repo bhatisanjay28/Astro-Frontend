@@ -13,6 +13,8 @@
  * Admin/coming-soon are chrome-less or internal — never translated.
  */
 
+import { isFileHref, navPath } from "./public-path";
+
 export type Lang = "en" | "hi";
 
 /** Path prefixes whose deep routes have NO mechanical /hi twin (blog articles
@@ -61,16 +63,18 @@ function splitHash(href: string): [string, string] {
 
 /**
  * Keep the visitor's language: on a Hindi page, internal hrefs to routes with
- * twins are rewritten to their /hi twin; on an English page hrefs pass
- * through untouched (EN is the default locale). Blog articles, admin and
+ * twins are rewritten to their /hi twin. Blog articles, admin and
  * external/anchor/mailto links are returned unchanged — never a dead link,
- * never a fabricated URL.
+ * never a fabricated URL. On English pages hrefs used to pass through
+ * untouched; they are now trailing-slash normalised first (S33, navPath), so
+ * the ~40 bare hrefs every page shipped no longer cost a 301 each.
  */
 export function withLang(href: string, currentPath: string): string {
-  if (langFromPath(currentPath) !== "hi") return href;
-  const [path, frag] = splitHash(href);
-  if (!path.startsWith("/")) return href; // external / mailto / tel / pure anchor
-  if (!hasHiTwin(path)) return href; // blog article etc. — stays EN by policy
+  const slashed = navPath(href);
+  if (langFromPath(currentPath) !== "hi" || isFileHref(slashed)) return slashed;
+  const [path, frag] = splitHash(slashed);
+  if (!path.startsWith("/")) return slashed; // external / mailto / tel / pure anchor
+  if (!hasHiTwin(path)) return slashed; // blog article etc. — stays EN by policy
   return hiPathOf(path) + (frag ? `#${frag}` : "");
 }
 

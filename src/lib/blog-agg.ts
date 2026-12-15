@@ -13,7 +13,7 @@ import {
   fetchBlogPosts,
   fetchBlogTags,
 } from "./content";
-import { publicPath } from "./public-path";
+import { navPath, publicPath } from "./public-path";
 
 let publishedSlugs: Promise<{ en: Set<string>; hi: Set<string> }> | undefined;
 
@@ -46,7 +46,7 @@ export async function articleLinkResolver(lang: "en" | "hi") {
       /^\.?\/?(hi\/(?:kundli|matching|muhurat|panchang|calculators)(?:\/[a-z0-9-]+)*\/?)([?#].*)?$/i.exec(
         href,
       );
-    return tool?.[1] ? publicPath(`/${tool[1]}`) + (tool[2] ?? "") : href;
+    return tool?.[1] ? publicPath(`/${tool[1]}`) + (tool[2] ?? "") : navPath(href);
   };
 }
 

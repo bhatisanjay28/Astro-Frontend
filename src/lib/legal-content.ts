@@ -106,6 +106,33 @@ export function parseLegalDoc(raw: unknown): LegalDoc | null {
 }
 
 /**
+ * Internal route links inside authored HTML end with a slash (S33) — the
+ * site builds with `trailingSlash: "always"`, so a bare href costs a redirect.
+ * Applied to every resolved string, so an admin override can never ship one.
+ */
+export function slashInternalLinks(html: string): string {
+  return html.replace(/\bhref="(\/[^"#?]*)([?#][^"]*)?"/g, (match, path: string, tail?: string) => {
+    const last = path.slice(path.lastIndexOf("/") + 1);
+    if (path === "/" || path.startsWith("//") || path.endsWith("/") || last.includes("."))
+      return match;
+    return `href="${path}/${tail ?? ""}"`;
+  });
+}
+
+function slashDoc(doc: LegalDoc): LegalDoc {
+  return {
+    ...doc,
+    intro: slashInternalLinks(doc.intro),
+    sections: doc.sections.map((section) => ({
+      ...section,
+      paragraphs: section.paragraphs?.map(slashInternalLinks),
+      bullets: section.bullets?.map(slashInternalLinks),
+      note: section.note?.map(slashInternalLinks),
+    })),
+  };
+}
+
+/**
  * Build-time resolve for one (doc, lang): DB override wins, in-repo dict
  * otherwise. Any fetch/parse failure degrades to the authored document.
  */
@@ -117,9 +144,9 @@ export async function resolveLegalDoc(
   const key = LEGAL_DOC_KEYS[doc] ?? doc;
   try {
     const blocks = await fetchContentBlocks(LEGAL_BLOCK_PREFIX, lang);
-    if (!blocks) return fallback[lang];
-    return parseLegalDoc(blocks[key]) ?? fallback[lang];
+    if (!blocks) return slashDoc(fallback[lang]);
+    return slashDoc(parseLegalDoc(blocks[key]) ?? fallback[lang]);
   } catch {
-    return fallback[lang];
+    return slashDoc(fallback[lang]);
   }
 }

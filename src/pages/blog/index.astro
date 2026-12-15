@@ -183,6 +183,25 @@ const apiDown = edition === null;
               </>
             )
           }
+
+          {
+            /* S39-1 — every published post as a visible <a href> in the
+             * initial HTML: plain <ul>, never <details>/hidden/load-more-gated
+             * (search-hidden-content guide). The PAGE_SIZE grid + client
+             * load-more above stays untouched; this list is separate. */
+            !apiDown && allPosts.length > 0 && (
+              <section class="b-all">
+                <h2>{hi ? "सभी लेख — पूरी सूची" : "All articles — complete list"}</h2>
+                <ul class="b-all-list">
+                  {allPosts.map((p) => (
+                    <li>
+                      <a href={hi ? `/hi/blog/${p.slug}/` : `/blog/${p.slug}/`}>{p.title}</a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
         </section>
       </div>
     </div>
@@ -502,6 +521,43 @@ const apiDown = edition === null;
   .b-more:hover {
     background: var(--color-tint);
     border-color: var(--color-primary);
+  }
+
+  /* ---- complete all-articles list (S39-1): plain visible <ul> ---- */
+  .b-all {
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+  }
+  .b-all h2 {
+    font-family: var(--font-headline);
+    font-size: 18px;
+    color: var(--ivory);
+    margin: 0 0 var(--space-3);
+  }
+  .b-all-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    columns: 1;
+    column-gap: var(--space-6);
+  }
+  .b-all-list li {
+    break-inside: avoid;
+    padding: 4px 0;
+    font-size: 13.5px;
+  }
+  .b-all-list a {
+    color: var(--text-muted);
+  }
+  .b-all-list a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+  @media (min-width: 640px) {
+    .b-all-list {
+      columns: 2;
+    }
   }
 
   @media (min-width: 640px) {
