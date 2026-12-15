@@ -129,7 +129,7 @@ const breadcrumbs: Crumb[] = [
         HOROSCOPE_PERIODS.map((p) => (
           <a
             class={`chip ${p === period ? "active" : ""}`}
-            href={`${hubHref}${sign.slug}/${p}`}
+            href={`${hubHref}${sign.slug}/${p}/`}
             aria-current={p === period ? "page" : undefined}
           >
             {PERIOD_LABEL[lang][p]}
@@ -176,7 +176,7 @@ const breadcrumbs: Crumb[] = [
           HOROSCOPE_SIGNS.map((s) => (
             <a
               class={`sign ${s.slug === sign.slug ? "current" : ""}`}
-              href={`${hubHref}${s.slug}/${period}`}
+              href={`${hubHref}${s.slug}/${period}/`}
               hreflang={lang}
               aria-current={s.slug === sign.slug ? "page" : undefined}
             >
