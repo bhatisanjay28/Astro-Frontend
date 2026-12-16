@@ -3,27 +3,27 @@
  * site config — all compatibility content, scores and explanations come from
  * the backend API). Wheel order matches the horoscope SIGNS lists and the
  * backend engine, so a pair's canonical slug is the wheel-sorted join.
+ * The sign icons live in zodiac-icons.ts (drawn by ZodiacIcon.astro).
  */
 export interface ZodiacSignMeta {
   slug: string;
-  symbol: string;
   hi: string;
   en: string;
 }
 
 export const ZODIAC_SIGNS: ZodiacSignMeta[] = [
-  { slug: "aries", symbol: "♈", hi: "मेष", en: "Aries" },
-  { slug: "taurus", symbol: "♉", hi: "वृषभ", en: "Taurus" },
-  { slug: "gemini", symbol: "♊", hi: "मिथुन", en: "Gemini" },
-  { slug: "cancer", symbol: "♋", hi: "कर्क", en: "Cancer" },
-  { slug: "leo", symbol: "♌", hi: "सिंह", en: "Leo" },
-  { slug: "virgo", symbol: "♍", hi: "कन्या", en: "Virgo" },
-  { slug: "libra", symbol: "♎", hi: "तुला", en: "Libra" },
-  { slug: "scorpio", symbol: "♏", hi: "वृश्चिक", en: "Scorpio" },
-  { slug: "sagittarius", symbol: "♐", hi: "धनु", en: "Sagittarius" },
-  { slug: "capricorn", symbol: "♑", hi: "मकर", en: "Capricorn" },
-  { slug: "aquarius", symbol: "♒", hi: "कुम्भ", en: "Aquarius" },
-  { slug: "pisces", symbol: "♓", hi: "मीन", en: "Pisces" },
+  { slug: "aries", hi: "मेष", en: "Aries" },
+  { slug: "taurus", hi: "वृषभ", en: "Taurus" },
+  { slug: "gemini", hi: "मिथुन", en: "Gemini" },
+  { slug: "cancer", hi: "कर्क", en: "Cancer" },
+  { slug: "leo", hi: "सिंह", en: "Leo" },
+  { slug: "virgo", hi: "कन्या", en: "Virgo" },
+  { slug: "libra", hi: "तुला", en: "Libra" },
+  { slug: "scorpio", hi: "वृश्चिक", en: "Scorpio" },
+  { slug: "sagittarius", hi: "धनु", en: "Sagittarius" },
+  { slug: "capricorn", hi: "मकर", en: "Capricorn" },
+  { slug: "aquarius", hi: "कुम्भ", en: "Aquarius" },
+  { slug: "pisces", hi: "मीन", en: "Pisces" },
 ];
 
 const BY_SLUG = new Map(ZODIAC_SIGNS.map((s) => [s.slug, s]));

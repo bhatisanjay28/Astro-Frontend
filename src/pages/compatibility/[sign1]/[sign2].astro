@@ -4,6 +4,7 @@
  * never recomputed or invented here. Mirrored sign orders 404 — canonical
  * wheel-order pages are the only URLs.
  * The /hi twin requests the Hindi edition of the pair reading. */
+import ZodiacIcon from "../../../components/ZodiacIcon.astro";
 import Base from "../../../layouts/Base.astro";
 import { fetchCompatibilityPair } from "../../../lib/content";
 import { langFromPath, withLang } from "../../../lib/i18n";
@@ -76,7 +77,10 @@ const otherGroups = sameSign
     <header class="zc-head">
       <h1 class={hi ? "hi-text" : ""}>
         {t.h1(n1, n2)}
-        <span class="zc-symbols" aria-hidden="true">{sign1.symbol}{sameSign ? "" : sign2.symbol}</span>
+        <span class="zc-symbols" aria-hidden="true">
+          <ZodiacIcon sign={sign1.slug} size={22} />
+          {sameSign ? null : <ZodiacIcon sign={sign2.slug} size={22} />}
+        </span>
       </h1>
       <p class="zc-lede">
         {sameSign ? t.ledeSame(n1) : t.ledeDiff(n1, n2)}
@@ -280,7 +284,7 @@ const otherGroups = sameSign
     font-family: var(--font-display); color: var(--ivory);
     font-size: clamp(26px, 5vw, 38px); display: flex; align-items: center; gap: var(--space-3);
   }
-  .zc-symbols { color: var(--gold); font-size: 0.7em; }
+  .zc-symbols { color: var(--gold); display: inline-flex; align-items: center; gap: 6px; }
   .zc-lede { color: var(--text-muted); margin-top: var(--space-2); font-size: 14.5px; max-width: 680px; }
 
   .zc-picker {

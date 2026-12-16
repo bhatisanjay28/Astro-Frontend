@@ -26,6 +26,7 @@ import type { Crumb } from "../../lib/structured-data";
  */
 import HoroscopeDetail from "../HoroscopeDetail.astro";
 import HoroscopeSidebar from "../HoroscopeSidebar.astro";
+import ZodiacIcon from "../ZodiacIcon.astro";
 
 export interface Props {
   lang: HoroLang;
@@ -117,7 +118,7 @@ const breadcrumbs: Crumb[] = [
     </nav>
 
     <h1>
-      <span class="glyph" aria-hidden="true">{sign.symbol}</span>
+      <span class="glyph" aria-hidden="true"><ZodiacIcon sign={sign.slug} size={22} /></span>
       {title} {R} — {hi ? sign.hi : sign.en}
       <span class="hi-text" lang={hi ? "en" : "hi"}>({hi ? sign.zodiac : sign.hi})</span>
     </h1>
@@ -180,7 +181,7 @@ const breadcrumbs: Crumb[] = [
               hreflang={lang}
               aria-current={s.slug === sign.slug ? "page" : undefined}
             >
-              <span class="sym" aria-hidden="true">{s.symbol}</span>
+              <span class="sym" aria-hidden="true"><ZodiacIcon sign={s.slug} size={18} /></span>
               {/* S22 item 3: both names, both languages — English zodiac name
                   + Devanagari name on every page, every period. */}
               <span class="sname">{s.zodiac}</span>
@@ -198,7 +199,7 @@ const breadcrumbs: Crumb[] = [
   .crumbs { display: flex; gap: var(--space-2); font-size: 13px; color: var(--text-dim); margin-bottom: var(--space-3); }
   .crumbs a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
   h1 { font-family: var(--font-display); color: var(--ivory); font-size: clamp(24px, 5vw, 36px); display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-  .glyph { display: inline-flex; width: 44px; height: 44px; border-radius: 999px; background: var(--bg-raised); border: 1px solid var(--border-gold-soft); align-items: center; justify-content: center; font-size: 22px; color: var(--gold); }
+  .glyph { display: inline-flex; width: 44px; height: 44px; border-radius: 999px; background: var(--bg-raised); border: 1px solid var(--border-gold-soft); align-items: center; justify-content: center; color: var(--gold); }
   /* The parenthetical sign name inverts per lang: Devanagari on EN pages,
      Latin on HI pages — so the Devanagari face applies only on EN. */
   .hz:not(.hz-hi) .hi-text { color: var(--text-dim); font-size: 0.7em; font-family: "Noto Sans Devanagari", var(--font-display); }
@@ -250,7 +251,7 @@ const breadcrumbs: Crumb[] = [
   .sign { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--bg-raised); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-3) var(--space-2); text-decoration: none; }
   .sign:hover { border-color: var(--border-gold-soft); }
   .sign.current { border-color: var(--gold); }
-  .sym { color: var(--gold); font-size: 18px; }
+  .sym { color: var(--gold); }
   .sname { color: var(--ivory); font-size: 13px; }
   .sname.hi {
     color: var(--text-dim);

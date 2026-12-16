@@ -7,6 +7,8 @@
  */
 import Base from "../../layouts/Base.astro";
 import type { HoroLang } from "../../lib/horoscope-l10n";
+import { HOROSCOPE_SIGNS } from "../../lib/horoscope-routes";
+import ZodiacIcon from "../ZodiacIcon.astro";
 
 export interface Props {
   lang: HoroLang;
@@ -14,21 +16,6 @@ export interface Props {
 const { lang } = Astro.props;
 const hi = lang === "hi";
 const hubBase = hi ? "/hi/horoscope" : "/horoscope";
-
-const SIGNS = [
-  { slug: "aries", symbol: "♈", hi: "मेष", en: "Mesh (Aries)" },
-  { slug: "taurus", symbol: "♉", hi: "वृषभ", en: "Vrishabha (Taurus)" },
-  { slug: "gemini", symbol: "♊", hi: "मिथुन", en: "Mithun (Gemini)" },
-  { slug: "cancer", symbol: "♋", hi: "कर्क", en: "Karka (Cancer)" },
-  { slug: "leo", symbol: "♌", hi: "सिंह", en: "Simha (Leo)" },
-  { slug: "virgo", symbol: "♍", hi: "कन्या", en: "Kanya (Virgo)" },
-  { slug: "libra", symbol: "♎", hi: "तुला", en: "Tula (Libra)" },
-  { slug: "scorpio", symbol: "♏", hi: "वृश्चिक", en: "Vrishchika (Scorpio)" },
-  { slug: "sagittarius", symbol: "♐", hi: "धनु", en: "Dhanu (Sagittarius)" },
-  { slug: "capricorn", symbol: "♑", hi: "मकर", en: "Makar (Capricorn)" },
-  { slug: "aquarius", symbol: "♒", hi: "कुम्भ", en: "Kumbha (Aquarius)" },
-  { slug: "pisces", symbol: "♓", hi: "मीन", en: "Meen (Pisces)" },
-] as const;
 ---
 
 <Base
@@ -59,9 +46,9 @@ const SIGNS = [
     <slot />
     <div class="grid">
       {
-        SIGNS.map((s) => (
+        HOROSCOPE_SIGNS.map((s) => (
           <a class="card" href={`${hubBase}/${s.slug}/daily/`} hreflang={lang}>
-            <span class="sym" aria-hidden="true">{s.symbol}</span>
+            <span class="sym" aria-hidden="true"><ZodiacIcon sign={s.slug} size={20} /></span>
             <span class="name">{hi ? s.hi : s.en}</span>
             <span class="alt">{hi ? s.en : s.hi}</span>
             <span class="cta">{hi ? "आज का राशिफल →" : "Today's rashiphal →"}</span>
@@ -87,7 +74,7 @@ const SIGNS = [
     text-decoration: none;
   }
   .card:hover { border-color: var(--border-gold-soft); }
-  .sym { color: var(--gold); font-size: 20px; }
+  .sym { color: var(--gold); }
   .name { color: var(--ivory); font-weight: 500; font-size: 15px; }
   .alt { color: var(--text-dim); font-size: 13px; }
   .cta { color: var(--gold); font-size: 12.5px; margin-top: var(--space-2); }

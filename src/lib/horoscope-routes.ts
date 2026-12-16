@@ -1,10 +1,10 @@
 import { PERIOD_LABEL } from "./horoscope-l10n";
 
+// The sign icons are in zodiac-icons.ts, drawn by ZodiacIcon.astro.
 export const HOROSCOPE_SIGNS = [
-  { slug: "aries", symbol: "♈", hi: "मेष", en: "Mesh (Aries)", zodiac: "Aries", lord: "Mars" },
+  { slug: "aries", hi: "मेष", en: "Mesh (Aries)", zodiac: "Aries", lord: "Mars" },
   {
     slug: "taurus",
-    symbol: "♉",
     hi: "वृषभ",
     en: "Vrishabha (Taurus)",
     zodiac: "Taurus",
@@ -12,7 +12,6 @@ export const HOROSCOPE_SIGNS = [
   },
   {
     slug: "gemini",
-    symbol: "♊",
     hi: "मिथुन",
     en: "Mithun (Gemini)",
     zodiac: "Gemini",
@@ -20,25 +19,22 @@ export const HOROSCOPE_SIGNS = [
   },
   {
     slug: "cancer",
-    symbol: "♋",
     hi: "कर्क",
     en: "Karka (Cancer)",
     zodiac: "Cancer",
     lord: "Moon",
   },
-  { slug: "leo", symbol: "♌", hi: "सिंह", en: "Simha (Leo)", zodiac: "Leo", lord: "Sun" },
+  { slug: "leo", hi: "सिंह", en: "Simha (Leo)", zodiac: "Leo", lord: "Sun" },
   {
     slug: "virgo",
-    symbol: "♍",
     hi: "कन्या",
     en: "Kanya (Virgo)",
     zodiac: "Virgo",
     lord: "Mercury",
   },
-  { slug: "libra", symbol: "♎", hi: "तुला", en: "Tula (Libra)", zodiac: "Libra", lord: "Venus" },
+  { slug: "libra", hi: "तुला", en: "Tula (Libra)", zodiac: "Libra", lord: "Venus" },
   {
     slug: "scorpio",
-    symbol: "♏",
     hi: "वृश्चिक",
     en: "Vrishchika (Scorpio)",
     zodiac: "Scorpio",
@@ -46,7 +42,6 @@ export const HOROSCOPE_SIGNS = [
   },
   {
     slug: "sagittarius",
-    symbol: "♐",
     hi: "धनु",
     en: "Dhanu (Sagittarius)",
     zodiac: "Sagittarius",
@@ -54,7 +49,6 @@ export const HOROSCOPE_SIGNS = [
   },
   {
     slug: "capricorn",
-    symbol: "♑",
     hi: "मकर",
     en: "Makar (Capricorn)",
     zodiac: "Capricorn",
@@ -62,7 +56,6 @@ export const HOROSCOPE_SIGNS = [
   },
   {
     slug: "aquarius",
-    symbol: "♒",
     hi: "कुम्भ",
     en: "Kumbha (Aquarius)",
     zodiac: "Aquarius",
@@ -70,7 +63,6 @@ export const HOROSCOPE_SIGNS = [
   },
   {
     slug: "pisces",
-    symbol: "♓",
     hi: "मीन",
     en: "Meen (Pisces)",
     zodiac: "Pisces",

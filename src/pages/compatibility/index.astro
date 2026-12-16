@@ -5,6 +5,7 @@
  * navigation and honest framing only.
  * S24: the /hi twin renders this same body via the page path; pair links
  * go through withLang (the dynamic pair twins land with P3). */
+import ZodiacIcon from "../../components/ZodiacIcon.astro";
 import Base from "../../layouts/Base.astro";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { COMPATIBILITY, ZC_METHOD } from "../../lib/i18n/compatibility";
@@ -106,7 +107,7 @@ const breadcrumbs: Crumb[] = [
       <div class="zc-grid">
         {sameSignPairs.map((s) => (
           <a class={`zc-sign-card ${hi ? "hi-text" : ""}`} href={s.href}>
-            <span class="zc-symbol" aria-hidden="true">{s.symbol}</span>
+            <span class="zc-symbol" aria-hidden="true"><ZodiacIcon sign={s.slug} size={22} /></span>
             <span class="zc-name">{hi ? s.hi : s.en}</span>
             <span class="zc-hi">{hi ? s.en : s.hi}</span>
           </a>
@@ -262,7 +263,7 @@ const breadcrumbs: Crumb[] = [
     padding: var(--space-3) var(--space-2); text-decoration: none;
   }
   .zc-sign-card:hover { border-color: var(--border-gold-soft); }
-  .zc-symbol { color: var(--gold); font-size: 22px; }
+  .zc-symbol { color: var(--gold); }
   .zc-name { color: var(--ivory); font-size: 13px; font-weight: 500; }
   .zc-hi { color: var(--text-dim); font-size: 12px; }
   .zc-grid-note { color: var(--text-dim); font-size: 12.5px; margin-top: var(--space-3); max-width: 640px; }

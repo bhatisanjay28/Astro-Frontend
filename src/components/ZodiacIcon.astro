@@ -1,0 +1,56 @@
+---
+/**
+ * One zodiac sign as an inline SVG from the Tabler zodiac set — the only way the
+ * site draws a sign (docs/plan/zodiac-icons.md).
+ *
+ * `sign` — the sign's slug (`aries`), Sanskrit name (`Mesh`) or Western name
+ * (`Aries`). `size` — width and height in px, 24 by default.
+ *
+ * The icon is always decorative: it is `aria-hidden="true"`, and the sign's name
+ * must be visible text beside it. It is drawn in `currentColor`, so it takes the
+ * colour of the element around it — set the colour on that element, which is why
+ * there is no `class` prop. An unknown sign renders nothing (and warns in a
+ * development build).
+ */
+import { zodiacIcon } from "../lib/zodiac-icons";
+
+interface Props {
+  sign: string;
+  size?: number;
+}
+
+const { sign, size = 24 } = Astro.props;
+const icon = zodiacIcon(sign);
+if (!icon && import.meta.env.DEV) {
+  console.warn(`[ZodiacIcon] unknown sign "${sign}" — nothing is drawn.`);
+}
+---
+
+{
+  icon && (
+    <svg
+      class="zodiac-icon"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      {icon.paths.map((d) => (
+        <path d={d} />
+      ))}
+    </svg>
+  )
+}
+
+<style>
+  /* The size is a design decision — layout pressure must not shrink the icon. */
+  .zodiac-icon {
+    flex: none;
+    pointer-events: none;
+  }
+</style>
