@@ -15,6 +15,9 @@ import { NAV_TABS } from "../../data/navigation";
  * (astrologers/poojas/faqs) and per block key; any block the DB has no hi
  * rows for falls back to the EN rows — nothing disappears, nothing is fake.
  * Code-authored copy (hero, section chrome, forms) comes from the HOME dict.
+ *
+ * The body sits in a plain <div>, not a second <main>: Base already provides the
+ * page's one main landmark (#main-content), which is also the skip link's target.
  */
 import Base from "../../layouts/Base.astro";
 import { availabilityLabel } from "../../lib/content";
@@ -187,7 +190,7 @@ const jsonLd = [
 ---
 
 <Base title={t.title} description={t.description} jsonLd={jsonLd}>
-  <main>
+  <div>
     <div class="chrome-reset">
     <!-- SECTION 1: HERO -->
     <section class="relative py-12 md:py-16 px-4 sm:px-8 border-b border-light-outline-variant/40 dark:border-dark-outline-variant/30 overflow-hidden bg-light-surface dark:bg-dark-surface">
@@ -701,7 +704,7 @@ const jsonLd = [
       </div>
     </section>
     </div>
-  </main>
+  </div>
 
   <!-- Consultation booking modal -->
   <BookingModal lang={lang} />
