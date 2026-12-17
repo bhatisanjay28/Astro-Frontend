@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readdir, rename, unlink } from "node:fs/promises";
-import { inlineScripts, scriptPolicy, securityHeaders } from "../src/lib/public-response";
+import { inlineScripts, pageWithScriptPolicy, securityHeaders } from "../src/lib/public-response";
 
 const origin = "https://vyotish.com";
 const root = "dist";
@@ -27,10 +27,7 @@ for await (const file of pages.scan({ cwd: root })) {
   redirects.set(`${from}.html`, `${from}/ 301`);
   redirects.set(`${from}/index.html`, `${from}/ 301`);
   const html = await Bun.file(`${root}/${file}`).text();
-  const hashes = inlineScripts(html).map(hash);
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${scriptPolicy(hashes, true)}">`;
-  const withoutPolicy = html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">/i, "");
-  const secured = withoutPolicy.replace(/<head\b[^>]*>(?:\s*<meta charset="[^"]*">)?/i, (head) => head + meta);
+  const secured = pageWithScriptPolicy(html, inlineScripts(html).map(hash), true);
   if (path === "admin" || path.startsWith("admin/")) {
     adminPages[`${from}/`] = secured;
     await unlink(`${root}/${file}`);
@@ -38,6 +35,12 @@ for await (const file of pages.scan({ cwd: root })) {
     await Bun.write(`${root}/${file}`, secured);
   }
 }
+// The not-found page is served as a built file for every unknown address, outside
+// the Worker, so it needs the policy written into it like the other pages.
+const notFound = `${root}/404.html`;
+if (!(await Bun.file(notFound).exists())) throw new Error("The not-found build output is missing");
+const notFoundHtml = await Bun.file(notFound).text();
+await Bun.write(notFound, pageWithScriptPolicy(notFoundHtml, inlineScripts(notFoundHtml).map(hash), true));
 // The Hindi home is rendered by the Worker.
 redirects.set("/hi", "/hi/ 301");
 redirects.set("/hi.html", "/hi/ 301");

@@ -28,3 +28,20 @@ export function scriptPolicy(hashes: Iterable<string>, includeAnalytics: boolean
     : "";
   return `script-src 'self' https://challenges.cloudflare.com${analytics} ${[...new Set(hashes)].join(" ")}; script-src-attr 'none'`;
 }
+
+/** Put the script policy for a page's own inline scripts into its head, replacing any policy it carries. */
+export function pageWithScriptPolicy(
+  html: string,
+  hashes: Iterable<string>,
+  includeAnalytics: boolean,
+): string {
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${scriptPolicy(hashes, includeAnalytics)}">`;
+  const withoutPolicy = html.replace(
+    /<meta http-equiv="Content-Security-Policy" content="[^"]*">/i,
+    "",
+  );
+  return withoutPolicy.replace(
+    /<head\b[^>]*>(?:\s*<meta charset="[^"]*">)?/i,
+    (head) => head + meta,
+  );
+}
