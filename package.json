@@ -10,6 +10,7 @@
     "check": "astro check",
     "lint": "biome check src",
     "check:seo": "bun scripts/check-seo-dist.ts",
+    "check:icons": "bun scripts/check-zodiac-icons.ts",
     "format": "biome format --write src"
   },
   "dependencies": {
