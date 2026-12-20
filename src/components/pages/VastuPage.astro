@@ -19,7 +19,6 @@ const title=page?.title ?? (path==="tools/direction" ? (hi?"दिशा ज्�
   path==="tools/checklist" ? (hi?"कक्ष जाँच सूची":"Room checklist") : hi?"वास्तु":"Vastu");
 const label=(en:string,hindi:string)=>hi?hindi:en;
 const url=(href:string)=>withLang(href,Astro.url.pathname);
-const notice=label("Traditional guidance cannot guarantee health, prosperity, safety or business results. Building, structural, electrical, fire and industrial decisions require qualified professionals and applicable rules.","पारंपरिक मार्गदर्शन स्वास्थ्य, समृद्धि, सुरक्षा या व्यापारिक परिणामों की गारंटी नहीं देता। भवन, संरचना, विद्युत, अग्नि सुरक्षा और औद्योगिक निर्णयों के लिए योग्य विशेषज्ञ और लागू नियम आवश्यक हैं।");
 ---
 <Base title={VASTU_SEO[path][lang].title} description={VASTU_SEO[path][lang].description} noindex={!VASTU_ENABLED||(!tool&&(!page||!twin))||(path==="tools/checklist"&&!release)}>
   <section class="vastu-page">
@@ -82,7 +81,6 @@ const notice=label("Traditional guidance cannot guarantee health, prosperity, sa
       <div class="result" data-vastu-result aria-live="polite"></div>
     </article>}
     {path==="consultation"&&page&&VASTU_ENABLED&&<article class="panel"><BookingForm kind="consultation" vastu lang={lang} submitLabel={label("Send Vastu enquiry","वास्तु परामर्श अनुरोध भेजें")}/></article>}
-    <p class="notice">{notice}</p>
   </section>
 </Base>
 <style>
