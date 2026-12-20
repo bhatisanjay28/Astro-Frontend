@@ -233,14 +233,14 @@ const structuredData =
   </head>
   <body>
     <a class="skip-link" href="#main-content">{chromeT.skip}</a>
-    {chrome && <UtilityBar lang={pageLang} enHref={sw.en} hiHref={sw.hi} />}
+    {chrome && <UtilityBar lang={pageLang} enHref={sw.en} hiHref={sw.hi} vastu={/^\/(?:hi\/)?vastu(?:\/|$)/.test(Astro.url.pathname)} />}
     {
       chrome && <Header currentPath={Astro.url.pathname} lang={pageLang} />
     }
     <main id="main-content">
       <slot />
     </main>
-    {chrome && <Footer lang={pageLang} />}
+    {chrome && <Footer lang={pageLang} vastu={/^\/(?:hi\/)?vastu(?:\/|$)/.test(Astro.url.pathname)} />}
 
     <!-- Cookie notice: cookieless Cloudflare Web Analytics runs for aggregate
          traffic; cookie-based analytics stay off until the visitor accepts. -->

@@ -1,0 +1,67 @@
+---
+import { directionNames } from "../../scripts/vastu-report";
+
+interface Props {
+  kind: string;
+  hi: boolean;
+  alt: string;
+}
+const { kind, hi, alt } = Astro.props;
+const t = (en: string, hn: string) => (hi ? hn : en);
+const compassZones =
+  kind === "zones16"
+    ? [
+        "N",
+        "NNE",
+        "NE",
+        "ENE",
+        "E",
+        "ESE",
+        "SE",
+        "SSE",
+        "S",
+        "SSW",
+        "SW",
+        "WSW",
+        "W",
+        "WNW",
+        "NW",
+        "NNW",
+      ]
+    : ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const industrial = kind === "industrial";
+const compassMarks = compassZones.map((zone, i) => {
+  const a = (i * 2 * Math.PI) / compassZones.length;
+  return {
+    zone,
+    x: 240 + Math.sin(a) * 101,
+    y: 130 - Math.cos(a) * 101,
+    x2: 240 + Math.sin(a) * 86,
+    y2: 130 - Math.cos(a) * 86,
+  };
+});
+const layout = industrial
+  ? [
+      t("Receiving", "माल प्राप्ति"),
+      t("Production", "उत्पादन"),
+      t("Service area", "सेवा क्षेत्र"),
+      t("Storage", "भंडारण"),
+      t("Dispatch", "प्रेषण"),
+    ]
+  : [
+      t("Reception", "स्वागत"),
+      t("Workstations", "कार्य डेस्क"),
+      t("Meeting room", "बैठक"),
+      t("Cabin", "कक्ष"),
+      t("Stockroom", "भंडारण"),
+    ];
+---
+<svg class="vastu-diagram" viewBox="0 0 480 260" role="img" aria-label={alt} xmlns="http://www.w3.org/2000/svg">
+  <rect x="2" y="2" width="476" height="256" rx="12" fill="#f7f1e4" stroke="#b49259"/>
+  {(kind==="mandala"||kind==="centre")&&<g stroke="#9c814f" stroke-width="1">{Array.from({length:81},(_,i)=><rect x={141+(i%9)*22} y={31+Math.floor(i/9)*22} width="22" height="22" fill={i%9>=3&&i%9<=5&&Math.floor(i/9)>=3&&Math.floor(i/9)<=5?"#dbba74":"#e9dfc4"}/>)}<text x="240" y="135" fill="#4b3515" stroke="none" text-anchor="middle" font-size="13">{t("Brahmasthan","ब्रह्मस्थान")}</text></g>}
+  {(kind==="zones8"||kind==="zones16"||kind==="measure")&&<g><circle cx="240" cy="130" r="86" fill="#1b3345" stroke="#b49259" stroke-width="2"/>{compassMarks.map(mark=><g><line x1="240" y1="130" x2={mark.x2} y2={mark.y2} stroke="#b49259" stroke-opacity=".7"/><text x={mark.x} y={mark.y+4} text-anchor="middle" font-size={kind==="zones16"?10:12} fill="#4c3717">{mark.zone}</text></g>)}<circle cx="240" cy="130" r="6" fill="#e9c57c"/>{kind==="measure"&&<><path d="M240 130 L301 69" stroke="#efb459" stroke-width="7" stroke-linecap="round"/><text x="360" y="62" fill="#4b3515" text-anchor="middle" font-size="14">45° · {directionNames(["NE"],hi)}</text></>}</g>}
+  {kind==="elements"&&<g>{[t("Earth","पृथ्वी"),t("Water","जल"),t("Fire","अग्नि"),t("Air","वायु"),t("Space","आकाश")].map((value,i)=><g><circle cx={56+i*92} cy="120" r="35" fill={["#9b7751","#4b83a2","#b96135","#718e8b","#654c77"][i]}/><text x={56+i*92} y="125" font-size="13" text-anchor="middle" fill="white">{value}</text></g>)}</g>}
+  {(kind==="entrance"||kind==="plot"||kind==="roads")&&<g stroke="#8a7143" stroke-width="3" fill="#e4d4ac"><rect x="110" y="48" width="260" height="164"/><circle cx="240" cy="130" r="6" fill="#314d61"/><text x="240" y="145" text-anchor="middle" fill="#4b3515" stroke="none" font-size="14">{t("Centre","केंद्र")}</text>{kind==="entrance"&&<><path d="M208 212h64" stroke="#f7f1e4" stroke-width="6"/><path d="M208 212v-64a64 64 0 0 1 64 64" fill="none"/><text x="240" y="237" font-size="14" fill="#4b3515" stroke="none" text-anchor="middle">{t("Entrance","प्रवेश")}</text></>}{kind==="roads"&&<><rect x="40" y="25" width="52" height="210" fill="#758596"/><path d="M66 35v190" stroke="#fff" stroke-dasharray="9 8"/><text x="66" y="245" font-size="12" stroke="none" fill="#4b3515" text-anchor="middle">{t("Road","सड़क")}</text></>}{kind==="plot"&&<path d="M140 70 335 70 350 185 145 195Z" stroke-dasharray="7 4" fill="none"/>}</g>}
+  {(kind==="industrial"||kind==="office")&&<g stroke="#a98b52" stroke-width="2">{layout.map((name,i)=><g><rect x={i<3?38+i*135:38+(i-3)*202} y={i<3?35:138} width={i<3?134:202} height="85" rx="4" fill={['#d6e6d9','#dae2ec','#ead8bf','#dfd7e8','#e9dfc4'][i]}/><text x={i<3?105+i*135:139+(i-3)*202} y={i<3?82:183} font-size="14" text-anchor="middle" fill="#263647" stroke="none">{name}</text></g>)}</g>}
+</svg>
+<style>.vastu-diagram{display:block;max-width:100%;width:480px;height:auto;margin:12px auto;}</style>

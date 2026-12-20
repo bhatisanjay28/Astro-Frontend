@@ -230,7 +230,10 @@ export const NAV_TABS: NavTab[] = [
             {
               title: "Residential Vastu",
               title_hi: "आवासीय वास्तु",
-              links: [{ label: "Homes and flats", hi: "घर और फ्लैट", href: "/vastu/residential" }],
+              links: [
+                { label: "Homes and flats", hi: "घर और फ्लैट", href: "/vastu/residential" },
+                { label: "Plots and villas", hi: "भूखंड और विला", href: "/vastu/residential/" },
+              ],
             },
             {
               title: "Industrial Vastu",
@@ -253,7 +256,12 @@ export const NAV_TABS: NavTab[] = [
               title_hi: "निःशुल्क वास्तु उपकरण",
               links: [
                 { label: "Direction finder", hi: "दिशा ज्ञात करें", href: "/vastu/tools/direction" },
-                { label: "Room checklist", hi: "कक्ष जाँच सूची", href: "/vastu/tools/checklist" },
+                { label: "Space checklist", hi: "क्षेत्र जाँच सूची", href: "/vastu/tools/checklist" },
+                {
+                  label: "Actual floor plan",
+                  hi: "वास्तविक तल योजना",
+                  href: "/vastu/tools/checklist/",
+                },
               ],
             },
             {
@@ -261,6 +269,11 @@ export const NAV_TABS: NavTab[] = [
               title_hi: "वास्तु सीखें",
               links: [
                 { label: "Traditional concepts", hi: "पारंपरिक अवधारणाएँ", href: "/vastu/learn" },
+                { label: "Area guide", hi: "क्षेत्र मार्गदर्शिका", href: "/vastu/room-guide/" },
+                { label: "Free tools hub", hi: "निःशुल्क उपकरण", href: "/vastu/tools/" },
+                { label: "Brihat Samhita", hi: "बृहत्संहिता", href: "/vastu/learn-brihat-samhita/" },
+                { label: "Manasara", hi: "मानसार", href: "/vastu/learn-manasara/" },
+                { label: "Agni Purana", hi: "अग्निपुराण", href: "/vastu/learn-agni-purana/" },
                 {
                   label: "Griha Pravesh Muhurat",
                   hi: "गृह प्रवेश मुहूर्त",

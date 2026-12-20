@@ -635,6 +635,8 @@ import Admin from "../../layouts/Admin.astro";
     preferred_time?: string | null;
     birth_details?: string | null;
     birth_details_consent?: boolean | null;
+    vastu_details?: Record<string, unknown> | null;
+    vastu_plan_uploads?: {id:string;state:string;mime:string}[];
     gotra?: string | null;
     date?: string | null;
     location?: string | null;
@@ -1373,6 +1375,7 @@ import Admin from "../../layouts/Admin.astro";
       html += field("Topic", c.topic);
       html += field("Preferred date", c.preferred_date);
       html += field("Preferred time", c.preferred_time);
+      if(c.vastu_details){const v=c.vastu_details;for(const [label,key] of [["Property type","property_type"],["Property subtype","property_subtype"],["Preferred language","lang"],["City","city"],["Entrance facing","entrance_facing"],["Property area","approximate_area"],["Area unit","area_unit"],["Purpose","purpose"],["Consultation mode","consultation_mode"]])html+=field(label,v[key]==null?null:String(v[key]));html+=field("Private floor plans",c.vastu_plan_uploads?.map(p=>`${p.state} (${p.mime??"pending"})`).join(", ")||"None");html+=`<dt>Vastu case</dt><dd><a href="/admin/vastu/?request=${encodeURIComponent(c.id)}">Open Vastu enquiry and secure uploads</a></dd>`;}
       if (c.birth_details)
         html += `<dt>Birth details</dt><dd>${esc(String(c.birth_details))}${
           c.birth_details_consent === false

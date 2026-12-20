@@ -30,6 +30,10 @@ import Admin from "../../layouts/Admin.astro";
     </form>
   </section>
   <section class="card" data-vastu-capability="vastu.read" hidden>
+    <h2>Property area catalog</h2>
+    <form id="vastu-area-form"><label>Property / area <select id="vastu-area-select"></select></label><p id="vastu-area-evidence" class="sub"></p><div class="vgrid">{["label_en","label_hi","guidance_en","guidance_hi","remedy_en","remedy_hi"].map(name=><label>{name.replaceAll("_"," ")}<textarea name={name} required rows="2" maxlength="4000"></textarea></label>)}</div><button class="btn" type="submit" id="vastu-area-save">Save bilingual guidance</button></form>
+  </section>
+  <section class="card" data-vastu-capability="vastu.read" hidden>
     <h2>Sources</h2>
     <div class="vastu-table"><table><thead><tr><th>Source / edition / locator</th><th>ID</th><th>Verification</th><th>Action</th></tr></thead><tbody id="vastu-sources"></tbody></table></div>
     <form id="vastu-source-form">
@@ -219,5 +223,15 @@ textarea{width:100%;font:inherit}#vastu-status{margin-bottom:12px}pre{white-spac
     if(!can("vastu.publish"))el("#vastu-release-form")!.hidden=true;
     if(!can("vastu.review"))el("#vastu-expert-form")!.hidden=true;
     await load();
+    const areaForm=el<HTMLFormElement>("#vastu-area-form")!, areaSelect=el<HTMLSelectElement>("#vastu-area-select")!;
+    const areaRows=await request("/areas") as Row[]|null;
+    const areaFields=["label_en","label_hi","guidance_en","guidance_hi","remedy_en","remedy_hi"];
+    if(Array.isArray(areaRows)){
+      areaSelect.replaceChildren(...areaRows.map((row,i)=>new Option(`${str(row.property_type)} · ${str(row.label_en)}`,String(i))));
+      const showArea=()=>{const row=areaRows[Number(areaSelect.value)];if(!row)return;el("#vastu-area-evidence")!.textContent=`${str(row.status)} · ${str(row.school)} · ${JSON.stringify(row.source_refs)}`;for(const name of areaFields){const input=areaForm.elements.namedItem(name) as HTMLTextAreaElement;input.value=str(row[name]);input.readOnly=!can("vastu.publish");}};
+      areaSelect.addEventListener("change",showArea);showArea();el<HTMLButtonElement>("#vastu-area-save")!.hidden=!can("vastu.publish");
+      areaForm.addEventListener("submit",async e=>{e.preventDefault();if(!can("vastu.publish"))return;const row=areaRows[Number(areaSelect.value)];if(!row)return;const result=await request(`/areas/${encodeURIComponent(str(row.property_type))}/${encodeURIComponent(str(row.space_type))}`,"PATCH",Object.fromEntries(new FormData(areaForm)));if(result){Object.assign(row,result);show("Area guidance saved.");}});
+    }
+    const incoming=new URLSearchParams(window.location.search).get("request");if(incoming&&can("inbox.read_pii")){const form=el<HTMLFormElement>("#vastu-enquiry")!;const input=form.querySelector<HTMLInputElement>("[name=id]");if(input){input.value=incoming;form.requestSubmit();}}
   }
 </script>

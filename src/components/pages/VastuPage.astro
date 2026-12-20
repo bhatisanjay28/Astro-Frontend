@@ -11,6 +11,7 @@ import {
 } from "../../lib/vastu";
 import { directionNames } from "../../scripts/vastu-report";
 import BookingForm from "../BookingForm.astro";
+import VastuDiagram from "./VastuDiagram.astro";
 import "../../styles/vastu-report.css";
 
 interface Props {
@@ -22,7 +23,7 @@ const hi = lang === "hi";
 const tool = path === "tools/direction" || path === "tools/checklist";
 const [page, catalog, twin, release] = await Promise.all([
   tool ? null : fetchVastuPage(path, lang),
-  path === "tools/checklist" ? fetchVastuCatalog() : null,
+  path === "tools/checklist" || path === "consultation" ? fetchVastuCatalog() : null,
   tool ? null : fetchVastuPage(path, hi ? "en" : "hi"),
   path === "tools/checklist" ? fetchVastuRelease() : null,
 ]);
@@ -34,17 +35,17 @@ const title =
       : "Direction finder"
     : path === "tools/checklist"
       ? hi
-        ? "कक्ष जाँच सूची"
-        : "Room checklist"
+        ? "क्षेत्र जाँच सूची"
+        : "Space checklist"
       : hi
         ? "वास्तु"
         : "Vastu");
 const label = (en: string, hindi: string) => (hi ? hindi : en);
 const url = (href: string) => withLang(href, Astro.url.pathname);
 ---
-<Base title={VASTU_SEO[path][lang].title} description={VASTU_SEO[path][lang].description} noindex={!VASTU_ENABLED||(!tool&&(!page||!twin))||(path==="tools/checklist"&&!release)}>
+<Base title={VASTU_SEO[path][lang].title} description={VASTU_SEO[path][lang].description} ogImage={`/images/vastu/social-${["residential","industrial","office"].includes(path)?path:"vastu"}.png`} ogImageAlt={label("Vastu compass and property planning","वास्तु दिशा मंडल और संपत्ति नियोजन")} ogImageWidth={1200} ogImageHeight={630} noindex={!VASTU_ENABLED||(!tool&&(!page||!twin))||(path==="tools/checklist"&&!release)}>
   <section class="vastu-page">
-    <nav aria-label={label("Breadcrumb","मार्ग")} class="crumb"><a href={url("/")}>{label("Home","मुख्य पृष्ठ")}</a> / {path==="home"?label("Vastu","वास्तु"):<a href={url("/vastu/")}>{label("Vastu","वास्तु")}</a>}</nav>
+    <nav aria-label={label("Breadcrumb","मार्ग")} class="crumb"><a href={url("/")}>{label("Home","मुख्य पृष्ठ")}</a> / {path==="home"?label("Vastu","वास्तु"):<><a href={url("/vastu/")}>{label("Vastu","वास्तु")}</a> / {path.startsWith("tools/")&&<><a href={url("/vastu/tools/")}>{label("Tools","उपकरण")}</a> / </>}{path.startsWith("learn-")&&<><a href={url("/vastu/learn/")}>{label("Learn","सीखें")}</a> / </>}<span aria-current="page">{title}</span></>}</nav>
     <div class="hero">
       <h1 class={hi?"hi-text":undefined}>{title}</h1>
       {page && <p>{page.description}</p>}
@@ -54,17 +55,24 @@ const url = (href: string) => withLang(href, Astro.url.pathname);
       <img src="/images/vastu/example-floor-plan.svg" width="960" height="640" loading="lazy" decoding="async" alt={label("Illustrative top-down apartment layout with rooms and furniture","कमरों और फर्नीचर के साथ ऊपर से देखा गया उदाहरणात्मक फ्लैट विन्यास")}/>
       <figcaption>{label("Illustrative floor plan. Orientation and room locations are examples for understanding a layout.","उदाहरणात्मक तल योजना। दिशा और कक्षों की स्थिति केवल विन्यास समझने के उदाहरण हैं।")}</figcaption>
     </figure>}
+    {page&&(path==="industrial"||path==="office")&&<figure class="plan-example"><VastuDiagram kind={path} hi={hi} alt={label("Illustrative property layout","उदाहरणात्मक संपत्ति विन्यास")}/><figcaption>{label("Illustrative layout of functional areas.","कार्य क्षेत्रों का उदाहरणात्मक विन्यास।")}</figcaption></figure>}
+    {path==="room-guide"&&<label class="guide-filter">{label("Property type","संपत्ति प्रकार")}<select data-guide-filter><option value="residential">{label("Residential","आवासीय")}</option><option value="industrial">{label("Industrial","औद्योगिक")}</option><option value="office">{label("Office & Shop","कार्यालय एवं दुकान")}</option><option value="all">{label("All areas","सभी क्षेत्र")}</option></select></label>}
     {page && <div class:list={["sections",{"cards":path==="home"||path==="tools"}]}>
-      {page.sections.map(section=><article class="panel">
+      {page.sections.map(section=><article class="panel" data-area-property={section.property_type}>
         <h2>{section.title}</h2><p>{section.text}</p>
-        {section.recommendation&&<><p><strong>{label("Recommended directions","अनुशंसित दिशाएँ")}</strong> · {directionNames(section.recommendation.zones,hi)}</p><p>{section.recommendation.basis}</p><h3>{label("Practical remedy","व्यावहारिक उपाय")}</h3><p>{section.recommendation.remedy}</p></>}
+        {section.diagram&&<VastuDiagram kind={section.diagram} hi={hi} alt={section.diagram_alt??section.title}/>}
+        {section.status&&<p class="notice"><strong>{section.status==="VERIFIED"?label("Verified traditional rule","स्रोत सत्यापित पारंपरिक नियम"):section.status==="DISPUTED"?label("Different traditional views","परंपराओं में मतभेद"):label("Needs sourced rule","स्रोतयुक्त नियम आवश्यक")}</strong></p>}
+        {section.recommendation&&<><p><strong>{label("Recommended directions","अनुशंसित दिशाएँ")}</strong> · {directionNames(section.recommendation.zones,hi)}</p><p>{hi?"शास्त्रीय आवासीय और राजप्रासाद विन्यास":section.recommendation.basis}</p><h3>{label("Practical remedy","व्यावहारिक उपाय")}</h3><p>{section.recommendation.remedy}</p></>}
+        {section.remedy&&!section.recommendation&&<><h3>{label("Practical observation","व्यावहारिक सुझाव")}</h3><p>{section.remedy}</p></>}
         {section.href?.startsWith("/")&&!section.href.startsWith("//")&&<a href={url(section.href)} aria-label={`${label("Explore","देखें")} ${section.title}`}>{label("Explore","देखें")} <span aria-hidden="true">→</span></a>}
-        {section.sources?.length&&<ul>{section.sources.filter(s=>s.url.startsWith("/vastu/")).map(s=><li><a href={url(s.url)}>{s.title}</a></li>)}</ul>}
+        {section.sources?.length&&<ul>{section.sources.map(s=><li>{s.url?.startsWith("/vastu/")?<a href={url(s.url)}>{s.title}</a>:s.title}</li>)}</ul>}
       </article>)}
     </div>}
     {!page&&!tool&&<p class="notice" role="status">{label("Vastu content is currently unavailable.","वास्तु सामग्री अभी उपलब्ध नहीं है।")}</p>}
     {path==="tools/direction"&&<article class="panel tool">
       <p>{label("Measure from a known north reference. Enter uncertainty if known; do not assume a magnetic reading is true north.","ज्ञात उत्तर संदर्भ से मापन करें। अनिश्चितता ज्ञात होने पर दें; चुंबकीय उत्तर को वास्तविक उत्तर न मानें।")}</p>
+      <VastuDiagram kind="measure" hi={hi} alt={label("Measure facing from north clockwise","उत्तर से घड़ी की दिशा में कोण मापें")}/>
+      <p>{label("Stand at the property entrance facing outward. Hold the compass level, away from large metal objects. Use a measured true-north bearing or select the known facing below.","संपत्ति के प्रवेश पर बाहर की ओर मुख करके खड़े हों। कंपास समतल और धातु से दूर रखें। वास्तविक उत्तर से मापा कोण दें या ज्ञात दिशा चुनें।")}</p>
       <svg class="compass" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
         <circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-width="2" />
         <circle cx="100" cy="100" r="52" fill="none" stroke="currentColor" stroke-opacity=".3" />
@@ -79,33 +87,39 @@ const url = (href: string) => withLang(href, Astro.url.pathname);
         <label>{label("Uncertainty (degrees, optional)","अनिश्चितता (डिग्री, वैकल्पिक)")}<input name="uncertainty" type="number" min="0" max="180" step="any" inputmode="decimal"/></label>
         <label data-declination hidden>{label("Declination east-positive (degrees, optional)","चुंबकीय विचलन पूर्व-धनात्मक (डिग्री, वैकल्पिक)")}<input name="declination" type="number" min="-180" max="180" step="any" inputmode="decimal"/></label>
         <label>{label("Compass divisions","दिशा विभाजन")}<select name="model"><option value="compass8">{label("Eight directions","आठ दिशाएँ")}</option><option value="compass16">{label("Sixteen directions","सोलह दिशाएँ")}</option></select></label>
+        <label>{label("Known entrance facing","ज्ञात प्रवेश दिशा")}<select name="known_sector"><option value="">{label("Enter bearing manually","कोण स्वयं दर्ज करें")}</option></select></label>
+        <button class="secondary" type="button" data-phone-compass>{label("Use phone compass","फ़ोन कंपास उपयोग करें")}</button><p data-compass-status role="status"></p>
         <button class="primary" type="submit">{label("Find direction","दिशा ज्ञात करें")}</button>
       </form>
       <div class="result" data-vastu-result aria-live="polite"></div>
     </article>}
     {path==="tools/checklist"&&<article class="panel tool">
-      <p>{label("Choose a property and add its rooms. Measure from the centre of the unit to the centre of each room, or select a known compass sector. Leave the direction blank to receive recommendations and remedies without a comparison.","संपत्ति चुनें और उसके कक्ष जोड़ें। इकाई के केंद्र से प्रत्येक कक्ष के केंद्र की दिशा मापें या ज्ञात दिशा चुनें। दिशा खाली छोड़ने पर भी अनुशंसाएँ और उपाय मिलेंगे।")}</p>
+      <p>{label("Choose your property and add its areas. Enter directions manually, or select a floor-plan image and mark its boundary and areas. The backend calculates directions from your markings.","संपत्ति चुनें और क्षेत्र जोड़ें। दिशा स्वयं दर्ज करें या तल योजना चित्र चुनकर सीमा और क्षेत्र चिह्नित करें। बैकएंड आपके चिह्नों से दिशा गणना करता है।")}</p>
       <p><a href={url("/vastu/room-guide/")}>{label("Read the complete room planning guide","संपूर्ण कक्ष नियोजन मार्गदर्शिका पढ़ें")}</a></p>
-      {catalog&&release?<form data-vastu-tool="checklist" class="formgrid">
+      {catalog&&release?<form data-vastu-tool="checklist" data-catalog={JSON.stringify(catalog)} class="formgrid">
         <label>{label("Property type","संपत्ति प्रकार")} *<select name="property_type" required>{catalog.property_types.map(p=><option value={p.slug}>{hi?p.label_hi:p.label_en}</option>)}</select></label>
-        <label>{label("Scope","दायरा")} *<select name="scope"><option value="unit">{label("Unit","इकाई")}</option><option value="building">{label("Building","भवन")}</option></select></label>
+        <label>{label("Property subtype","संपत्ति उपप्रकार")} *<select name="property_subtype" required></select></label>
+        <label data-scope-label>{label("Scope","दायरा")} *<select name="scope" required></select></label>
+        <label>{label("Compass divisions","दिशा विभाजन")}<select name="model"><option value="compass8">{label("Eight directions","आठ दिशाएँ")}</option><option value="compass16">{label("Sixteen directions","सोलह दिशाएँ")}</option></select></label>
+        <div class="plan-input"><label>{label("Actual floor plan (optional, JPEG or PNG)","वास्तविक तल योजना (वैकल्पिक, JPEG या PNG)")}<input type="file" name="plan_image" accept="image/png,image/jpeg"/></label><p>{label("The image stays in this browser until you explicitly attach it to a consultation enquiry.","चित्र इस ब्राउज़र में रहता है जब तक आप इसे परामर्श अनुरोध में सहमति से संलग्न नहीं करते।")}</p><div data-plan-tools hidden><label>{label("North arrow clockwise from image top (degrees)","चित्र के ऊपर से घड़ी की दिशा में उत्तर का कोण")}<input type="number" name="plan_north" min="0" max="359.9999" step="any"/></label><label>{label("North uncertainty (degrees)","उत्तर की अनिश्चितता (डिग्री)")}<input type="number" name="plan_uncertainty" min="0" max="180" step="any" value="0"/></label><button class="secondary" type="button" data-mark-property>{label("Mark property boundary","संपत्ति सीमा चिह्नित करें")}</button><p data-plan-status role="status"></p><div class="plan-stage" data-plan-stage><img data-plan-img alt={label("Your selected floor plan","आपकी चुनी तल योजना")}/><div data-plan-boxes class="plan-boxes"></div></div><label>{label("Boundary x, y, width, height (%)","सीमा x, y, चौड़ाई, ऊँचाई (%)")}<input name="plan_boundary" value="0,0,100,100"/></label></div></div>
         <div class="room-list" data-rooms></div>
         <template data-room-template>
           <fieldset class="room">
-            <legend>{label("Room","कक्ष")}</legend>
-            <label>{label("Space","स्थान")}<select name="room_type">{catalog.space_types.map(s=><option value={s.slug}>{hi?s.label_hi:s.label_en}</option>)}</select></label>
-            <label>{label("Choose known sector (optional)","ज्ञात दिशा चुनें (वैकल्पिक)")}<select name="room_sector"><option value="">{label("Unknown / enter bearing","अज्ञात / कोण दर्ज करें")}</option>{["N","NE","E","SE","S","SW","W","NW"].map((zone,index)=><option value={index*45}>{directionNames([zone],hi)}</option>)}</select></label>
+            <legend>{label("Area","क्षेत्र")}</legend>
+            <label>{label("Space","स्थान")}<select name="room_type"></select></label>
+            <label>{label("Choose known sector (optional)","ज्ञात दिशा चुनें (वैकल्पिक)")}<select name="room_sector"><option value="">{label("Unknown / enter bearing","अज्ञात / कोण दर्ज करें")}</option></select></label>
             <label>{label("True bearing (degrees, optional)","वास्तविक दिशा कोण (वैकल्पिक)")}<input name="room_bearing" type="number" min="0" max="359.9999" step="any" inputmode="decimal"/></label>
             <label>{label("Uncertainty (degrees; 0 for exact reading)","अनिश्चितता (डिग्री; सटीक माप के लिए 0)")}<input name="room_uncertainty" type="number" min="0" max="180" step="any" inputmode="decimal"/></label>
-            <button type="button" class="secondary" data-remove-room>{label("Remove room","कक्ष हटाएं")}</button>
+            <div data-plan-area hidden><button type="button" class="secondary" data-mark-area>{label("Mark area on plan","योजना पर क्षेत्र चिह्नित करें")}</button><label>{label("Area x, y, width, height (%)","क्षेत्र x, y, चौड़ाई, ऊँचाई (%)")}<input name="area_rect" placeholder="10,10,25,20"/></label></div>
+            <button type="button" class="secondary" data-remove-room>{label("Remove area","क्षेत्र हटाएं")}</button>
           </fieldset>
         </template>
-        <button type="button" class="secondary" data-add-room>{label("Add room","कक्ष जोड़ें")}</button>
-        <button type="submit" class="primary">{label("Review rooms","कक्षों की समीक्षा करें")}</button>
+        <button type="button" class="secondary" data-add-room>{label("Add area","क्षेत्र जोड़ें")}</button>
+        <button type="submit" class="primary">{label("Review areas","क्षेत्रों की समीक्षा करें")}</button>
       </form>:<p class="notice">{label("The interactive checklist is temporarily unavailable. Read the room planning guide above.","इंटरैक्टिव जाँच सूची अस्थायी रूप से उपलब्ध नहीं है। ऊपर कक्ष मार्गदर्शिका पढ़ें।")}</p>}
       <div class="result" data-vastu-result aria-live="polite"></div>
     </article>}
-    {path==="consultation"&&page&&VASTU_ENABLED&&<article class="panel"><BookingForm kind="consultation" vastu lang={lang} submitLabel={label("Send Vastu enquiry","वास्तु परामर्श अनुरोध भेजें")}/></article>}
+    {(path==="consultation"||path==="tools/checklist")&&VASTU_ENABLED&&catalog&&<article class="panel" id="vastu-consultation"><h2>{label("Request Vastu consultation","वास्तु परामर्श अनुरोध")}</h2><BookingForm kind="consultation" vastu vastuCatalog={catalog} lang={lang} submitLabel={label("Send Vastu enquiry","वास्तु परामर्श अनुरोध भेजें")}/></article>}
   </section>
 </Base>
 <style>
@@ -126,74 +140,11 @@ input,select{color:var(--ivory);background:var(--bg-raised);border:1px solid var
 .room-list{grid-column:1/-1;display:grid;gap:12px}.room{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--color-border-strong);padding:14px}
 .room legend{font-weight:600}.result{margin-top:16px;overflow-wrap:anywhere}.notice{margin-top:20px;border-left:3px solid var(--gold);padding:12px;color:var(--text-muted)}
 .compass{display:block;margin:0 auto 20px;color:var(--gold);max-width:100%;height:auto}
+.guide-filter{display:block;max-width:360px;margin-bottom:20px}.plan-input{grid-column:1/-1;border:1px solid var(--color-border-strong);padding:12px;border-radius:8px}.plan-input label{margin-bottom:8px}.plan-input button{margin:8px 0}
 [hidden]{display:none!important}
 @media print{.vastu-page .crumb,.vastu-page .hero,.vastu-page form,.vastu-page button{display:none!important}.vastu-page .result{color:#181818}.vastu-page .panel{border:none;background:white}}
 @media(max-width:640px){.formgrid,.room{grid-template-columns:1fr}.primary,.secondary{width:100%}}
 </style>
 <script>
-  import { API_BASE } from "../../lib/content";
-  import { renderVastuReport } from "../../scripts/vastu-report";
-  const hi=document.documentElement.lang==="hi";
-  const t=(en:string,hn:string)=>hi?hn:en;
-  const form=document.querySelector<HTMLFormElement>("[data-vastu-tool]");
-  const result=document.querySelector<HTMLElement>("[data-vastu-result]");
-  if(form&&result){
-    const reference=form.querySelector<HTMLSelectElement>("[name=reference]");
-    const declination=form.querySelector<HTMLElement>("[data-declination]");
-    const bearingField=form.querySelector<HTMLInputElement>("[name=bearing]");
-    const sync=()=>{if(declination)declination.hidden=reference?.value!=="magnetic";if(bearingField)bearingField.required=reference?.value!=="unknown";};
-    reference?.addEventListener("change",sync);sync();
-    const rooms=form.querySelector("[data-rooms]");
-    const template=form.querySelector<HTMLTemplateElement>("[data-room-template]");
-    const addRoom=()=>{if(rooms&&template&&rooms.children.length<100)rooms.append(template.content.cloneNode(true));};
-    form.querySelector("[data-add-room]")?.addEventListener("click",addRoom);
-    rooms?.addEventListener("click",e=>{if(e.target instanceof HTMLElement&&e.target.matches("[data-remove-room]")&&rooms.children.length>1)e.target.closest("fieldset")?.remove();});
-    rooms?.addEventListener("change",e=>{
-      if(!(e.target instanceof HTMLSelectElement)||e.target.name!=="room_sector")return;
-      const room=e.target.closest("fieldset");
-      const bearing=room?.querySelector<HTMLInputElement>("[name=room_bearing]");
-      const uncertainty=room?.querySelector<HTMLInputElement>("[name=room_uncertainty]");
-      if(bearing&&uncertainty){bearing.value=e.target.value;uncertainty.value=e.target.value===""?"":"22";}
-    });
-    rooms?.addEventListener("input",e=>{
-      if(!(e.target instanceof HTMLInputElement)||!['room_bearing','room_uncertainty'].includes(e.target.name))return;
-      const sector=e.target.closest("fieldset")?.querySelector<HTMLSelectElement>("[name=room_sector]");
-      if(sector)sector.value="";
-    });
-    addRoom();
-    const button=form.querySelector<HTMLButtonElement>("button[type=submit]");
-    const append=(tag:string,value:string)=>{const el=document.createElement(tag);el.textContent=value;result.append(el);return el;};
-    form.addEventListener("submit",async e=>{
-      e.preventDefault();if(!button||button.disabled)return;
-      const fd=new FormData(form);
-      const str=(key:string)=>String(fd.get(key)??"");
-      const num=(value:string)=>value===""?undefined:Number(value);
-      const direction=form.dataset.vastuTool==="direction";
-      const roomNames=new Map(Array.from(form.querySelectorAll<HTMLSelectElement>("[name=room_type]")).map((choice,index)=>[`room-${index+1}`,choice.selectedOptions[0]?.textContent??choice.value]));
-      const payload=direction?{model:str("model"),reference:str("reference"),bearing:num(str("bearing")),uncertainty:num(str("uncertainty")),...(str("reference")==="magnetic"?{declination:num(str("declination"))}:{})}:
-       {property_type:str("property_type"),scope:str("scope"),lang:hi?"hi":"en",floors:[{key:"floor-one",spaces:Array.from(form.querySelectorAll(".room")).map((room,i)=>{
-         const value=(name:string)=>(room.querySelector<HTMLInputElement|HTMLSelectElement>(`[name=${name}]`)?.value??"");
-         return {key:`room-${i+1}`,type:value("room_type"),direction:value("room_bearing")===""?null:{model:"compass8",reference:"true",bearing:num(value("room_bearing")),uncertainty:num(value("room_uncertainty"))}};
-       })}]};
-      button.disabled=true;result.replaceChildren();append("p",t("Checking…","जाँच जारी है…"));
-      try{
-        const response=await fetch(`${API_BASE}/api/v1/vastu/${direction?"direction":"evaluate"}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-        const json=await response.json();result.replaceChildren();
-        if(!response.ok){append("p",t("The requested check could not be completed. Review the inputs or try again later.","जाँच पूरी नहीं हुई। जानकारी जाँचें या बाद में प्रयास करें।"));return;}
-        const data=json.data;
-        window.vyTrack?.(direction?"vastu_direction_used":"vastu_checklist_completed", {});
-        if(direction){
-          append("h3",t("Direction result","दिशा परिणाम"));
-          const needle=document.querySelector("[data-compass-needle]");
-          if(needle){needle.setAttribute("visibility",data.true_bearing===null?"hidden":"visible");if(typeof data.true_bearing==="number")needle.setAttribute("transform",`rotate(${data.true_bearing} 100 100)`);}
-          append("p",data.true_bearing===null?t("North reference unknown","उत्तर संदर्भ अज्ञात"):`${t("True bearing","वास्तविक कोण")}: ${data.true_bearing}°`);
-          append("p",`${t("Possible sectors","संभावित दिशाएँ")}: ${data.candidates.join(", ")||"—"}`);
-          if(data.confidence!=="resolved")append("p",t("Measurement is uncertain. Confirm north and repeat the measurement.","मापन अनिश्चित है। उत्तर जाँचकर मापन दोहराएं।"));
-        }else{
-          renderVastuReport(result,data,roomNames,hi);
-        }
-      }catch{result.replaceChildren();append("p",t("Service unavailable. Try again later.","सेवा उपलब्ध नहीं है। बाद में पुनः प्रयास करें।"));}
-      finally{button.disabled=false;}
-    });
-  }
+  import '../../scripts/vastu-tools';
 </script>

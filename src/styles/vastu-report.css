@@ -7,6 +7,100 @@
   color: var(--text-body);
   max-width: 100%;
 }
+.plan-stage {
+  position: relative;
+  width: 100%;
+  max-width: 850px;
+  margin: 12px auto;
+  overflow: hidden;
+  line-height: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+}
+.plan-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.plan-boxes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.plan-outline {
+  position: absolute;
+  border: 2px solid #136b3b;
+  background: #8ed5a13d;
+  line-height: 1.25;
+  overflow: hidden;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.plan-outline span {
+  display: inline-block;
+  padding: 3px;
+  font-size: clamp(9px, 1.6vw, 14px);
+  background: #102434;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.plan-outline a {
+  display: block;
+  pointer-events: auto;
+  background: #fff;
+  color: #123452;
+  padding: 3px;
+  font-size: clamp(10px, 1.6vw, 14px);
+  line-height: 1.2;
+}
+.plan-outline.boundary {
+  border: 2px dashed #90610b;
+  background: transparent;
+  z-index: 1;
+}
+.plan-outline.draft,
+.plan-outline.uncertain,
+.plan-outline.unavailable {
+  border-color: #354d76;
+  background: #b8cae747;
+}
+.plan-outline.different {
+  border-color: #984b05;
+  background: #ffc2784d;
+}
+.plan-result {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+.plan-result figcaption {
+  font-weight: 700;
+  color: var(--ivory);
+}
+.vastu-zone-grid.zones16 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.zones16 .zone-c {
+  grid-column: 2 / 5;
+  grid-row: 2 / 5;
+}
+.zones16 .vastu-zone {
+  min-height: 72px;
+  padding: 4px;
+}
+.zones16 .vastu-zone h4 {
+  font-size: clamp(9px, 1.5vw, 14px);
+  overflow-wrap: anywhere;
+}
+.zones16 .vastu-zone-marker {
+  font-size: 10px;
+  padding: 3px;
+}
+.zones16 .vastu-zone-marker small {
+  font-size: 9px;
+}
 [data-theme="dark"] .vastu-report {
   --vastu-aligned: #90d6ac;
   --vastu-different: #ffc278;
@@ -251,6 +345,13 @@
   }
 }
 @media print {
+  #vastu-consultation {
+    display: none;
+  }
+  .plan-outline {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
   .vastu-report,
   [data-theme="dark"] .vastu-report {
     --vastu-aligned: #176b3b;

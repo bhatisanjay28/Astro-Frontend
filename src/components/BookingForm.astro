@@ -2,6 +2,7 @@
 import type { ApiPuja } from "../lib/content";
 import { langFromPath } from "../lib/i18n";
 import { BOOKING_FORM } from "../lib/i18n/booking-form";
+import type { VastuCatalog } from "../lib/vastu";
 /**
  * Shared booking-request form (Epic 5.2/5.3). `kind: consultation|puja`
  * selects the endpoint + extra fields. Posts to the backend API (D12) and
@@ -14,10 +15,12 @@ import FieldLabel from "./forms/FieldLabel.astro";
 import PhoneField from "./forms/PhoneField.astro";
 import PujaField from "./forms/PujaField.astro";
 import RequiredNote from "./forms/RequiredNote.astro";
+import PlaceField from "./PlaceField.astro";
 
 interface Props {
   kind: "consultation" | "puja";
   vastu?: boolean;
+  vastuCatalog?: VastuCatalog;
   /** Preselect the astrologer/puja slug (profile page embeds). */
   slug?: string;
   pujas?: Pick<ApiPuja, "slug" | "name" | "name_hi">[];
@@ -26,7 +29,16 @@ interface Props {
   /** S24 — page language; derived from the URL path when omitted. */
   lang?: "en" | "hi";
 }
-const { kind, slug = "", pujas = [], subjectLabel, submitLabel, lang, vastu = false } = Astro.props;
+const {
+  kind,
+  slug = "",
+  pujas = [],
+  subjectLabel,
+  submitLabel,
+  lang,
+  vastu = false,
+  vastuCatalog,
+} = Astro.props;
 const pageLang = lang ?? langFromPath(Astro.url.pathname);
 const hi = pageLang === "hi";
 const t = BOOKING_FORM[pageLang];
@@ -45,6 +57,7 @@ const labelClass =
   data-booking-endpoint={endpoint}
   data-booking-kind={kind}
   data-booking-vastu={vastu ? "true" : undefined}
+  data-vastu-catalog={vastuCatalog?JSON.stringify(vastuCatalog):undefined}
   data-booking-slug={slug}
   autocomplete="off"
 >
@@ -77,9 +90,16 @@ const labelClass =
           </select>
         </div>
         <div>
-          <FieldLabel forId="bk-city" label={hi ? "शहर" : "City"} required class={labelClass} />
-          <input class={inputClass} id="bk-city" name="city" minlength="2" maxlength="100" required autocomplete="address-level2" />
+          <FieldLabel forId="bk-property-subtype" label={hi ? "संपत्ति उपप्रकार" : "Property subtype"} required class={labelClass} />
+          <select class={inputClass} id="bk-property-subtype" name="property_subtype" required></select>
         </div>
+        <div><FieldLabel forId="bk-lang" label={hi?"पसंदीदा भाषा":"Preferred language"} required class={labelClass}/><select class={inputClass} id="bk-lang" name="preferred_language" required><option value="en" selected={!hi}>English</option><option value="hi" selected={hi}>हिन्दी</option></select></div>
+        <div><PlaceField inputId="bk-city" label={hi?"शहर":"City"} variant="combined" names={{combined:"city_coords",place_id:"city_place_id"}}/></div>
+        <div><label class={labelClass} for="bk-facing">{hi?"मुख्य प्रवेश दिशा":"Main entrance facing"}</label><select class={inputClass} id="bk-facing" name="entrance_facing"><option value="unknown">{hi?"अज्ञात":"Unknown"}</option>{[["N","North","उत्तर"],["NE","Northeast","उत्तर-पूर्व"],["E","East","पूर्व"],["SE","Southeast","दक्षिण-पूर्व"],["S","South","दक्षिण"],["SW","Southwest","दक्षिण-पश्चिम"],["W","West","पश्चिम"],["NW","Northwest","उत्तर-पश्चिम"]].map(([v,en,hn])=><option value={v}>{hi?hn:en}</option>)}</select></div>
+        <div><label class={labelClass} for="bk-area">{hi?"अनुमानित क्षेत्रफल":"Approximate area"}</label><input class={inputClass} id="bk-area" name="approximate_area" type="number" min="0.01" max="1000000000" step="any"/><select class={inputClass} name="area_unit" aria-label={hi?"क्षेत्रफल इकाई":"Area unit"}><option value="sqft">{hi?"वर्ग फुट":"Square feet"}</option><option value="sqm">{hi?"वर्ग मीटर":"Square metres"}</option></select></div>
+        <div><FieldLabel forId="bk-purpose" label={hi?"उद्देश्य":"Purpose"} required class={labelClass}/><select class={inputClass} id="bk-purpose" name="purpose" required>{[["buying","Buying","खरीदना"],["building","Building","निर्माण"],["renovating","Renovating","नवीनीकरण"],["existing","Existing property","मौजूदा संपत्ति"]].map(([v,en,hn])=><option value={v}>{hi?hn:en}</option>)}</select></div>
+        <div><FieldLabel forId="bk-mode" label={hi?"परामर्श माध्यम":"Consultation mode"} required class={labelClass}/><select class={inputClass} id="bk-mode" name="consultation_mode" required>{[["phone","Phone","फ़ोन"],["video","Video","वीडियो"],["site-visit","Site visit request","स्थल भ्रमण अनुरोध"]].map(([v,en,hn])=><option value={v}>{hi?hn:en}</option>)}</select></div>
+        <div class="sm:col-span-2"><label class={labelClass} for="bk-plan">{hi?"निजी तल योजना (वैकल्पिक, JPEG/PNG, अधिकतम 5 MB)":"Private floor plan (optional, JPEG/PNG, max 5 MB)"}</label><input class={inputClass} id="bk-plan" type="file" name="plan" accept="image/jpeg,image/png"/><label class={labelClass}><input type="checkbox" id="bk-plan-consent" name="plan_consent"/> {hi?"मैं इस चित्र को परामर्श के लिए निजी रूप से साझा करने से सहमत हूँ। हटाने का अनुरोध कर सकता हूँ।":"I agree to share this plan privately for consultation. I may request deletion."}</label></div>
         <div class="sm:col-span-2">
           <label class={labelClass} for="bk-privacy"><input id="bk-privacy" type="checkbox" name="privacy_consent" required /> {hi ? "मैं इस परामर्श अनुरोध के लिए अपनी संपर्क और शहर की जानकारी के उपयोग से सहमत हूँ।" : "I agree to the use of my contact and city details for this enquiry."} *</label>
         </div>
@@ -163,6 +183,7 @@ const labelClass =
   import { installPujaField } from "../scripts/puja-field";
   import { langFromPath } from "../lib/i18n";
   import { BOOKING_FORM } from "../lib/i18n/booking-form";
+  import type { VastuCatalog } from "../lib/vastu";
 
   type VyotishTurnstile = { ensure(c: ParentNode): void; getToken(c: ParentNode): Promise<string> };
   const ts = () => (window as unknown as { VyotishTurnstile?: VyotishTurnstile }).VyotishTurnstile;
@@ -175,6 +196,15 @@ const labelClass =
     // copy (sending/fail/success) follows it.
     const t = BOOKING_FORM[langFromPath(document.documentElement.lang === "hi" ? "/hi" : "/")];
     const pujaField = installPujaField(form, t.errPuja, t.pujaNoMatches);
+    const isVastu=form.dataset.bookingVastu==="true";
+    const hindi=document.documentElement.lang==="hi";
+    const property=form.querySelector<HTMLSelectElement>("#bk-property-type");
+    const subtype=form.querySelector<HTMLSelectElement>("#bk-property-subtype");
+    const fileInput=form.querySelector<HTMLInputElement>("#bk-plan");
+    const planConsent=form.querySelector<HTMLInputElement>("#bk-plan-consent");
+    if(isVastu&&property&&subtype){const catalog=JSON.parse(form.dataset.vastuCatalog??"{}") as VastuCatalog;const sync=()=>{const choices=catalog.property_types?.find(p=>p.slug===property.value)?.subtypes??[];subtype.replaceChildren(...choices.map(p=>new Option(hindi?p.hi:p.en,p.slug)));};property.addEventListener("change",sync);form.addEventListener("reset",()=>setTimeout(sync,0));sync();}
+    fileInput?.addEventListener("change",()=>{delete form.dataset.vastuPlanGeometry;if(planConsent)planConsent.required=Boolean(fileInput.files?.length);});
+    form.addEventListener("reset",()=>{delete form.dataset.vastuPlanGeometry;if(planConsent)planConsent.required=false;});
     // S18 — shared validation gate: name + phone required (backend enforces
     // 2–120 chars / valid phone); email stays optional, the rest carry defaults
     installFormValidation(form, {
@@ -197,6 +227,7 @@ const labelClass =
         const consent = form.querySelector<HTMLInputElement>("#bk-privacy");
         if (!city || city.value.trim().length < 2) { city?.focus(); box.textContent = document.documentElement.lang === "hi" ? "शहर दर्ज करें।" : "Enter your city."; return; }
         if (!consent?.checked) { consent?.focus(); box.textContent = document.documentElement.lang === "hi" ? "कृपया आवश्यक सहमति दें।" : "Please provide the required consent."; return; }
+        const selected=fileInput?.files?.[0];if(selected&&(!planConsent?.checked||selected.size>5*1024*1024||!['image/png','image/jpeg'].includes(selected.type))){box.textContent=hindi?"सहमति दें और 5 MB तक JPEG/PNG चित्र चुनें।":"Provide plan consent and choose a JPEG/PNG up to 5 MB.";return;}
       }
       inFlight = true;
       if (submitBtn) {
@@ -228,7 +259,7 @@ const labelClass =
         } else {
           payload.astrologer_slug = slug || undefined;
           payload.topic = get("topic") || "General guidance";
-          if (form.dataset.bookingVastu === "true") payload.vastu_details = { property_type: get("property_type"), city: get("city"), lang: document.documentElement.lang === "hi" ? "hi" : "en", privacy_consent: get("privacy_consent") === "on", notice_version: "vastu-enquiry-v1" };
+          if (isVastu) {payload.vastu_details = { property_type: get("property_type"), property_subtype:get("property_subtype"),city:form.querySelector<HTMLInputElement>("#bk-city")?.value.trim(), lang:get("preferred_language"), entrance_facing:get("entrance_facing"),approximate_area:get("approximate_area")?Number(get("approximate_area")):undefined,area_unit:get("area_unit"),purpose:get("purpose"),consultation_mode:get("consultation_mode"),privacy_consent: get("privacy_consent") === "on", notice_version: "vastu-enquiry-v2" };payload.plan_upload_consent=Boolean(fileInput?.files?.[0]&&planConsent?.checked);if(payload.plan_upload_consent&&form.dataset.vastuPlanGeometry){const geometry=JSON.parse(form.dataset.vastuPlanGeometry);if(geometry.property_type===get("property_type"))payload.plan_geometry=geometry;}}
           payload.preferred_date = get("preferred_date") || undefined;
           payload.preferred_time = get("preferred_time") || undefined;
         }
@@ -238,7 +269,7 @@ const labelClass =
           body: JSON.stringify(payload),
         });
         const json = (await res.json()) as {
-          data?: { note?: string; status?: string };
+          data?: { note?: string; status?: string; plan_upload?: {token:string}|null };
           error?: { message?: string; details?: string[] };
         };
         if (!res.ok || json.error) {
@@ -249,7 +280,7 @@ const labelClass =
           box.innerHTML = `<p class="font-body text-body-sm text-error">${t.failPrefix}${msg}</p>`;
           return;
         }
-        if (form.dataset.bookingVastu === "true") box.textContent = document.documentElement.lang === "hi" ? "आपका वास्तु परामर्श अनुरोध प्राप्त हुआ।" : "Your Vastu enquiry has been received.";
+        if (isVastu) {box.textContent=hindi?"आपका वास्तु परामर्श अनुरोध प्राप्त हुआ।":"Your Vastu enquiry has been received.";const selected=fileInput?.files?.[0];if(selected){const token=json.data?.plan_upload?.token;if(token){try{const upload=await fetch(`${apiBase}/api/v1/vastu/uploads`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"X-Vastu-Consent":"vastu-plan-v2","Content-Type":selected.type},body:selected});box.textContent+=upload.ok?(hindi?" योजना निजी समीक्षा के लिए प्राप्त हुई।":" Your plan was received for private review."):(hindi?" योजना जमा नहीं हुई; टीम से संपर्क करें।":" The plan could not be submitted. Contact the team.");}catch{box.textContent+=hindi?" योजना जमा नहीं हुई।":" The plan could not be submitted.";}}else{box.textContent+=hindi?" निजी योजना सुविधा अभी उपलब्ध नहीं है।":" Secure plan intake is currently unavailable.";}}}
         else box.innerHTML = `<p class="font-body text-body-sm text-success">${t.successPrefix}${json.data?.note ?? t.successFallback}</p>`;
         form.reset();
         // Epic 7.4 — consent-gated analytics; no-op unless GA4 is loaded

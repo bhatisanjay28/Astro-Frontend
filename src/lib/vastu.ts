@@ -22,8 +22,14 @@ type Section = {
   title: string;
   text: string;
   href?: string;
-  sources?: { title: string; url: string }[];
+  sources?: { title: string; url?: string }[];
   recommendation?: { zones: string[]; basis: string; remedy: string };
+  property_type?: string;
+  status?: "VERIFIED" | "DISPUTED" | "UNSOURCED";
+  school?: string;
+  remedy?: string;
+  diagram?: string;
+  diagram_alt?: string;
 };
 export type VastuPage = {
   slug: string;
@@ -32,8 +38,25 @@ export type VastuPage = {
   description: string;
   sections: Section[];
 };
-type Choice = { slug: string; label_en: string; label_hi: string; safety_sensitive?: boolean };
-export type VastuCatalog = { property_types: Choice[]; space_types: Choice[] };
+type Choice = {
+  slug: string;
+  label_en: string;
+  label_hi: string;
+  safety_sensitive?: boolean;
+  subtypes?: { slug: string; en: string; hi: string; scopes: string[] }[];
+};
+export type VastuCatalog = {
+  property_types: Choice[];
+  space_types: Choice[];
+  areas: {
+    property_type: string;
+    space_type: string;
+    label_en: string;
+    label_hi: string;
+    scopes: string[];
+    status: string;
+  }[];
+};
 
 async function read<T>(path: string): Promise<T | null> {
   try {
@@ -79,7 +102,7 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
   },
   industrial: {
     en: {
-      title: "Industrial Vastu Consultation Guide | Vyotish",
+      title: "Industrial Vastu for Factories and Warehouses | Vyotish",
       description:
         "Explore practical Vastu layout guidance for a factory, warehouse or workshop, including property orientation, entrances and work zones.",
     },
@@ -91,7 +114,7 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
   },
   office: {
     en: {
-      title: "Office and Shop Vastu Consultation Guide | Vyotish",
+      title: "Office and Shop Vastu Planning | Vyotish",
       description:
         "Prepare a Vastu enquiry about an office, shop, showroom or shared workspace, including its orientation and practical workplace requirements.",
     },
@@ -127,7 +150,7 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
   },
   "tools/checklist": {
     en: {
-      title: "Vastu Room and Workplace Checklist | Vyotish",
+      title: "Vastu Space and Floor Plan Checklist | Vyotish",
       description:
         "Review recommended directions and remedies for homes, offices and industry with a free visual Vastu floor plan, comparison chart and room report.",
     },

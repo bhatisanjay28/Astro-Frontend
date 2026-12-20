@@ -118,7 +118,7 @@ export const FOOTER: Record<
     sitemapLabel: "Sitemap",
     rssLabel: "RSS feed",
     mission:
-      "Authentic Vedic astrology calculated with modern astronomical rigor. Providing accessible, zero-cost Janam Kundli charts, precision daily Panchang, and straightforward consultation booking.",
+      "Authentic Vedic astrology calculated with modern astronomical rigor. Explore free Janam Kundli, daily Panchang, Vastu direction and property tools, and consultation booking.",
     metaEngine: "Engine: astronomy-engine • Lahiri Ayanamsha",
     metaTz: "Timezones: IANA Time Zone Database",
     trustChip: "Zero OTP — we never ask for one-time passwords",
@@ -140,6 +140,7 @@ export const FOOTER: Record<
       { label: "Shani Sade Sati Check", href: "/calculators/sade-sati" },
       { label: "Manglik Dosha Analysis", href: "/calculators/mangal-dosha" },
       { label: "Vedic Numerology", href: "/calculators/numerology" },
+      { label: "Vastu Space Checklist", href: "/vastu/tools/checklist/" },
     ],
     legal: [
       { label: "Privacy Policy (DPDP Act)", href: "/privacy" },
@@ -152,7 +153,7 @@ export const FOOTER: Record<
   },
   hi: {
     mission:
-      "आधुनिक खगोलीय सूक्ष्मता के साथ गणित प्रामाणिक वैदिक ज्योतिष। सुलभ और निःशुल्क जन्म कुंडली, सुस्पष्ट दैनिक पंचांग और सीधा-सरल परामर्श बुकिंग।",
+      "आधुनिक खगोलीय गणना के साथ प्रामाणिक वैदिक ज्योतिष। निःशुल्क जन्म कुंडली, दैनिक पंचांग, वास्तु दिशा व संपत्ति उपकरण और सरल परामर्श बुकिंग।",
     metaEngine: "इंजन: astronomy-engine • लहरी अयनांश",
     metaTz: "समय क्षेत्र: IANA Time Zone Database",
     trustChip: "शून्य OTP — हम कभी वन-टाइम पासवर्ड नहीं मांगते",
@@ -177,6 +178,7 @@ export const FOOTER: Record<
       { label: "शनि साढ़े साती जाँच", href: "/calculators/sade-sati" },
       { label: "मांगलिक दोष विश्लेषण", href: "/calculators/mangal-dosha" },
       { label: "वैदिक अंकज्योतिष", href: "/calculators/numerology" },
+      { label: "वास्तु क्षेत्र जाँच सूची", href: "/vastu/tools/checklist/" },
     ],
     legal: [
       { label: "गोपनीयता नीति (DPDP अधिनियम)", href: "/privacy" },

@@ -25,8 +25,9 @@ import { FOOTER } from "../lib/i18n/chrome";
 interface Props {
   /** Page language — hi pages render Hindi labels + /hi hrefs (S24). */
   lang?: Lang;
+  vastu?: boolean;
 }
-const { lang = "en" } = Astro.props;
+const { lang = "en", vastu = false } = Astro.props;
 const f = FOOTER[lang];
 const year = new Date().getUTCFullYear();
 const hi = lang === "hi";
@@ -57,8 +58,7 @@ const legal = f.legal;
         {f.mission}
       </p>
       <div class={`meta ${hi ? "hi-text" : ""}`}>
-        <div>{f.metaEngine}</div>
-        <div>{f.metaTz}</div>
+        {vastu?<div>{hi?"वास्तु दिशा और क्षेत्र नियोजन":"Vastu direction and area planning"}</div>:<><div>{f.metaEngine}</div><div>{f.metaTz}</div></>}
       </div>
       <div class={`trust-chip ${hi ? "hi-text" : ""}`}>
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
