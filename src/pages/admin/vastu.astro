@@ -5,7 +5,7 @@ import Admin from "../../layouts/Admin.astro";
   <h1>Vastu rules</h1>
   <p class="sub">Review evidence separately from editorial workflow. Only independently reviewed evaluation rules can enter an immutable release.</p>
   <div id="vastu-status" role="status" aria-live="polite"></div>
-  <section class="card">
+  <section class="card" data-vastu-capability="vastu.read" hidden>
     <h2>Rule revisions</h2>
     <div class="vastu-table"><table><thead><tr><th>Rule</th><th>Property / space</th><th>Evidence</th><th>Workflow</th><th>Actions</th></tr></thead><tbody id="vastu-rules"></tbody></table></div>
     <button class="btn" id="vastu-new" type="button">New draft</button>
@@ -29,7 +29,7 @@ import Admin from "../../layouts/Admin.astro";
       <button class="btn ghost" id="vastu-cancel" type="button">Cancel</button>
     </form>
   </section>
-  <section class="card">
+  <section class="card" data-vastu-capability="vastu.read" hidden>
     <h2>Sources</h2>
     <div class="vastu-table"><table><thead><tr><th>Source / edition / locator</th><th>ID</th><th>Verification</th><th>Action</th></tr></thead><tbody id="vastu-sources"></tbody></table></div>
     <form id="vastu-source-form">
@@ -40,23 +40,23 @@ import Admin from "../../layouts/Admin.astro";
       <button class="btn" type="submit">Add source</button>
     </form>
   </section>
-  <section class="card">
+  <section class="card" data-vastu-capability="vastu.read" hidden>
     <h2>Report templates</h2>
     <div id="vastu-templates"></div>
   </section>
-  <section class="card">
+  <section class="card" data-vastu-capability="vastu.read" hidden>
     <h2>Release</h2>
     <p class="sub" id="vastu-active"></p>
     <div id="vastu-approved"></div>
     <form id="vastu-release-form"><label>Release version <input name="version" required maxlength="80"/></label><button class="btn" type="submit">Publish selected approved rules</button></form>
     <div id="vastu-release-list"></div>
   </section>
-  <section class="card">
+  <section class="card" data-vastu-capability="vastu.read" hidden>
     <h2>Localized pages</h2>
     <p class="sub">Publish only after a source and translation review. Both languages must be ready before enabling the public navigation.</p>
     <div class="vastu-table"><table><thead><tr><th>Page</th><th>Language</th><th>Status</th><th>Action</th></tr></thead><tbody id="vastu-pages"></tbody></table></div>
   </section>
-  <section class="card">
+  <section class="card" data-vastu-capability="vastu.review" hidden>
     <h2>Expert eligibility</h2>
     <p class="sub">Record independently approved credentials. Only eligible and assigned staff can create a Vastu review.</p>
     <form id="vastu-expert-form">
@@ -66,7 +66,7 @@ import Admin from "../../layouts/Admin.astro";
       <label><input type="checkbox" name="eligible" /> Eligible</label><button class="btn" type="submit">Save eligibility</button>
     </form>
   </section>
-  <section class="card">
+  <section class="card" data-vastu-capability="inbox.read_pii" hidden>
     <h2>Vastu enquiry details</h2>
     <p class="sub">Use the request ID from the existing inbox. The backend enforces assigned-case and PII permissions.</p>
     <form id="vastu-enquiry"><label>Request ID <input name="id" required /></label><button class="btn">View enquiry</button></form>
@@ -80,7 +80,7 @@ import Admin from "../../layouts/Admin.astro";
   </section>
 </Admin>
 <style>
-.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vastu-table{overflow-x:auto}.vastu-table table{min-width:640px}
+.card[hidden]{display:none}.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vastu-table{overflow-x:auto}.vastu-table table{min-width:640px}
 textarea{width:100%;font:inherit}#vastu-status{margin-bottom:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:640px){.vgrid{grid-template-columns:1fr}}
 </style>
@@ -104,6 +104,7 @@ textarea{width:100%;font:inherit}#vastu-status{margin-bottom:12px}pre{white-spac
     return r.body.data??null;
   }
   async function load(){
+    if(!can("vastu.read"))return;
     const [r,s,release,pages,templates]=await Promise.all([request("/rules"),request("/sources"),request("/releases"),request("/pages"),request("/templates")]);
     rules=Array.isArray(r)?r:[];sources=Array.isArray(s)?s:[];
     el("#vastu-rules")!.innerHTML=rules.map(x=>`<tr><td>${esc(str(x.rule_key))} v${esc(str(x.revision))}</td><td>${esc(str(x.property_type))} / ${esc(str(x.space_type))}</td><td>${esc(str(x.evidence_status))}</td><td>${esc(str(x.workflow_status))}</td><td>${x.workflow_status==="draft"&&can("vastu.edit")?button("edit",x.id,"Edit")+button("submit",x.id,"Submit"):x.workflow_status==="in_review"&&can("vastu.review")?button("approve",x.id,"Approve")+button("reject",x.id,"Reject"):""}</td></tr>`).join("");
@@ -152,22 +153,37 @@ textarea{width:100%;font:inherit}#vastu-status{margin-bottom:12px}pre{white-spac
     if(!ids.length){show("Select at least one approved rule.");return;}
     if(await request("/releases","POST",{version:f.get("version"),generation,revision_ids:ids})){show("Release activated.");await load();}
   });
-  const caseId=()=>str(new FormData(el<HTMLFormElement>("#vastu-enquiry")!).get("id"));
-  async function loadReviews(){const id=caseId();if(!id)return;const [reviews,uploads]=await Promise.all([request("/requests/"+encodeURIComponent(id)+"/reviews"),request("/requests/"+encodeURIComponent(id)+"/uploads")]);el("#vastu-case-reviews")!.innerHTML=(Array.isArray(reviews)?reviews:[]).map(r=>`<p>${esc(str(r.id))} · ${esc(str(r.state))} · v${esc(str(r.revision))} ${r.state==="draft"&&can("vastu.review")?button("approve-case",r.id+"/"+r.revision,"Approve review"):r.state==="approved"&&can("vastu.review")?button("issue",r.id,"Issue report"):""}</p>`).join("");el("#vastu-case-uploads")!.innerHTML=(Array.isArray(uploads)?uploads:[]).map(u=>`<p>${esc(str(u.id))} · ${esc(str(u.state))} · ${esc(str(u.mime))} ${u.state==="clean"?button("download",u.id,"Get private download"):""} ${u.state!=="deleted"&&can("inbox.write")?button("delete-upload",u.id,"Delete plan"):""}</p>`).join("");}
+  let loadedCaseId="";
+  let caseGeneration=0;
+  function clearCase(){
+    loadedCaseId="";
+    caseGeneration++;
+    el<HTMLFormElement>("#vastu-review")!.reset();
+    el<HTMLFormElement>("#vastu-assign")!.reset();
+    for(const selector of ["#vastu-enquiry-result","#vastu-invite-result","#vastu-case-reviews","#vastu-case-uploads","#vastu-issued-report"]){
+      el(selector)!.textContent="";
+    }
+  }
+  el("#vastu-enquiry")!.addEventListener("input",clearCase);
+  async function loadReviews(){const id=loadedCaseId, current=caseGeneration;if(!id)return;const [reviews,uploads]=await Promise.all([request("/requests/"+encodeURIComponent(id)+"/reviews"),request("/requests/"+encodeURIComponent(id)+"/uploads")]);if(current!==caseGeneration)return;el("#vastu-case-reviews")!.innerHTML=(Array.isArray(reviews)?reviews:[]).map(r=>`<p>${esc(str(r.id))} · ${esc(str(r.state))} · v${esc(str(r.revision))} ${r.state==="draft"&&can("vastu.review")?button("approve-case",r.id+"/"+r.revision,"Approve review"):r.state==="approved"&&can("vastu.review")?button("issue",r.id,"Issue report"):""}</p>`).join("");el("#vastu-case-uploads")!.innerHTML=(Array.isArray(uploads)?uploads:[]).map(u=>`<p>${esc(str(u.id))} · ${esc(str(u.state))} · ${esc(str(u.mime))} ${u.state==="clean"?button("download",u.id,"Get private download"):""} ${u.state!=="deleted"&&can("inbox.write")?button("delete-upload",u.id,"Delete plan"):""}</p>`).join("");}
   el<HTMLFormElement>("#vastu-enquiry")!.addEventListener("submit",async e=>{
     e.preventDefault();const f=new FormData(e.currentTarget as HTMLFormElement);
-    const details=await request("/requests/"+encodeURIComponent(str(f.get("id"))));
+    clearCase();
+    const current=caseGeneration,id=str(f.get("id"));
+    const details=await request("/requests/"+encodeURIComponent(id));
+    if(current!==caseGeneration)return;
+    if(details)loadedCaseId=id;
     el("#vastu-enquiry-result")!.textContent=details?JSON.stringify(details,null,2):"No accessible Vastu enquiry.";
     if(details)await loadReviews();
   });
   el<HTMLFormElement>("#vastu-expert-form")!.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget as HTMLFormElement);if(await request("/experts","POST",{expert_id:f.get("expert_id"),property_type:f.get("property_type"),credential_ref:f.get("credential_ref"),eligible:f.get("eligible")==="on"}))show("Eligibility saved.");});
-  el<HTMLFormElement>("#vastu-assign")!.addEventListener("submit",async e=>{e.preventDefault();const id=caseId();if(!id){show("Enter request ID first.");return;}const f=new FormData(e.currentTarget as HTMLFormElement);if(await request("/requests/"+encodeURIComponent(id)+"/assign","POST",{expert_id:f.get("expert_id")}))show("Expert assigned.");});
-  el<HTMLFormElement>("#vastu-review")!.addEventListener("submit",async e=>{e.preventDefault();const id=caseId();if(!id){show("Enter request ID first.");return;}const f=new FormData(e.currentTarget as HTMLFormElement);if(await request("/requests/"+encodeURIComponent(id)+"/reviews","POST",{extent:f.get("extent"),observations:f.get("observations"),referrals:f.get("referrals")})){show("Review saved.");await loadReviews();}});
+  el<HTMLFormElement>("#vastu-assign")!.addEventListener("submit",async e=>{e.preventDefault();const id=loadedCaseId;if(!id){show("View an accessible request first.");return;}const f=new FormData(e.currentTarget as HTMLFormElement);if(await request("/requests/"+encodeURIComponent(id)+"/assign","POST",{expert_id:f.get("expert_id")}))show("Expert assigned.");});
+  el<HTMLFormElement>("#vastu-review")!.addEventListener("submit",async e=>{e.preventDefault();const id=loadedCaseId;if(!id){show("View an accessible request first.");return;}const f=new FormData(e.currentTarget as HTMLFormElement);if(await request("/requests/"+encodeURIComponent(id)+"/reviews","POST",{extent:f.get("extent"),observations:f.get("observations"),referrals:f.get("referrals")})){show("Review saved.");await loadReviews();}});
   el("#vastu-invite")?.addEventListener("click", async () => {
-    const form = el<HTMLFormElement>("#vastu-enquiry")!;
-    const id = str(new FormData(form).get("id"));
-    if (!id) return;
+    const id = loadedCaseId, current = caseGeneration;
+    if (!id) {show("View an accessible request first.");return;}
     const data = await request("/requests/" + encodeURIComponent(id) + "/invitations", "POST", {}) as {token?: string} | null;
+    if(current!==caseGeneration)return;
     const invitation = new URL("/vastu/upload/", location.origin);
     if (data?.token) invitation.hash = new URLSearchParams({ token: data.token }).toString();
     el("#vastu-invite-result")!.textContent = data?.token ? invitation.href : "Secure intake unavailable.";
@@ -177,6 +193,7 @@ textarea{width:100%;font:inherit}#vastu-status{margin-bottom:12px}pre{white-spac
     if(!b)return;
     const action=b.dataset.action,id=b.dataset.id;
     const row=rules.find(r=>r.id===id);
+    const current=caseGeneration;
     if(action==="edit"&&row){edit(row);return;}
     if(!id)return;
     b.disabled=true;
@@ -189,13 +206,15 @@ textarea{width:100%;font:inherit}#vastu-status{margin-bottom:12px}pre{white-spac
       else if(action==="page"){const note=window.prompt("Record the source and bilingual editorial review");if(note?.trim())res=await request(`/pages/${id}/publish`,"POST",{attestation:note});}
       else if(action==="template"){const note=window.prompt("Record bilingual report template review");if(note?.trim())res=await request(`/templates/${id}/publish`,"POST",{attestation:note});}
       else if(action==="approve-case"){const [key,revision]=id.split("/");const note=window.prompt("Record independent professional scope and review attestation");if(note?.trim()&&key)res=await request(`/reviews/${key}/approve`,"POST",{revision:Number(revision),attestation:note});if(res)await loadReviews();}
-      else if(action==="issue"){const lang=window.prompt("Report language (en or hi)","en");if(lang==="en"||lang==="hi"){const issued=await request(`/reviews/${id}/report`,"POST",{lang}) as {id?:string}|null;if(issued?.id){const report=await request(`/reports/${issued.id}`);el("#vastu-issued-report")!.textContent=JSON.stringify(report,null,2);res=report;}}}
-      else if(action==="download"){const download=await request(`/uploads/${id}/download`) as {url?:string}|null;if(download?.url?.startsWith("https://")){const link=document.createElement("a");link.href=download.url;link.textContent="Private download (expires in one minute)";link.rel="noopener noreferrer";el("#vastu-case-uploads")!.append(link);}}
+      else if(action==="issue"){const lang=window.prompt("Report language (en or hi)","en");if(lang==="en"||lang==="hi"){const issued=await request(`/reviews/${id}/report`,"POST",{lang}) as {id?:string}|null;if(issued?.id){const report=await request(`/reports/${issued.id}`);if(current===caseGeneration)el("#vastu-issued-report")!.textContent=JSON.stringify(report,null,2);res=report;}}}
+      else if(action==="download"){const download=await request(`/uploads/${id}/download`) as {url?:string}|null;if(current===caseGeneration&&download?.url?.startsWith("https://")){const link=document.createElement("a");link.href=download.url;link.textContent="Private download (expires in one minute)";link.rel="noopener noreferrer";el("#vastu-case-uploads")!.append(link);}}
       else if(action==="delete-upload"){if(window.confirm("Delete this plan from private storage?")){res=await request(`/uploads/${id}`,"DELETE");if(res)await loadReviews();}}
       if(res){show("Saved.");await load();}
     }finally{b.disabled=false;}
   });
   if(await requireSession()){
+    for(const section of document.querySelectorAll<HTMLElement>("[data-vastu-capability]"))section.hidden=!can(section.dataset.vastuCapability??"");
+    if(!can("inbox.write")){el("#vastu-assign")!.hidden=true;el("#vastu-review")!.hidden=true;}
     if(!can("vastu.edit")){el("#vastu-new")!.hidden=true;el("#vastu-source-form")!.hidden=true;}
     if(!can("vastu.publish"))el("#vastu-release-form")!.hidden=true;
     if(!can("vastu.review"))el("#vastu-expert-form")!.hidden=true;
