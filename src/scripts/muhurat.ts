@@ -151,6 +151,11 @@ function setupFinder(apiBase: string) {
   const error = document.querySelector<HTMLElement>("[data-mf-error]");
   const status = document.querySelector<HTMLElement>("[data-mf-status]");
   if (!form || !out || !error || !status) return;
+  const event = new URLSearchParams(window.location.search).get("event");
+  const eventSelect = form.querySelector<HTMLSelectElement>("select[name=event]");
+  if (event && eventSelect && Array.from(eventSelect.options).some((option) => option.value === event)) {
+    eventSelect.value = event;
+  }
 
   const dateLabel = new Intl.DateTimeFormat(t.locale, {
     timeZone: "UTC",

@@ -36,7 +36,7 @@ const url=(href:string)=>withLang(href,Astro.url.pathname);
       {page.sections.map(section=><article class="panel">
         <h2>{section.title}</h2><p>{section.text}</p>
         {section.href?.startsWith("/")&&!section.href.startsWith("//")&&<a href={url(section.href)} aria-label={`${label("Explore","देखें")} ${section.title}`}>{label("Explore","देखें")} <span aria-hidden="true">→</span></a>}
-        {section.sources?.length&&<ul>{section.sources.filter(s=>s.url.startsWith("https://")).map(s=><li><a href={s.url} rel="noopener noreferrer">{s.title}</a></li>)}</ul>}
+        {section.sources?.length&&<ul>{section.sources.filter(s=>s.url.startsWith("/vastu/")).map(s=><li><a href={url(s.url)}>{s.title}</a></li>)}</ul>}
       </article>)}
     </div>}
     {!page&&!tool&&<p class="notice" role="status">{label("Vastu content is currently unavailable.","वास्तु सामग्री अभी उपलब्ध नहीं है।")}</p>}
@@ -61,15 +61,16 @@ const url=(href:string)=>withLang(href,Astro.url.pathname);
       <div class="result" data-vastu-result aria-live="polite"></div>
     </article>}
     {path==="tools/checklist"&&<article class="panel tool">
-      <p>{label("Record room directions from the centre of your unit. Only published rules are applied; missing evidence remains unassessed.","अपने स्थान के केंद्र से कक्ष की दिशा लिखें। केवल प्रकाशित नियम लागू होते हैं; अपर्याप्त प्रमाण वाले क्षेत्र का आकलन नहीं होगा।")}</p>
+      <p>{label("Choose a property and add its rooms. Measure from the centre of the unit to the centre of each room. You can leave the bearing blank and still receive room-specific guidance.","संपत्ति चुनें और उसके कक्ष जोड़ें। इकाई के केंद्र से प्रत्येक कक्ष के केंद्र की दिशा मापें। कोण खाली छोड़ने पर भी कक्ष का मार्गदर्शन मिलेगा।")}</p>
+      <p><a href={url("/vastu/room-guide/")}>{label("Read the complete room planning guide","संपूर्ण कक्ष नियोजन मार्गदर्शिका पढ़ें")}</a></p>
       {catalog&&release?<form data-vastu-tool="checklist" class="formgrid">
-        <label>{label("Property type","संपत्ति प्रकार")} *<select name="property_type" required>{catalog.property_types.filter(p=>p.slug==="residential").map(p=><option value={p.slug}>{hi?p.label_hi:p.label_en}</option>)}</select></label>
+        <label>{label("Property type","संपत्ति प्रकार")} *<select name="property_type" required>{catalog.property_types.map(p=><option value={p.slug}>{hi?p.label_hi:p.label_en}</option>)}</select></label>
         <label>{label("Scope","दायरा")} *<select name="scope"><option value="unit">{label("Unit","इकाई")}</option><option value="building">{label("Building","भवन")}</option></select></label>
         <div class="room-list" data-rooms></div>
         <template data-room-template>
           <fieldset class="room">
             <legend>{label("Room","कक्ष")}</legend>
-            <label>{label("Space","स्थान")}<select name="room_type">{catalog.space_types.filter(s=>!s.safety_sensitive).map(s=><option value={s.slug}>{hi?s.label_hi:s.label_en}</option>)}</select></label>
+            <label>{label("Space","स्थान")}<select name="room_type">{catalog.space_types.map(s=><option value={s.slug}>{hi?s.label_hi:s.label_en}</option>)}</select></label>
             <label>{label("True bearing (degrees, optional)","वास्तविक दिशा कोण (वैकल्पिक)")}<input name="room_bearing" type="number" min="0" max="359.9999" step="any" inputmode="decimal"/></label>
             <label>{label("Uncertainty (degrees, optional)","अनिश्चितता (डिग्री, वैकल्पिक)")}<input name="room_uncertainty" type="number" min="0" max="180" step="any" inputmode="decimal"/></label>
             <button type="button" class="secondary" data-remove-room>{label("Remove room","कक्ष हटाएं")}</button>
@@ -77,7 +78,7 @@ const url=(href:string)=>withLang(href,Astro.url.pathname);
         </template>
         <button type="button" class="secondary" data-add-room>{label("Add room","कक्ष जोड़ें")}</button>
         <button type="submit" class="primary">{label("Review rooms","कक्षों की समीक्षा करें")}</button>
-      </form>:<p class="notice">{release?label("The checklist catalog is unavailable.","कक्ष सूची अभी उपलब्ध नहीं है।"):label("Automated room findings will be available after independent source review. You can use the direction finder now.","स्वतंत्र स्रोत समीक्षा के बाद स्वचालित कक्ष अवलोकन उपलब्ध होंगे। दिशा ज्ञात करने का उपकरण अभी उपयोग कर सकते हैं।")}</p>}
+      </form>:<p class="notice">{label("The interactive checklist is temporarily unavailable. Read the room planning guide above.","इंटरैक्टिव जाँच सूची अस्थायी रूप से उपलब्ध नहीं है। ऊपर कक्ष मार्गदर्शिका पढ़ें।")}</p>}
       <div class="result" data-vastu-result aria-live="polite"></div>
     </article>}
     {path==="consultation"&&page&&VASTU_ENABLED&&<article class="panel"><BookingForm kind="consultation" vastu lang={lang} submitLabel={label("Send Vastu enquiry","वास्तु परामर्श अनुरोध भेजें")}/></article>}
@@ -159,11 +160,16 @@ input,select{color:var(--ivory);background:var(--bg-raised);border:1px solid var
           for(const finding of data.findings){
             const choice=Array.from(form.querySelectorAll<HTMLSelectElement>("[name=room_type]")).find((_,index)=>`room-${index+1}`===finding.space_key);
             append("h3",choice?.selectedOptions[0]?.textContent??finding.space_type);
-            if(!finding.observations.length)append("p",finding.status==="uncertain"?t("Measurement uncertain","मापन अनिश्चित"):t("No applicable published rule.","कोई लागू प्रकाशित नियम नहीं।"));
+            const sectors=finding.measurement?.candidates?.join(", ");
+            if(sectors)append("p",`${t("Recorded direction","दर्ज दिशा")}: ${sectors}`);
+            if(finding.status==="uncertain")append("p",t("Direction is unknown or uncertain.","दिशा अज्ञात या अनिश्चित है।"));
+            if(finding.guidance)append("p",finding.guidance);
             for(const obs of finding.observations){
               append("p",obs.explanation);append("p",obs.practical);
               for(const source of obs.sources){
-                if(typeof source.url==="string"&&source.url.startsWith("https://")){const a=document.createElement("a");a.href=source.url;a.textContent=`${source.title} ${source.locator}`;result.append(a,document.createElement("br"));}
+                const internalSources:Record<string,string>={"brihat-samhita":"learn-brihat-samhita","agni-purana":"learn-agni-purana","manasara":"learn-manasara"};
+                const path=internalSources[source.work_key];
+                if(path){const a=document.createElement("a");a.href=`${hi?"/hi":""}/vastu/${path}/`;a.textContent=`${source.title} ${source.locator}`;result.append(a,document.createElement("br"));}
               }
             }
           }
