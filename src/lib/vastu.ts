@@ -149,20 +149,52 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
     },
   },
   "learn-brihat-samhita": {
-    en: { title: "Brihat Samhita Vastu History and Layout | Vyotish", description: "Learn how Varahamihira discusses building plans, directions, the central grid and historical cooking and worship space arrangements." },
-    hi: { title: "बृहत्संहिता में वास्तु और भवन विन्यास | व्योतिष", description: "वराहमिहिर के ग्रंथ में भवन के मंडल, दिशाओं, मध्य भाग और रसोई तथा पूजा स्थान के पारंपरिक विन्यास को समझें।" },
+    en: {
+      title: "Brihat Samhita Vastu History and Layout | Vyotish",
+      description:
+        "Learn how Varahamihira discusses building plans, directions, the central grid and historical cooking and worship space arrangements.",
+    },
+    hi: {
+      title: "बृहत्संहिता में वास्तु और भवन विन्यास | व्योतिष",
+      description:
+        "वराहमिहिर के ग्रंथ में भवन के मंडल, दिशाओं, मध्य भाग और रसोई तथा पूजा स्थान के पारंपरिक विन्यास को समझें।",
+    },
   },
   "learn-manasara": {
-    en: { title: "Manasara Vastu Grid and Ground Plans | Vyotish", description: "Explore the traditional Manasara ground plans, including sixty-four and eighty-one square grids and how to read their central allocation." },
-    hi: { title: "मानसार के वास्तु मंडल और भूमि विन्यास | व्योतिष", description: "मानसार में वर्णित पारंपरिक भूमि विन्यास, चौसठ और इक्यासी खंड वाले मंडल तथा उनके मध्य भाग का अर्थ जानें।" },
+    en: {
+      title: "Manasara Vastu Grid and Ground Plans | Vyotish",
+      description:
+        "Explore the traditional Manasara ground plans, including sixty-four and eighty-one square grids and how to read their central allocation.",
+    },
+    hi: {
+      title: "मानसार के वास्तु मंडल और भूमि विन्यास | व्योतिष",
+      description:
+        "मानसार में वर्णित पारंपरिक भूमि विन्यास, चौसठ और इक्यासी खंड वाले मंडल तथा उनके मध्य भाग का अर्थ जानें।",
+    },
   },
   "learn-agni-purana": {
-    en: { title: "Agni Purana Vastu and Historical Plans | Vyotish", description: "Learn about the traditional town and building arrangements described in chapter 106 of the Agni Purana, including room directions." },
-    hi: { title: "अग्निपुराण में वास्तु और नगर विन्यास | व्योतिष", description: "अग्निपुराण के अध्याय 106 में वर्णित नगर, भवन और कक्षों के ऐतिहासिक दिशा विन्यास का परिचय प्राप्त करें।" },
+    en: {
+      title: "Agni Purana Vastu and Historical Plans | Vyotish",
+      description:
+        "Learn about the traditional town and building arrangements described in chapter 106 of the Agni Purana, including room directions.",
+    },
+    hi: {
+      title: "अग्निपुराण में वास्तु और नगर विन्यास | व्योतिष",
+      description:
+        "अग्निपुराण के अध्याय 106 में वर्णित नगर, भवन और कक्षों के ऐतिहासिक दिशा विन्यास का परिचय प्राप्त करें।",
+    },
   },
   "room-guide": {
-    en: { title: "Vastu Room by Room Planning Guide | Vyotish", description: "Explore practical room-by-room Vastu planning considerations for kitchens, bedrooms, entrances, storage, offices and industrial facilities." },
-    hi: { title: "हर कक्ष के लिए वास्तु नियोजन मार्गदर्शिका | व्योतिष", description: "रसोई, शयनकक्ष, प्रवेश द्वार, भंडारण, कार्यालय और औद्योगिक परिसर के लिए उपयोगी वास्तु नियोजन बिंदु जानें।" },
+    en: {
+      title: "Vastu Room by Room Planning Guide | Vyotish",
+      description:
+        "Explore practical room-by-room Vastu planning considerations for kitchens, bedrooms, entrances, storage, offices and industrial facilities.",
+    },
+    hi: {
+      title: "हर कक्ष के लिए वास्तु नियोजन मार्गदर्शिका | व्योतिष",
+      description:
+        "रसोई, शयनकक्ष, प्रवेश द्वार, भंडारण, कार्यालय और औद्योगिक परिसर के लिए उपयोगी वास्तु नियोजन बिंदु जानें।",
+    },
   },
   consultation: {
     en: {

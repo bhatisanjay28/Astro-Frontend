@@ -1,8 +1,9 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { langFromPath } from "../../lib/i18n";
-const hi=langFromPath(Astro.url.pathname)==="hi";
-const t=(en:string,hn:string)=>hi?hn:en;
+
+const hi = langFromPath(Astro.url.pathname) === "hi";
+const t = (en: string, hn: string) => (hi ? hn : en);
 ---
 <Base title={t("Private plan intake","निजी योजना प्राप्ति")} description={t("Submit a plan using an authorized invitation.","अधिकृत आमंत्रण से योजना भेजें।")} noindex>
   <section class="plan-intake">

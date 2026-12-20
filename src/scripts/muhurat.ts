@@ -153,7 +153,11 @@ function setupFinder(apiBase: string) {
   if (!form || !out || !error || !status) return;
   const event = new URLSearchParams(window.location.search).get("event");
   const eventSelect = form.querySelector<HTMLSelectElement>("select[name=event]");
-  if (event && eventSelect && Array.from(eventSelect.options).some((option) => option.value === event)) {
+  if (
+    event &&
+    eventSelect &&
+    Array.from(eventSelect.options).some((option) => option.value === event)
+  ) {
     eventSelect.value = event;
   }
 

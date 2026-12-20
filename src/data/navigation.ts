@@ -261,7 +261,11 @@ export const NAV_TABS: NavTab[] = [
               title_hi: "वास्तु सीखें",
               links: [
                 { label: "Traditional concepts", hi: "पारंपरिक अवधारणाएँ", href: "/vastu/learn" },
-                { label: "Griha Pravesh Muhurat", hi: "गृह प्रवेश मुहूर्त", href: "/muhurat/?event=griha_pravesh#finder-h" },
+                {
+                  label: "Griha Pravesh Muhurat",
+                  hi: "गृह प्रवेश मुहूर्त",
+                  href: "/muhurat/?event=griha_pravesh#finder-h",
+                },
               ],
             },
             {

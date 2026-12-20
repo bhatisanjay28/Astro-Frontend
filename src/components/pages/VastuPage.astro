@@ -1,24 +1,44 @@
 ---
 import Base from "../../layouts/Base.astro";
-import BookingForm from "../BookingForm.astro";
 import { langFromPath, withLang } from "../../lib/i18n";
-import { fetchVastuCatalog, fetchVastuPage, fetchVastuRelease, VASTU_ENABLED, VASTU_SEO, type VastuPath } from "../../lib/vastu";
+import {
+  fetchVastuCatalog,
+  fetchVastuPage,
+  fetchVastuRelease,
+  VASTU_ENABLED,
+  VASTU_SEO,
+  type VastuPath,
+} from "../../lib/vastu";
+import BookingForm from "../BookingForm.astro";
 
-interface Props { path: VastuPath }
-const {path}=Astro.props;
-const lang=langFromPath(Astro.url.pathname);
-const hi=lang==="hi";
-const tool=path==="tools/direction"||path==="tools/checklist";
-const [page,catalog,twin,release]=await Promise.all([
-  tool ? null : fetchVastuPage(path,lang),
-  path==="tools/checklist" ? fetchVastuCatalog() : null,
-  tool ? null : fetchVastuPage(path,hi?"en":"hi"),
-  path==="tools/checklist" ? fetchVastuRelease() : null,
+interface Props {
+  path: VastuPath;
+}
+const { path } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const hi = lang === "hi";
+const tool = path === "tools/direction" || path === "tools/checklist";
+const [page, catalog, twin, release] = await Promise.all([
+  tool ? null : fetchVastuPage(path, lang),
+  path === "tools/checklist" ? fetchVastuCatalog() : null,
+  tool ? null : fetchVastuPage(path, hi ? "en" : "hi"),
+  path === "tools/checklist" ? fetchVastuRelease() : null,
 ]);
-const title=page?.title ?? (path==="tools/direction" ? (hi?"दिशा ज्ञात करें":"Direction finder") :
-  path==="tools/checklist" ? (hi?"कक्ष जाँच सूची":"Room checklist") : hi?"वास्तु":"Vastu");
-const label=(en:string,hindi:string)=>hi?hindi:en;
-const url=(href:string)=>withLang(href,Astro.url.pathname);
+const title =
+  page?.title ??
+  (path === "tools/direction"
+    ? hi
+      ? "दिशा ज्ञात करें"
+      : "Direction finder"
+    : path === "tools/checklist"
+      ? hi
+        ? "कक्ष जाँच सूची"
+        : "Room checklist"
+      : hi
+        ? "वास्तु"
+        : "Vastu");
+const label = (en: string, hindi: string) => (hi ? hindi : en);
+const url = (href: string) => withLang(href, Astro.url.pathname);
 ---
 <Base title={VASTU_SEO[path][lang].title} description={VASTU_SEO[path][lang].description} noindex={!VASTU_ENABLED||(!tool&&(!page||!twin))||(path==="tools/checklist"&&!release)}>
   <section class="vastu-page">
