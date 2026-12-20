@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import BookingForm from "../BookingForm.astro";
 import { langFromPath, withLang } from "../../lib/i18n";
-import { fetchVastuCatalog, fetchVastuPage, fetchVastuRelease, VASTU_ENABLED, type VastuPath } from "../../lib/vastu";
+import { fetchVastuCatalog, fetchVastuPage, fetchVastuRelease, VASTU_ENABLED, VASTU_SEO, type VastuPath } from "../../lib/vastu";
 
 interface Props { path: VastuPath }
 const {path}=Astro.props;
@@ -21,7 +21,7 @@ const label=(en:string,hindi:string)=>hi?hindi:en;
 const url=(href:string)=>withLang(href,Astro.url.pathname);
 const notice=label("Traditional guidance cannot guarantee health, prosperity, safety or business results. Building, structural, electrical, fire and industrial decisions require qualified professionals and applicable rules.","पारंपरिक मार्गदर्शन स्वास्थ्य, समृद्धि, सुरक्षा या व्यापारिक परिणामों की गारंटी नहीं देता। भवन, संरचना, विद्युत, अग्नि सुरक्षा और औद्योगिक निर्णयों के लिए योग्य विशेषज्ञ और लागू नियम आवश्यक हैं।");
 ---
-<Base title={title} description={page?.description??notice} noindex={!VASTU_ENABLED||(!tool&&(!page||!twin))||(path==="tools/checklist"&&!release)}>
+<Base title={VASTU_SEO[path][lang].title} description={VASTU_SEO[path][lang].description} noindex={!VASTU_ENABLED||(!tool&&(!page||!twin))||(path==="tools/checklist"&&!release)}>
   <section class="vastu-page">
     <nav aria-label={label("Breadcrumb","मार्ग")} class="crumb"><a href={url("/")}>{label("Home","मुख्य पृष्ठ")}</a> / {path==="home"?label("Vastu","वास्तु"):<a href={url("/vastu/")}>{label("Vastu","वास्तु")}</a>}</nav>
     <div class="hero">
