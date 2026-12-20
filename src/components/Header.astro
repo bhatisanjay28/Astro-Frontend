@@ -41,7 +41,7 @@ const isActive = (href: string) =>
 const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
 ---
 
-<header class="chrome-reset sticky top-0 z-40 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-sm border-b border-light-outline-variant/60 dark:border-dark-outline-variant/40">
+<header class:list={["chrome-reset sticky top-0 z-40 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-sm border-b border-light-outline-variant/60 dark:border-dark-outline-variant/40", {"site-header-vastu": NAV_TABS.length >= 10}]}>
   <div class="site-header-inner max-w-7xl mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between">
     <!-- Brand & logo. Accessible name includes the visible brand + tagline
          (axe label-content-name-mismatch: the name must contain the visible
@@ -67,7 +67,7 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
     </a>
 
     <!-- 9 main tabs (desktop mega menu; hover-capable pointers ≥ 1280px) -->
-    <nav class="nav-mega font-title text-title-sm" aria-label={t.mainNav}>
+    <nav class:list={["nav-mega font-title text-title-sm", { "nav-mega-vastu": NAV_TABS.length >= 10 }]} aria-label={t.mainNav}>
       <ul class="flex items-center gap-1">
         {
           NAV_TABS.map((tab) => {
@@ -95,7 +95,7 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
                 </a>
                 {tab.menu && (
                   <div class="mm-panel" id={navId(tab.href)} data-mm-panel hidden>
-                    <div class="mm-cols">
+                    <div class:list={["mm-cols", { "mm-cols-vastu": tab.label === "Vastu" }]}>
                       {tab.menu.map((g) => (
                         <div class="mm-group" style={`--mm-cols:${g.cols ?? 1}`}>
                           {g.title && <p class={`mm-title ${hi ? "hi-text" : ""}`}>{hi ? (g.title_hi ?? g.title) : g.title}</p>}
@@ -188,8 +188,9 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
               </div>
               <div id={panelId} data-acc-panel hidden>
                 <ul class="acc-list">
-                  {tab.menu.flatMap((g) =>
-                    g.links.map((l) => (
+                  {tab.menu.flatMap((g) => [
+                    ...(tab.label === "Vastu" && g.title ? [<li class="acc-group-title">{hi ? g.title_hi ?? g.title : g.title}</li>] : []),
+                    ...g.links.map((l) => (
                       <li>
                         <a href={hp(l.href)} class="acc-link">
                           <span class={hi ? "hi-text" : undefined}>{hi ? (l.hi ?? l.label) : l.label}</span>
@@ -197,7 +198,7 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
                         </a>
                       </li>
                     )),
-                  )}
+                  ])}
                 </ul>
               </div>
             </div>
@@ -283,6 +284,18 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
     padding: 18px 22px 20px;
   }
   .mm-group { flex: 0 0 auto; }
+  .nav-mega-vastu .nav-tab { padding-inline: 0.36rem; }
+  .mm-cols-vastu { display: grid; grid-template-columns: repeat(3, minmax(160px,1fr)); }
+  @media (min-width: 1360px) and (hover: hover) and (pointer: fine) {
+    .site-header-vastu .site-header-inner { max-width: 1400px; gap: 12px; padding-inline: 24px; }
+    .site-header-vastu .site-header-inner > a, .site-header-vastu .site-header-inner > div:last-child { flex-shrink: 0; }
+    .site-header-vastu .site-header-inner > div:last-child a { white-space: nowrap; }
+  }
+  @media (min-width: 1280px) and (max-width: 1359px) and (hover: hover) and (pointer: fine) {
+    .site-header-vastu .nav-mega { display: none; }
+    .site-header-vastu button.nav-mobile-trigger { display: block !important; }
+    .site-header-vastu #mobile-drawer:not([hidden]) { display: block !important; }
+  }
   .mm-title {
     margin: 0 0 8px;
     font-family: var(--font-display);
@@ -370,6 +383,7 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
   }
   .acc-link:hover { background: var(--color-tint); color: var(--gold); }
   .acc-link .hi-text { font-size: 12.5px; color: var(--text-faint); }
+  .acc-group-title { padding: 8px 14px 2px; color: var(--color-primary); font-weight: 600; font-size: 12px; }
 </style>
 
 <script>

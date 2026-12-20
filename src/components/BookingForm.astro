@@ -17,6 +17,7 @@ import RequiredNote from "./forms/RequiredNote.astro";
 
 interface Props {
   kind: "consultation" | "puja";
+  vastu?: boolean;
   /** Preselect the astrologer/puja slug (profile page embeds). */
   slug?: string;
   pujas?: Pick<ApiPuja, "slug" | "name" | "name_hi">[];
@@ -25,7 +26,7 @@ interface Props {
   /** S24 — page language; derived from the URL path when omitted. */
   lang?: "en" | "hi";
 }
-const { kind, slug = "", pujas = [], subjectLabel, submitLabel, lang } = Astro.props;
+const { kind, slug = "", pujas = [], subjectLabel, submitLabel, lang, vastu = false } = Astro.props;
 const pageLang = lang ?? langFromPath(Astro.url.pathname);
 const hi = pageLang === "hi";
 const t = BOOKING_FORM[pageLang];
@@ -43,6 +44,7 @@ const labelClass =
   class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start scroll-mt-2"
   data-booking-endpoint={endpoint}
   data-booking-kind={kind}
+  data-booking-vastu={vastu ? "true" : undefined}
   data-booking-slug={slug}
   autocomplete="off"
 >
@@ -63,6 +65,25 @@ const labelClass =
   {
     kind === "puja" ? (
       <PujaField pujas={pujas} slug={slug} lang={pageLang} label={subjectLabel ?? t.pujaLabel} inputClass={inputClass} labelClass={labelClass} />
+    ) : vastu ? (
+      <>
+        <input type="hidden" name="topic" value="Vastu consultation" />
+        <div>
+          <FieldLabel forId="bk-property-type" label={hi ? "संपत्ति प्रकार" : "Property type"} required class={labelClass} />
+          <select class={inputClass} id="bk-property-type" name="property_type" required>
+            <option value="residential">{hi ? "आवासीय" : "Residential"}</option>
+            <option value="industrial">{hi ? "औद्योगिक" : "Industrial"}</option>
+            <option value="office">{hi ? "कार्यालय एवं दुकान" : "Office & Shop"}</option>
+          </select>
+        </div>
+        <div>
+          <FieldLabel forId="bk-city" label={hi ? "शहर" : "City"} required class={labelClass} />
+          <input class={inputClass} id="bk-city" name="city" minlength="2" maxlength="100" required autocomplete="address-level2" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class={labelClass} for="bk-privacy"><input id="bk-privacy" type="checkbox" name="privacy_consent" required /> {hi ? "मैं इस परामर्श अनुरोध के लिए अपनी संपर्क और शहर की जानकारी के उपयोग से सहमत हूँ।" : "I agree to the use of my contact and city details for this enquiry."} *</label>
+        </div>
+      </>
     ) : (
       <div>
         <label class={labelClass} for="bk-subject">{subjectLabel}</label>
@@ -171,6 +192,12 @@ const labelClass =
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (inFlight) return;
+      if (form.dataset.bookingVastu === "true") {
+        const city = form.querySelector<HTMLInputElement>("#bk-city");
+        const consent = form.querySelector<HTMLInputElement>("#bk-privacy");
+        if (!city || city.value.trim().length < 2) { city?.focus(); box.textContent = document.documentElement.lang === "hi" ? "शहर दर्ज करें।" : "Enter your city."; return; }
+        if (!consent?.checked) { consent?.focus(); box.textContent = document.documentElement.lang === "hi" ? "कृपया आवश्यक सहमति दें।" : "Please provide the required consent."; return; }
+      }
       inFlight = true;
       if (submitBtn) {
         submitBtn.disabled = true;
@@ -201,6 +228,7 @@ const labelClass =
         } else {
           payload.astrologer_slug = slug || undefined;
           payload.topic = get("topic") || "General guidance";
+          if (form.dataset.bookingVastu === "true") payload.vastu_details = { property_type: get("property_type"), city: get("city"), lang: document.documentElement.lang === "hi" ? "hi" : "en", privacy_consent: get("privacy_consent") === "on", notice_version: "vastu-enquiry-v1" };
           payload.preferred_date = get("preferred_date") || undefined;
           payload.preferred_time = get("preferred_time") || undefined;
         }
@@ -221,7 +249,8 @@ const labelClass =
           box.innerHTML = `<p class="font-body text-body-sm text-error">${t.failPrefix}${msg}</p>`;
           return;
         }
-        box.innerHTML = `<p class="font-body text-body-sm text-success">${t.successPrefix}${json.data?.note ?? t.successFallback}</p>`;
+        if (form.dataset.bookingVastu === "true") box.textContent = document.documentElement.lang === "hi" ? "आपका वास्तु परामर्श अनुरोध प्राप्त हुआ।" : "Your Vastu enquiry has been received.";
+        else box.innerHTML = `<p class="font-body text-body-sm text-success">${t.successPrefix}${json.data?.note ?? t.successFallback}</p>`;
         form.reset();
         // Epic 7.4 — consent-gated analytics; no-op unless GA4 is loaded
         window.vyTrack?.("booking_request_sent", { kind });
