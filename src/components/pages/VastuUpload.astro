@@ -7,7 +7,7 @@ const t=(en:string,hn:string)=>hi?hn:en;
 <Base title={t("Private plan intake","निजी योजना प्राप्ति")} description={t("Submit a plan using an authorized invitation.","अधिकृत आमंत्रण से योजना भेजें।")} noindex>
   <section class="plan-intake">
     <h1>{t("Private plan intake","निजी योजना प्राप्ति")}</h1>
-    <p>{t("Only an invitation for an existing enquiry can be used. Select a PNG or JPEG up to 5 MiB. Files remain quarantined until safety review and are scheduled for deletion after 30 days.","केवल मौजूदा परामर्श का आमंत्रण मान्य है। 5 MiB तक PNG या JPEG चुनें। सुरक्षा समीक्षा तक फ़ाइल पृथक रहेगी और 30 दिन बाद हटाई जाने के लिए निर्धारित है।")}</p>
+    <p>{t("Only an invitation for an existing enquiry can be used. Select a PNG or JPEG up to 5 MiB. Files remain quarantined until automated malware screening in our maintenance infrastructure (GitHub Actions with ClamAV), and are scheduled for deletion after 30 days.","केवल मौजूदा परामर्श का आमंत्रण मान्य है। 5 MiB तक PNG या JPEG चुनें। फ़ाइल हमारी रखरखाव प्रणाली (GitHub Actions व ClamAV) में स्वचालित मैलवेयर जाँच तक पृथक रहेगी और 30 दिन बाद हटाने के लिए निर्धारित होगी।")}</p>
     <form id="plan-form" hidden>
       <label>{t("Your plan","आपकी योजना")} * <input type="file" name="plan" accept="image/png,image/jpeg" required /></label>
       <label><input type="checkbox" name="consent" required /> {t("I have permission to share this plan for the requested consultation and understand it is held for review.","मुझे परामर्श हेतु यह योजना साझा करने की अनुमति है और मैं समझता हूँ कि इसे समीक्षा हेतु रखा जाएगा।")}</label>
@@ -41,7 +41,7 @@ if(form&&result&&token&&/^[a-f0-9]{64}$/.test(token)){
     if(file.size>5*1024*1024||!["image/png","image/jpeg"].includes(file.type)){result.textContent=t("Choose a JPEG or PNG up to 5 MiB.","5 MiB तक JPEG या PNG चुनें।");return;}
     button.disabled=true;result.textContent=t("Sending…","भेज रहे हैं…");
     try{
-      const response=await fetch(`${API_BASE}/api/v1/vastu/uploads`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":file.type,"X-Vastu-Consent":"vastu-plan-v1"},body:file});
+      const response=await fetch(`${API_BASE}/api/v1/vastu/uploads`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":file.type,"X-Vastu-Consent":"vastu-plan-v2"},body:file});
       if(!response.ok){result.textContent=t("Intake is unavailable, or this invitation is invalid. Contact the team.","सुविधा अनुपलब्ध है अथवा आमंत्रण अमान्य है। टीम से संपर्क करें।");return;}
       result.textContent=t("Plan submitted for security review.","योजना सुरक्षा समीक्षा हेतु प्राप्त हुई।");form.hidden=true;form.reset();
     }catch{result.textContent=t("Intake is unavailable. Try again later.","सुविधा अनुपलब्ध है। बाद में प्रयास करें।");}

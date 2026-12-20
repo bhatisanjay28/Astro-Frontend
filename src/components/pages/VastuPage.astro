@@ -59,7 +59,7 @@ const notice=label("Traditional guidance cannot guarantee health, prosperity, sa
     </article>}
     {path==="tools/checklist"&&<article class="panel tool">
       <p>{label("Record room directions from the centre of your unit. Only published rules are applied; missing evidence remains unassessed.","अपने स्थान के केंद्र से कक्ष की दिशा लिखें। केवल प्रकाशित नियम लागू होते हैं; अपर्याप्त प्रमाण वाले क्षेत्र का आकलन नहीं होगा।")}</p>
-      {catalog?<form data-vastu-tool="checklist" class="formgrid">
+      {catalog&&release?<form data-vastu-tool="checklist" class="formgrid">
         <label>{label("Property type","संपत्ति प्रकार")} *<select name="property_type" required>{catalog.property_types.filter(p=>p.slug==="residential").map(p=><option value={p.slug}>{hi?p.label_hi:p.label_en}</option>)}</select></label>
         <label>{label("Scope","दायरा")} *<select name="scope"><option value="unit">{label("Unit","इकाई")}</option><option value="building">{label("Building","भवन")}</option></select></label>
         <div class="room-list" data-rooms></div>
@@ -74,7 +74,7 @@ const notice=label("Traditional guidance cannot guarantee health, prosperity, sa
         </template>
         <button type="button" class="secondary" data-add-room>{label("Add room","कक्ष जोड़ें")}</button>
         <button type="submit" class="primary">{label("Review rooms","कक्षों की समीक्षा करें")}</button>
-      </form>:<p class="notice">{label("The checklist catalog is unavailable.","कक्ष सूची अभी उपलब्ध नहीं है।")}</p>}
+      </form>:<p class="notice">{release?label("The checklist catalog is unavailable.","कक्ष सूची अभी उपलब्ध नहीं है।"):label("Automated room findings will be available after independent source review. You can use the direction finder now.","स्वतंत्र स्रोत समीक्षा के बाद स्वचालित कक्ष अवलोकन उपलब्ध होंगे। दिशा ज्ञात करने का उपकरण अभी उपयोग कर सकते हैं।")}</p>}
       <div class="result" data-vastu-result aria-live="polite"></div>
     </article>}
     {path==="consultation"&&page&&VASTU_ENABLED&&<article class="panel"><BookingForm kind="consultation" vastu lang={lang} submitLabel={label("Send Vastu enquiry","वास्तु परामर्श अनुरोध भेजें")}/></article>}
