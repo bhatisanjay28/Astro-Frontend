@@ -26,7 +26,7 @@ export const HOME: Record<
     lblDasha: string;
     kundliCardCta: string;
     exploreKicker: string;
-    exploreH2: string;
+    exploreH2: (count: number) => string;
     exploreSub: string;
     soon: string;
     calcKicker: string;
@@ -176,7 +176,7 @@ export const HOME: Record<
     lblDasha: "Current Dasha",
     kundliCardCta: "Enter your birth details to generate your chart →",
     exploreKicker: "Core Architecture",
-    exploreH2: "Explore All 9 Vyotish Portals",
+    exploreH2: (count) => `Explore All ${count} Vyotish Portals`,
     exploreSub:
       "Structured for deep Vedic study, auspicious family timing, spiritual ceremonies, and personalized astrological consultations.",
     soon: "Coming soon..!",
@@ -369,7 +369,7 @@ export const HOME: Record<
     lblDasha: "वर्तमान दशा",
     kundliCardCta: "अपना जन्म विवरण भरें और कुंडली बनाएँ →",
     exploreKicker: "मुख्य विभाग",
-    exploreH2: "व्योतिष के सभी 9 पोर्टल देखें",
+    exploreH2: (count) => `व्योतिष के सभी ${count} पोर्टल देखें`,
     exploreSub:
       "गहन वैदिक अध्ययन, शुभ गृह-मुहूर्त, आध्यात्मिक अनुष्ठान और व्यक्तिगत ज्योतिष परामर्श — सब एक ही स्थान पर।",
     soon: "शीघ्र आ रहा है..!",

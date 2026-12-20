@@ -1,0 +1,1049 @@
+---
+/**
+ * Site-wide top-nav search (Sally / Stitch "Vyotish Top Nav Search Bar").
+ *
+ * Progressive enhancement over the header utility bar: the index is built at
+ * build time (`/search-index-{lang}.json`) from the shared sitemap builder and
+ * fetched lazily on first focus/click, so page load adds no payload. Keyboard,
+ * screen-reader, IME-safe Enter and lightweight scoring follow the Modern Web
+ * Guidance accessibility / IME guides.
+ */
+import type { Lang } from "../lib/i18n";
+import { withLang } from "../lib/i18n";
+import { SEARCH } from "../lib/i18n/search";
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = "en" } = Astro.props;
+const t = SEARCH[lang];
+const hi = lang === "hi";
+const lp = (href: string) => withLang(href, hi ? "/hi/" : "/");
+const indexUrl = hi ? "/search-index-hi.json" : "/search-index-en.json";
+---
+
+<div
+  class="site-search relative z-50 w-full"
+  data-site-search
+  data-lang={lang}
+  data-index-url={indexUrl}
+>
+  <div
+    class="site-search-shell flex items-center gap-2 h-10 px-3.5 rounded-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant"
+    data-search-shell
+  >
+    <span class="material-symbols-outlined text-light-primary dark:text-dark-primary text-[19px] shrink-0" aria-hidden="true">search</span>
+    <label class="sr-only" for="site-search-input">{t.ariaLabel}</label>
+    <input
+      id="site-search-input"
+      type="text"
+      role="combobox"
+      aria-expanded="false"
+      aria-haspopup="listbox"
+      aria-controls="site-search-listbox"
+      aria-autocomplete="list"
+      aria-label={t.ariaLabel}
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      maxlength="80"
+      placeholder={t.placeholder}
+      class="site-search-input w-full min-w-0 bg-transparent border-0 p-0 text-[13px] text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:outline-none"
+      data-search-input
+    />
+    <button
+      type="button"
+      class="site-search-scope inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-[11px] font-medium text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors shrink-0"
+      title={t.scopeTitle}
+      aria-label={t.scopeTitle}
+      data-search-scope
+    >
+      <span data-search-scope-label>{t.categories.all.short}</span>
+      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+    </button>
+    <button
+      type="button"
+      class="site-search-clear w-5 h-5 rounded-full items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface shrink-0"
+      aria-label={t.clear}
+      data-search-clear
+      hidden
+    >
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+    </button>
+    <kbd class="site-search-kbd items-center px-1.5 py-0.5 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-[10.5px] font-medium text-light-outline dark:text-dark-outline shrink-0" data-search-kbd>⌘K</kbd>
+  </div>
+
+  <div class="site-search-popover" data-search-popover hidden>
+    <div class="site-search-head flex items-center justify-between gap-3 px-4 py-2.5 border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="site-search-tabs flex items-center gap-1 overflow-x-auto" data-search-tabs></div>
+      <span class="hidden md:inline-flex items-center gap-1 text-[11px] text-light-outline dark:text-dark-outline shrink-0">
+        <span class="font-semibold text-light-on-surface dark:text-dark-on-surface">↑↓</span> {t.navigate} · <span class="font-semibold text-light-on-surface dark:text-dark-on-surface">↵</span> {t.open}
+      </span>
+    </div>
+
+    <div class="p-4" data-search-body>
+      <p class="sr-only" role="status" aria-live="polite" data-search-status></p>
+      <div class="site-search-layout grid grid-cols-1 sm:grid-cols-12 gap-4" data-search-layout>
+        <div class="sm:col-span-8 flex flex-col gap-3" data-search-main>
+          <div class="flex flex-col gap-3" data-search-empty-extras>
+            <div>
+              <p class="site-search-kicker">{t.trendingHeading}</p>
+              <div class="flex flex-wrap gap-1.5" data-search-trending>
+                {
+                  t.trending.map((chip) => (
+                    <button
+                      type="button"
+                      class="site-search-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-[11.5px] font-medium text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+                      data-chip-query={chip.query}
+                    >
+                      <span class="material-symbols-outlined text-[13px] text-light-primary dark:text-dark-primary" aria-hidden="true">insights</span>
+                      {chip.label}
+                    </button>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="site-search-kicker" data-search-heading></p>
+            <div
+              id="site-search-listbox"
+              class="site-search-results"
+              role="listbox"
+              aria-label={t.ariaLabel}
+              data-search-listbox
+            />
+          </div>
+        </div>
+
+        <aside class="sm:col-span-4 flex flex-col gap-2.5" data-search-promo>
+          <a class="site-search-promo-card site-search-promo-primary" href={lp("/panchang")}>
+            <span class="site-search-promo-top">
+              <span class="site-search-promo-kicker">{t.panchangCardTitle}</span>
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_forward</span>
+            </span>
+            <span class="site-search-promo-desc">{t.panchangCardDesc}</span>
+            <span class="site-search-promo-cta">{t.panchangCardCta}</span>
+          </a>
+          <a class="site-search-promo-card" href={lp("/consultations")}>
+            <span class="site-search-promo-top">
+              <span class="material-symbols-outlined text-[17px] text-light-primary dark:text-dark-primary" aria-hidden="true">support_agent</span>
+              <span class="site-search-promo-title">{t.consultCardTitle}</span>
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_forward</span>
+            </span>
+            <span class="site-search-promo-desc">{t.consultCardDesc}</span>
+            <span class="site-search-promo-cta">{t.consultCardCta}</span>
+          </a>
+        </aside>
+      </div>
+      <div class="site-search-message" data-search-message hidden></div>
+    </div>
+
+    <div class="site-search-foot flex items-center justify-between gap-3 px-4 py-2.5 border-t border-light-outline-variant dark:border-dark-outline-variant text-[11.5px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="material-symbols-outlined text-[15px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">verified</span>
+        <span class="truncate">{t.footer}</span>
+      </div>
+      <button type="button" class="site-search-close text-light-primary dark:text-dark-primary hover:underline font-medium shrink-0" data-search-close>{t.esc}</button>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .site-search-shell {
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+  .site-search-shell:focus-within,
+  .site-search[data-open="true"] .site-search-shell {
+    border-color: var(--color-light-primary);
+    box-shadow:
+      0 0 0 3px rgba(133, 46, 13, 0.12),
+      0 6px 18px -6px rgba(43, 36, 30, 0.1);
+  }
+  [data-theme="dark"] .site-search-shell:focus-within,
+  [data-theme="dark"] .site-search[data-open="true"] .site-search-shell {
+    border-color: var(--color-dark-primary);
+    box-shadow:
+      0 0 0 3px rgba(255, 181, 148, 0.18),
+      0 6px 18px -6px rgba(0, 0, 0, 0.45);
+  }
+  .site-search-input:focus,
+  .site-search-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .site-search-input::placeholder {
+    color: var(--color-light-outline);
+  }
+  [data-theme="dark"] .site-search-input::placeholder {
+    color: var(--color-dark-outline);
+  }
+  .site-search-clear:not([hidden]) {
+    display: inline-flex;
+  }
+  .site-search-kbd {
+    display: none;
+  }
+  @media (min-width: 640px) {
+    .site-search-kbd {
+      display: inline-flex;
+    }
+  }
+  .site-search-kbd.is-hidden {
+    display: none;
+  }
+  html[lang="hi"] .site-search :is(
+      .site-search-row-title,
+      .site-search-row-desc,
+      .site-search-promo-title,
+      .site-search-promo-desc,
+      .site-search-kicker,
+      .site-search-tab,
+      .site-search-message-title,
+      .site-search-message-hint
+    ) {
+    font-family: "Noto Sans Devanagari", var(--font-body);
+  }
+  .site-search-tabs {
+    scrollbar-width: none;
+  }
+  .site-search-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .site-search-tab {
+    padding: 0.18rem 0.42rem;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--color-light-on-surface-variant);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .site-search-tab:hover {
+    color: var(--color-light-on-surface);
+    background: var(--color-light-surface-variant);
+  }
+  .site-search-tab[aria-pressed="true"] {
+    background: var(--color-light-primary);
+    color: var(--color-light-on-primary);
+  }
+  [data-theme="dark"] .site-search-tab {
+    color: var(--color-dark-on-surface-variant);
+  }
+  [data-theme="dark"] .site-search-tab:hover {
+    color: var(--color-dark-on-surface);
+    background: var(--color-dark-surface-variant);
+  }
+  [data-theme="dark"] .site-search-tab[aria-pressed="true"] {
+    background: var(--color-dark-primary);
+    color: var(--color-dark-on-primary);
+  }
+  .site-search-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 70;
+    width: min(700px, calc(100vw - 32px));
+    max-height: min(620px, calc(100vh - 200px));
+    max-height: min(620px, calc(100dvh - 200px));
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    background: var(--color-light-surface);
+    border: 1px solid var(--color-light-outline-variant);
+    border-radius: 16px;
+    box-shadow:
+      0 22px 46px -12px rgba(43, 36, 30, 0.18),
+      0 0 0 1px rgba(230, 221, 210, 0.95);
+    animation: site-search-in 0.16s ease;
+  }
+  [data-theme="dark"] .site-search-popover {
+    background: var(--color-dark-surface-variant);
+    border-color: var(--color-dark-outline-variant);
+    box-shadow:
+      0 22px 46px -12px rgba(0, 0, 0, 0.55),
+      0 0 0 1px rgba(0, 0, 0, 0.5);
+  }
+  .site-search-popover[hidden] {
+    display: none;
+  }
+  @media (min-width: 1280px) {
+    .site-search-popover {
+      max-height: min(620px, calc(100vh - 100px));
+      max-height: min(620px, calc(100dvh - 100px));
+    }
+  }
+  @keyframes site-search-in {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-4px);
+    }
+  }
+  .site-search-kicker {
+    margin: 0 0 6px;
+    padding-inline: 4px;
+    font-family: var(--font-label);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-light-outline);
+  }
+  [data-theme="dark"] .site-search-kicker {
+    color: var(--color-dark-outline);
+  }
+  .site-search-results {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 320px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .site-search-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--color-light-on-surface);
+    transition: background-color 0.12s ease;
+  }
+  .site-search-row:hover,
+  .site-search-row[aria-selected="true"] {
+    background: var(--color-light-primary-container);
+  }
+  [data-theme="dark"] .site-search-row {
+    color: var(--color-dark-on-surface);
+  }
+  [data-theme="dark"] .site-search-row:hover,
+  [data-theme="dark"] .site-search-row[aria-selected="true"] {
+    background: var(--color-dark-surface);
+  }
+  .site-search-row-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--color-light-surface-variant);
+    border: 1px solid var(--color-light-outline-variant);
+    color: var(--color-light-primary);
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .site-search-row-icon {
+    background: var(--color-dark-surface);
+    border-color: var(--color-dark-outline-variant);
+    color: var(--color-dark-primary);
+  }
+  .site-search-row-main {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .site-search-row-title {
+    font-family: var(--font-title);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-light-on-surface);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-theme="dark"] .site-search-row-title {
+    color: var(--color-dark-on-surface);
+  }
+  .site-search-row-desc {
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    color: var(--color-light-on-surface-variant);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-theme="dark"] .site-search-row-desc {
+    color: var(--color-dark-on-surface-variant);
+  }
+  .site-search-row-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--color-light-primary-container);
+    border: 1px solid rgba(139, 46, 5, 0.18);
+    color: var(--color-light-primary);
+    font-family: var(--font-label);
+    font-size: 10.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  [data-theme="dark"] .site-search-row-badge {
+    background: var(--color-dark-primary-container);
+    border-color: rgba(255, 181, 148, 0.25);
+    color: var(--color-dark-on-primary-container);
+  }
+  .site-search-row-arrow {
+    color: var(--color-light-outline);
+    flex-shrink: 0;
+    transition: color 0.12s ease;
+  }
+  .site-search-row:hover .site-search-row-arrow,
+  .site-search-row[aria-selected="true"] .site-search-row-arrow {
+    color: var(--color-light-primary);
+  }
+  [data-theme="dark"] .site-search-row-arrow {
+    color: var(--color-dark-outline);
+  }
+  [data-theme="dark"] .site-search-row:hover .site-search-row-arrow,
+  [data-theme="dark"] .site-search-row[aria-selected="true"] .site-search-row-arrow {
+    color: var(--color-dark-primary);
+  }
+  .site-search-mark {
+    background: var(--color-light-primary-container);
+    color: var(--color-light-primary);
+    border-radius: 4px;
+    padding: 0 2px;
+  }
+  [data-theme="dark"] .site-search-mark {
+    background: var(--color-dark-primary-container);
+    color: var(--color-dark-on-primary-container);
+  }
+  .site-search-promo-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--color-light-surface-variant);
+    border: 1px solid var(--color-light-outline-variant);
+    text-decoration: none;
+    color: var(--color-light-on-surface);
+    transition: border-color 0.15s ease;
+  }
+  .site-search-promo-card:hover {
+    border-color: var(--color-light-primary);
+  }
+  .site-search-promo-primary {
+    background: var(--color-light-primary);
+    border-color: var(--color-light-primary);
+    color: var(--color-light-on-primary);
+  }
+  [data-theme="dark"] .site-search-promo-card {
+    background: var(--color-dark-surface);
+    border-color: var(--color-dark-outline-variant);
+    color: var(--color-dark-on-surface);
+  }
+  [data-theme="dark"] .site-search-promo-primary {
+    background: var(--color-dark-primary-container);
+    border-color: var(--color-dark-primary-container);
+    color: var(--color-dark-on-primary-container);
+  }
+  .site-search-promo-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .site-search-promo-kicker {
+    font-family: var(--font-label);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .site-search-promo-title {
+    font-family: var(--font-title);
+    font-size: 12.5px;
+    font-weight: 600;
+    flex: 1;
+  }
+  .site-search-promo-desc {
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    line-height: 1.5;
+    opacity: 0.86;
+  }
+  .site-search-promo-cta {
+    font-family: var(--font-label);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .site-search-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 28px 12px;
+    text-align: center;
+    color: var(--color-light-on-surface-variant);
+  }
+  [data-theme="dark"] .site-search-message {
+    color: var(--color-dark-on-surface-variant);
+  }
+  .site-search-message[hidden] {
+    display: none;
+  }
+  .site-search-message-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: var(--color-light-surface-variant);
+    color: var(--color-light-primary);
+    margin-bottom: 4px;
+  }
+  [data-theme="dark"] .site-search-message-icon {
+    background: var(--color-dark-surface);
+    color: var(--color-dark-primary);
+  }
+  .site-search-message-title {
+    font-family: var(--font-title);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-light-on-surface);
+  }
+  [data-theme="dark"] .site-search-message-title {
+    color: var(--color-dark-on-surface);
+  }
+  .site-search-message-hint {
+    font-family: var(--font-body);
+    font-size: 11.5px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-search-popover {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import { SEARCH } from "../lib/i18n/search";
+  import {
+    prepareSearchEntry,
+    rankSearchEntries,
+    searchTokens,
+    type PreparedSearchEntry,
+  } from "../lib/search-score";
+
+  interface SearchEntry {
+    href: string;
+    title: string;
+    description: string;
+    category: string;
+    icon: string;
+    badge: string;
+    keywords: string;
+  }
+  interface SearchPayload {
+    lang: "en" | "hi";
+    categories: string[];
+    quickJump: string[];
+    entries: SearchEntry[];
+  }
+
+  const root = document.querySelector<HTMLElement>("[data-site-search]");
+  if (root) {
+    const lang = root.dataset.lang === "hi" ? "hi" : "en";
+    const copy = SEARCH[lang];
+    const input = root.querySelector<HTMLInputElement>("[data-search-input]");
+    const shell = root.querySelector<HTMLElement>("[data-search-shell]");
+    const popover = root.querySelector<HTMLElement>("[data-search-popover]");
+    const tabs = root.querySelector<HTMLElement>("[data-search-tabs]");
+    const scopeBtn = root.querySelector<HTMLButtonElement>("[data-search-scope]");
+    const scopeLabel = root.querySelector<HTMLElement>("[data-search-scope-label]");
+    const clearBtn = root.querySelector<HTMLButtonElement>("[data-search-clear]");
+    const kbdHint = root.querySelector<HTMLElement>("[data-search-kbd]");
+    const status = root.querySelector<HTMLElement>("[data-search-status]");
+    const layout = root.querySelector<HTMLElement>("[data-search-layout]");
+    const main = root.querySelector<HTMLElement>("[data-search-main]");
+    const emptyExtras = root.querySelector<HTMLElement>("[data-search-empty-extras]");
+    const trending = root.querySelector<HTMLElement>("[data-search-trending]");
+    const heading = root.querySelector<HTMLElement>("[data-search-heading]");
+    const listbox = root.querySelector<HTMLElement>("[data-search-listbox]");
+    const promo = root.querySelector<HTMLElement>("[data-search-promo]");
+    const message = root.querySelector<HTMLElement>("[data-search-message]");
+    const closeBtn = root.querySelector<HTMLButtonElement>("[data-search-close]");
+
+    if (
+      input &&
+      shell &&
+      popover &&
+      tabs &&
+      scopeBtn &&
+      scopeLabel &&
+      clearBtn &&
+      kbdHint &&
+      status &&
+      layout &&
+      main &&
+      emptyExtras &&
+      trending &&
+      heading &&
+      listbox &&
+      promo &&
+      message &&
+      closeBtn
+    ) {
+      const indexUrl = root.dataset.indexUrl ?? "/search-index-en.json";
+      let payload: SearchPayload | null = null;
+      let prepared: Array<PreparedSearchEntry<SearchEntry>> = [];
+      let indexPromise: Promise<SearchPayload> | null = null;
+      let indexError = false;
+      let activeCategory = "all";
+      let query = "";
+      let isOpen = false;
+      let visibleResults: SearchEntry[] = [];
+      let activeIndex = -1;
+
+      const tabCategory = (id: string) =>
+        copy.categories[id as keyof typeof copy.categories] ?? copy.categories.all;
+
+      const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      const appendHighlighted = (target: HTMLElement, text: string, value: string) => {
+        const tokens = [...new Set(searchTokens(value))].sort((a, b) => b.length - a.length);
+        if (tokens.length === 0) {
+          target.textContent = text;
+          return;
+        }
+        const re = new RegExp(`(${tokens.map(escapeRegExp).join("|")})`, "giu");
+        let last = 0;
+        for (const match of text.matchAll(re)) {
+          const idx = match.index ?? 0;
+          if (idx > last) target.append(text.slice(last, idx));
+          const mark = document.createElement("mark");
+          mark.className = "site-search-mark";
+          mark.textContent = match[0];
+          target.append(mark);
+          last = idx + match[0].length;
+        }
+        if (last < text.length) target.append(text.slice(last));
+      };
+
+      const loadIndex = () => {
+        if (payload) return Promise.resolve(payload);
+        if (indexPromise) return indexPromise;
+        indexError = false;
+        indexPromise = fetch(indexUrl)
+          .then((res) => {
+            if (!res.ok) throw new Error(`search index ${res.status}`);
+            return res.json() as Promise<SearchPayload>;
+          })
+          .then((data) => {
+            if (!data || !Array.isArray(data.entries)) throw new Error("search index shape");
+            payload = data;
+            prepared = data.entries.map((entry) => prepareSearchEntry(entry));
+            renderTabs();
+            if (isOpen) render();
+            return data;
+          })
+          .catch(() => {
+            indexError = true;
+            indexPromise = null;
+            if (isOpen) render();
+            throw new Error("search index failed");
+          });
+        return indexPromise;
+      };
+
+      const updateTabsState = () => {
+        tabs.querySelectorAll<HTMLButtonElement>(".site-search-tab").forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.cat === activeCategory));
+        });
+      };
+
+      const updateScopeLabel = () => {
+        const cat = tabCategory(activeCategory);
+        scopeLabel.textContent = cat.short;
+        scopeBtn.setAttribute("aria-label", `${copy.scopeTitle}: ${cat.label}`);
+      };
+
+      const renderTabs = () => {
+        if (!payload) return;
+        tabs.replaceChildren();
+        for (const id of payload.categories) {
+          const cat = tabCategory(id);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "site-search-tab";
+          btn.dataset.cat = id;
+          btn.textContent = cat.label;
+          btn.setAttribute("aria-pressed", String(id === activeCategory));
+          btn.addEventListener("click", () => {
+            activeCategory = id;
+            activeIndex = -1;
+            updateTabsState();
+            updateScopeLabel();
+            render();
+            input.focus();
+          });
+          tabs.append(btn);
+        }
+        updateTabsState();
+        updateScopeLabel();
+      };
+
+      const filterEntries = () => {
+        if (!payload) return { rows: [] as SearchEntry[], total: 0 };
+        const pool = payload.entries.filter(
+          (e) => activeCategory === "all" || e.category === activeCategory,
+        );
+        const trimmed = query.trim();
+        if (!trimmed) {
+          if (activeCategory === "all") {
+            const quick = payload.quickJump
+              .map((href) => payload?.entries.find((e) => e.href === href))
+              .filter((e): e is SearchEntry => Boolean(e));
+            return { rows: quick, total: quick.length };
+          }
+          return { rows: pool.slice(0, 12), total: pool.length };
+        }
+        const { ranked, total } = rankSearchEntries(prepared, trimmed, {
+          category: activeCategory,
+          quickJump: payload.quickJump,
+        });
+        return {
+          rows: ranked.slice(0, 40).map((row) => row.entry),
+          total,
+        };
+      };
+
+      const makeMessage = (icon: string, title: string, hint?: string) => {
+        const wrap = document.createElement("div");
+        const iconWrap = document.createElement("span");
+        iconWrap.className = "site-search-message-icon";
+        const iconSpan = document.createElement("span");
+        iconSpan.className = "material-symbols-outlined text-[22px]";
+        iconSpan.setAttribute("aria-hidden", "true");
+        iconSpan.textContent = icon;
+        iconWrap.append(iconSpan);
+        wrap.append(iconWrap);
+        const headingEl = document.createElement("p");
+        headingEl.className = "site-search-message-title";
+        headingEl.textContent = title;
+        wrap.append(headingEl);
+        if (hint) {
+          const hintEl = document.createElement("p");
+          hintEl.className = "site-search-message-hint";
+          hintEl.textContent = hint;
+          wrap.append(hintEl);
+        }
+        return wrap;
+      };
+
+      const renderRow = (entry: SearchEntry, idx: number, currentQuery: string) => {
+        const row = document.createElement("a");
+        row.className = "site-search-row";
+        row.href = entry.href;
+        row.id = `site-search-opt-${idx}`;
+        row.tabIndex = -1;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", String(idx === activeIndex));
+        row.dataset.index = String(idx);
+
+        const icon = document.createElement("span");
+        icon.className = "site-search-row-icon";
+        const iconSpan = document.createElement("span");
+        iconSpan.className = "material-symbols-outlined text-[18px]";
+        iconSpan.setAttribute("aria-hidden", "true");
+        iconSpan.textContent = entry.icon;
+        icon.append(iconSpan);
+
+        const mainEl = document.createElement("span");
+        mainEl.className = "site-search-row-main";
+        const titleEl = document.createElement("span");
+        titleEl.className = "site-search-row-title";
+        appendHighlighted(titleEl, entry.title, currentQuery);
+        const descEl = document.createElement("span");
+        descEl.className = "site-search-row-desc";
+        appendHighlighted(descEl, entry.description, currentQuery);
+        mainEl.append(titleEl, descEl);
+
+        const badge = document.createElement("span");
+        badge.className = "site-search-row-badge";
+        badge.textContent = entry.badge;
+
+        const arrow = document.createElement("span");
+        arrow.className = "material-symbols-outlined text-[16px] site-search-row-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "arrow_forward";
+
+        row.append(icon, mainEl, badge, arrow);
+        row.addEventListener("pointerenter", () => {
+          if (activeIndex !== idx) setActiveIndex(idx, false);
+        });
+        return row;
+      };
+
+      const setActiveIndex = (idx: number, scroll = true) => {
+        activeIndex = idx;
+        listbox.querySelectorAll<HTMLElement>(".site-search-row").forEach((row, i) => {
+          row.setAttribute("aria-selected", String(i === idx));
+        });
+        const active = idx >= 0 ? listbox.querySelector<HTMLElement>(`#site-search-opt-${idx}`) : null;
+        if (active) {
+          input.setAttribute("aria-activedescendant", active.id);
+          if (scroll) active.scrollIntoView({ block: "nearest" });
+        } else {
+          input.removeAttribute("aria-activedescendant");
+        }
+      };
+
+      const render = () => {
+        const trimmed = query.trim();
+        const hasQuery = trimmed.length > 0;
+        clearBtn.hidden = !hasQuery;
+        kbdHint.classList.toggle("is-hidden", hasQuery);
+        input.setAttribute("aria-expanded", String(isOpen));
+
+        if (indexError && !payload) {
+          emptyExtras.hidden = true;
+          promo.classList.add("hidden");
+          main.classList.remove("sm:col-span-8");
+          main.classList.add("sm:col-span-12");
+          listbox.replaceChildren();
+          heading.textContent = "";
+          status.textContent = "";
+          message.hidden = false;
+          message.replaceChildren(makeMessage("info", copy.unavailable));
+          return;
+        }
+        if (!payload) {
+          emptyExtras.hidden = true;
+          promo.classList.add("hidden");
+          main.classList.remove("sm:col-span-8");
+          main.classList.add("sm:col-span-12");
+          listbox.replaceChildren();
+          heading.textContent = "";
+          status.textContent = copy.loading;
+          message.hidden = false;
+          message.replaceChildren(makeMessage("search", copy.loading));
+          return;
+        }
+
+        message.hidden = true;
+        message.replaceChildren();
+        const { rows, total } = filterEntries();
+        visibleResults = rows;
+        if (activeIndex >= rows.length) activeIndex = -1;
+        if (hasQuery && activeIndex < 0 && rows.length > 0) activeIndex = 0;
+
+        if (!hasQuery && activeCategory === "all") {
+          emptyExtras.hidden = false;
+          promo.classList.remove("hidden");
+          main.classList.remove("sm:col-span-12");
+          main.classList.add("sm:col-span-8");
+          layout.classList.remove("hidden");
+          heading.textContent = copy.quickJumpHeading;
+          status.textContent = copy.quickJumpHeading;
+        } else if (!hasQuery) {
+          emptyExtras.hidden = true;
+          promo.classList.add("hidden");
+          main.classList.remove("sm:col-span-8");
+          main.classList.add("sm:col-span-12");
+          layout.classList.remove("hidden");
+          const cat = tabCategory(activeCategory);
+          heading.textContent = cat.label;
+          status.textContent = copy.results(total);
+        } else {
+          emptyExtras.hidden = true;
+          promo.classList.add("hidden");
+          main.classList.remove("sm:col-span-8");
+          main.classList.add("sm:col-span-12");
+          layout.classList.remove("hidden");
+          heading.textContent = copy.results(total);
+          status.textContent = copy.results(total);
+        }
+
+        if (total === 0) {
+          listbox.replaceChildren();
+          if (hasQuery) {
+            layout.classList.add("hidden");
+            message.hidden = false;
+            message.replaceChildren(
+              makeMessage("search", copy.noResults(trimmed), copy.noResultsHint),
+            );
+          }
+          return;
+        }
+
+        listbox.replaceChildren();
+        rows.forEach((entry, idx) => {
+          listbox.append(renderRow(entry, idx, trimmed));
+        });
+        if (activeIndex >= 0) setActiveIndex(activeIndex, false);
+        else input.removeAttribute("aria-activedescendant");
+      };
+
+      const openPanel = () => {
+        if (!isOpen) {
+          isOpen = true;
+          root.dataset.open = "true";
+          popover.hidden = false;
+          shell.classList.add("is-open");
+          input.setAttribute("aria-expanded", "true");
+        }
+        if (!payload) {
+          render();
+          loadIndex().catch(() => {
+            /* rendered via indexError in catch */
+          });
+        } else {
+          render();
+        }
+      };
+
+      const closePanel = () => {
+        if (!isOpen) return;
+        isOpen = false;
+        delete root.dataset.open;
+        popover.hidden = true;
+        shell.classList.remove("is-open");
+        input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+        activeIndex = -1;
+      };
+
+      const cycleScope = () => {
+        if (!payload) return;
+        const idx = payload.categories.indexOf(activeCategory);
+        const next = payload.categories[(idx + 1) % payload.categories.length] ?? "all";
+        activeCategory = next;
+        activeIndex = -1;
+        updateTabsState();
+        updateScopeLabel();
+        render();
+      };
+
+      input.addEventListener("focus", openPanel);
+      input.addEventListener("click", openPanel);
+      input.addEventListener("input", () => {
+        query = input.value.slice(0, 80);
+        activeIndex = -1;
+        if (!isOpen) openPanel();
+        else if (!payload) loadIndex().catch(() => {});
+        else render();
+      });
+
+      input.addEventListener("keydown", (event) => {
+        // IME composition: let the input method consume every key (arrow keys,
+        // Escape, confirming Enter) until composition ends.
+        const legacyKeyCode = (event as unknown as { keyCode?: number }).keyCode;
+        if (event.isComposing || legacyKeyCode === 229) return;
+
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          if (!isOpen) openPanel();
+          if (!payload || visibleResults.length === 0) return;
+          const direction = event.key === "ArrowDown" ? 1 : -1;
+          const start = activeIndex < 0 ? (direction === 1 ? 0 : visibleResults.length - 1) : activeIndex;
+          const next = (start + direction + visibleResults.length) % visibleResults.length;
+          setActiveIndex(next);
+        } else if (event.key === "Enter") {
+          if (isOpen && activeIndex >= 0 && visibleResults[activeIndex]) {
+            event.preventDefault();
+            window.location.assign(visibleResults[activeIndex].href);
+          }
+        } else if (event.key === "Escape") {
+          if (isOpen) {
+            event.preventDefault();
+            closePanel();
+            input.blur();
+          }
+        }
+      });
+
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        query = "";
+        activeIndex = -1;
+        render();
+        input.focus();
+      });
+
+      scopeBtn.addEventListener("click", () => {
+        if (payload) {
+          cycleScope();
+        } else {
+          loadIndex()
+            .then(() => {
+              openPanel();
+              cycleScope();
+            })
+            .catch(() => {
+              openPanel();
+            });
+        }
+        input.focus();
+      });
+
+      closeBtn.addEventListener("click", () => {
+        closePanel();
+        input.focus();
+      });
+
+      trending.querySelectorAll<HTMLButtonElement>("[data-chip-query]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const chipQuery = chip.dataset.chipQuery ?? chip.textContent?.trim() ?? "";
+          input.value = chipQuery;
+          query = chipQuery;
+          activeCategory = "all";
+          activeIndex = -1;
+          if (!isOpen) openPanel();
+          else if (!payload) loadIndex().catch(() => {});
+          else render();
+          input.focus();
+        });
+      });
+
+      document.addEventListener("pointerdown", (event) => {
+        if (isOpen && !root.contains(event.target as Node)) closePanel();
+      });
+
+      root.addEventListener("focusout", (event) => {
+        const next = event.relatedTarget as Node | null;
+        if (isOpen && next && !root.contains(next)) closePanel();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (
+          !(event.metaKey || event.ctrlKey) ||
+          event.altKey ||
+          event.shiftKey ||
+          event.key.toLowerCase() !== "k"
+        ) {
+          return;
+        }
+        const target = event.target as HTMLElement | null;
+        if (
+          target &&
+          (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+        ) {
+          return;
+        }
+        event.preventDefault();
+        input.focus();
+        openPanel();
+      });
+
+      updateScopeLabel();
+    }
+  }
+</script>

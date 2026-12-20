@@ -1,4 +1,5 @@
-/** The 9 main tabs (PRD §4) — single source for header/footer/home tiles/mobile drawer.
+/** The main portal tabs (PRD §4) — single source for header/footer/home tiles/mobile
+ * drawer.
  * S17-1: the optional `menu` on a tab drives the header mega menu (desktop hover panel)
  * and the mobile drawer accordion from this ONE config. Every href is a real route
  * (verified against sitemap.xml.ts + the live API slugs, 2026-11-22). A tab without

@@ -1,7 +1,9 @@
 ---
 /**
- * Site header — home design §4 (Epic 2.1 re-skin, D11): mandala logo, 9 tabs
- * (active = primary-container chip), Talk-to-Astrologer CTA, mobile drawer.
+ * Site header — home design §4 (Epic 2.1 re-skin, D11): the 10-tab mega nav
+ * (active = primary-container chip) and mobile drawer. The brand wordmark and
+ * Talk-to-Astrologer CTA live in UtilityBar above this header, so the nav row
+ * owns the full width.
  *
  * S17-1 mega menu: tabs with a `menu` config in data/navigation.ts (the one
  * source) render a hover mega panel on desktop — gated to ≥1280px on
@@ -10,8 +12,9 @@
  * dropdowns: anchored to their tab and sized to their sub-categories (owner
  * tweak 2026-11-22), JS-clamped inside the viewport. Panel = design-system
  * Level-3 popover (hairline border, deep warm shadow, gold top hairline)
- * re-mapped to the site tokens. Desktop triggers carry no chevron: the 9-tab
- * row is already width-bound at the 1280px entry point.
+ * re-mapped to the site tokens. Desktop triggers carry no chevron: the tab
+ * row sits centred at the 1280px entry point with an equal 16px gap (Sally
+ * spacing pass) between every tab.
  *
  * S24: withLang() (lib/i18n.ts) keeps EVERY twin route in the visitor's
  * language — on /hi pages all tab/mega/drawer hrefs carry the /hi prefix and
@@ -23,7 +26,7 @@
  */
 import { NAV_TABS, withLang } from "../data/navigation";
 import type { Lang } from "../lib/i18n";
-import { BRAND_TAGLINE, HEADER } from "../lib/i18n/chrome";
+import { HEADER } from "../lib/i18n/chrome";
 
 interface Props {
   currentPath?: string;
@@ -41,34 +44,11 @@ const isActive = (href: string) =>
 const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
 ---
 
-<header class:list={["chrome-reset sticky top-0 z-40 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-sm border-b border-light-outline-variant/60 dark:border-dark-outline-variant/40", {"site-header-vastu": NAV_TABS.length >= 10}]}>
-  <div class="site-header-inner max-w-7xl mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between">
-    <!-- Brand & logo. Accessible name includes the visible brand + tagline
-         (axe label-content-name-mismatch: the name must contain the visible
-         text — the tagline flips to Hindi on /hi pages). -->
-    <a
-      href={hp("/")}
-      class="flex items-center gap-2.5 group"
-      aria-label={hi
-        ? `Vyotish ${BRAND_TAGLINE[lang]} — मुख्य पृष्ठ`
-        : `Vyotish ${BRAND_TAGLINE[lang]} — home`}
-    >
-      <div class="w-9 h-9 rounded-lg bg-light-primary dark:bg-dark-primary flex items-center justify-center text-light-on-primary dark:text-dark-on-primary shadow-xs">
-        <!-- Jyotish Vedic Mandala Symbol -->
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"></circle>
-          <polygon points="12 3 15 12 21 12 16 15 18 21 12 17 6 21 8 15 3 12 9 12 12 3"></polygon>
-        </svg>
-      </div>
-      <div>
-        <span class="font-display font-bold text-headline-sm text-light-on-surface dark:text-dark-on-surface block leading-tight">Vyotish</span>
-        <span class={`font-body text-label-sm tracking-wider uppercase text-light-primary dark:text-dark-primary font-medium block ${hi ? "hi-text" : ""}`}>{BRAND_TAGLINE[lang]}</span>
-      </div>
-    </a>
-
-    <!-- 9 main tabs (desktop mega menu; hover-capable pointers ≥ 1280px) -->
-    <nav class:list={["nav-mega font-title text-title-sm", { "nav-mega-vastu": NAV_TABS.length >= 10 }]} aria-label={t.mainNav}>
-      <ul class="flex items-center gap-1">
+<header class="chrome-reset sticky top-0 z-40 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-sm border-b border-light-outline-variant/60 dark:border-dark-outline-variant/40">
+  <div class="site-header-inner relative min-h-14 max-w-7xl mx-auto px-4 sm:px-8 py-2 flex items-center justify-center">
+    <!-- 10 main tabs (desktop mega menu; hover-capable pointers ≥ 1280px) -->
+    <nav class="nav-mega font-title text-title-sm" aria-label={t.mainNav}>
+      <ul class="flex items-center gap-4">
         {
           NAV_TABS.map((tab) => {
             const active = isActive(hp(tab.href));
@@ -76,7 +56,7 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
               tab.label === "Gemstones"
                 ? "text-light-outline dark:text-dark-outline hover:text-light-on-surface dark:hover:text-dark-on-surface relative"
                 : active
-                  ? "text-light-primary dark:text-dark-primary font-semibold bg-light-primary-container dark:bg-dark-primary-container"
+                  ? "text-light-primary dark:text-dark-on-primary-container font-semibold bg-light-primary-container dark:bg-dark-primary-container"
                   : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary";
             return (
               <li class="mm-item" data-mm>
@@ -125,16 +105,10 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
       </ul>
     </nav>
 
-    <!-- Primary action + mobile hamburger -->
-    <div class="flex items-center gap-3">
-      <a href={hp("/consultations")} class="hidden sm:inline-flex items-center justify-center gap-2 px-4 py-2 bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary rounded font-label text-label-md font-medium shadow-xs hover:opacity-95 transition-opacity">
-        <span class="material-symbols-outlined text-title-md">support_agent</span>
-        <span class={hi ? "hi-text" : undefined}>{t.cta}</span>
-      </a>
-      <button type="button" data-drawer-toggle data-label-open={t.openMenu} data-label-close={t.closeMenu} aria-label={t.openMenu} aria-expanded="false" aria-controls="mobile-drawer" class="nav-mobile-trigger p-2 rounded text-light-on-surface dark:text-dark-on-surface">
-        <span class="material-symbols-outlined text-headline-sm">menu</span>
-      </button>
-    </div>
+    <!-- Mobile hamburger (stays right-aligned while the desktop nav is centred) -->
+    <button type="button" data-drawer-toggle data-label-open={t.openMenu} data-label-close={t.closeMenu} aria-label={t.openMenu} aria-expanded="false" aria-controls="mobile-drawer" class="nav-mobile-trigger absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 p-2 rounded text-light-on-surface dark:text-dark-on-surface">
+      <span class="material-symbols-outlined text-headline-sm">menu</span>
+    </button>
   </div>
 
   <!-- Mobile drawer + accordion (hidden whenever the desktop mega menu is active) -->
@@ -284,18 +258,7 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
     padding: 18px 22px 20px;
   }
   .mm-group { flex: 0 0 auto; }
-  .nav-mega-vastu .nav-tab { padding-inline: 0.36rem; }
   .mm-cols-vastu { display: grid; grid-template-columns: repeat(3, minmax(160px,1fr)); }
-  @media (min-width: 1360px) and (hover: hover) and (pointer: fine) {
-    .site-header-vastu .site-header-inner { max-width: 1400px; gap: 12px; padding-inline: 24px; }
-    .site-header-vastu .site-header-inner > a, .site-header-vastu .site-header-inner > div:last-child { flex-shrink: 0; }
-    .site-header-vastu .site-header-inner > div:last-child a { white-space: nowrap; }
-  }
-  @media (min-width: 1280px) and (max-width: 1359px) and (hover: hover) and (pointer: fine) {
-    .site-header-vastu .nav-mega { display: none; }
-    .site-header-vastu button.nav-mobile-trigger { display: block !important; }
-    .site-header-vastu #mobile-drawer:not([hidden]) { display: block !important; }
-  }
   .mm-title {
     margin: 0 0 8px;
     font-family: var(--font-display);

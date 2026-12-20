@@ -1,38 +1,69 @@
 ---
 import type { Lang } from "../lib/i18n";
+import { withLang } from "../lib/i18n";
+import { BRAND_TAGLINE, HEADER, UTILITY } from "../lib/i18n/chrome";
+import SiteSearch from "./SiteSearch.astro";
+
 /**
- * Top utility bar (home design §4): precision guarantee, language switch,
- * light/dark toggle. Persists the choice (localStorage "vyotish-theme") and
- * toggles BOTH the .dark class (Tailwind) and data-theme (legacy tokens).
+ * Top utility bar (home design §4): brand wordmark, Talk-to-Astrologer CTA,
+ * language switch, light/dark toggle. Persists the choice (localStorage
+ * "vyotish-theme") and toggles BOTH the .dark class (Tailwind) and data-theme
+ * (legacy tokens).
  * S24: Base computes counterpart hrefs site-wide (lib/i18n.ts — every page
  * with a twin cross-links it; blog deep routes fall back to /hi/blog/).
  * Strings from lib/i18n/chrome.ts by page language.
  */
-import { UTILITY } from "../lib/i18n/chrome";
-
 interface Props {
   lang?: Lang;
+  /** Current pathname — keeps the brand/CTA links in the visitor's language. */
+  currentPath?: string;
   /** English counterpart href (used when the page is Hindi). */
   enHref?: string;
   /** Hindi counterpart href (used when the page is English). */
   hiHref?: string;
-  vastu?: boolean;
 }
-const { lang = "en", enHref = "/", hiHref = "/hi/", vastu = false } = Astro.props;
+const { lang = "en", currentPath = "/", enHref = "/", hiHref = "/hi/" } = Astro.props;
 const t = UTILITY[lang];
+const brandT = HEADER[lang];
+const hi = lang === "hi";
+const lp = (href: string) => withLang(href, currentPath);
 ---
 
 <aside class="chrome-reset bg-light-surface-variant dark:bg-dark-surface-variant border-b border-light-outline-variant/60 dark:border-dark-outline-variant/40 py-2 px-4 sm:px-8">
-  <div class="max-w-7xl mx-auto flex items-center justify-between">
-    {!vastu&&<div class="hidden min-[480px]:flex items-center gap-4 text-light-outline dark:text-dark-outline">
-      <span class="inline-flex items-center gap-1 font-body text-body-sm">
-        <span class="material-symbols-outlined text-title-md text-accent">auto_awesome</span>
-        {t.precision}
-      </span>
-      <span class="hidden md:inline text-light-outline font-body text-body-sm">|</span>
-      <span class="hidden md:inline font-body text-body-sm">{t.calc}</span>
-    </div>}
-    <div class="ml-auto flex items-center gap-4">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)_minmax(0,1fr)] xl:gap-3">
+    <!-- Brand & logo, moved above the nav header so the 10-tab mega menu has room. -->
+    <a
+      href={lp("/")}
+      class="flex items-center gap-2.5 group min-w-0"
+      aria-label={hi
+        ? `Vyotish ${BRAND_TAGLINE[lang]} — मुख्य पृष्ठ`
+        : `Vyotish ${BRAND_TAGLINE[lang]} — home`}
+    >
+      <div class="w-9 h-9 shrink-0 rounded-lg bg-light-primary dark:bg-dark-primary flex items-center justify-center text-light-on-primary dark:text-dark-on-primary shadow-xs">
+        <!-- Jyotish Vedic Mandala Symbol -->
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polygon points="12 3 15 12 21 12 16 15 18 21 12 17 6 21 8 15 3 12 9 12 12 3"></polygon>
+        </svg>
+      </div>
+      <div>
+        <span class="font-display font-bold text-headline-sm text-light-on-surface dark:text-dark-on-surface block leading-tight">Vyotish</span>
+        <span class={`font-body text-label-sm tracking-wider uppercase text-light-primary dark:text-dark-primary font-medium hidden md:block ${hi ? "hi-text" : ""}`}>{BRAND_TAGLINE[lang]}</span>
+      </div>
+    </a>
+
+    <!-- Top-nav search (Sally / Stitch design): full row on small screens, centered on xl. -->
+    <div class="order-last w-full xl:order-none xl:w-full xl:max-w-[460px] xl:justify-self-center">
+      <SiteSearch lang={lang} />
+    </div>
+
+    <div class="ml-auto flex items-center gap-2 md:gap-4 xl:ml-0 xl:justify-self-end">
+      <!-- Primary action, moved next to the language/theme controls. -->
+      <a href={lp("/consultations")} class="hidden sm:inline-flex items-center justify-center gap-2 px-4 py-2 bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary rounded font-label text-label-md font-medium shadow-xs hover:opacity-95 transition-opacity">
+        <span class="material-symbols-outlined text-title-md">support_agent</span>
+        <span class={hi ? "hi-text" : undefined}>{brandT.cta}</span>
+      </a>
+
       <!-- Language Switcher. The ACTIVE language renders as a plain span
            (aria-current) — a javascript:void(0) link is both a fake link for
            AT and would be blocked once CSP ships (UX audit F5). Inactive one

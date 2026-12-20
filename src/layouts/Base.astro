@@ -233,7 +233,7 @@ const structuredData =
   </head>
   <body>
     <a class="skip-link" href="#main-content">{chromeT.skip}</a>
-    {chrome && <UtilityBar lang={pageLang} enHref={sw.en} hiHref={sw.hi} vastu={/^\/(?:hi\/)?vastu(?:\/|$)/.test(Astro.url.pathname)} />}
+    {chrome && <UtilityBar lang={pageLang} currentPath={Astro.url.pathname} enHref={sw.en} hiHref={sw.hi} />}
     {
       chrome && <Header currentPath={Astro.url.pathname} lang={pageLang} />
     }

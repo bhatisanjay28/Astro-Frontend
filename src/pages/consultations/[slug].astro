@@ -5,7 +5,9 @@ import BookingForm from "../../components/BookingForm.astro";
  * renders; the directory list is the source of truth, so unknown slugs at
  * build time simply don't generate a page — 404 via the static output).
  * S24: chrome strings from the dict; /hi twin renders Hindi chrome around the
- * same DB-served profile. */
+ * same DB-served profile.
+ * Sally / Stitch "Astrologer Detail View" integration (20 Dec 2026): D11
+ * tokens, two-column profile + sticky action panel, honest booking data. */
 import Base from "../../layouts/Base.astro";
 import { type ApiAstrologer, availabilityLabel, fetchAstrologers } from "../../lib/content";
 import { langFromPath, withLang } from "../../lib/i18n";
@@ -23,9 +25,11 @@ interface Props {
   astrologer: ApiAstrologer;
 }
 const { astrologer: a } = Astro.props;
-const t = CONSULT_SLUG[langFromPath(Astro.url.pathname)];
+const lang = langFromPath(Astro.url.pathname);
+const t = CONSULT_SLUG[lang];
 const here = Astro.url.pathname;
-const hi = langFromPath(here) === "hi";
+const hi = lang === "hi";
+const lp = (href: string) => withLang(href, here);
 // S24 — admin-authored Hindi title/about surface on the hi profile when set.
 const aTitle = hi && a.title_hi ? a.title_hi : a.title;
 const aAbout = hi && a.about_hi ? a.about_hi : a.about;
@@ -36,16 +40,24 @@ const initials = a.name
   .join("")
   .slice(0, 2)
   .toUpperCase();
+const expertise = a.expertise ?? [];
+const sessions = a.session_types ?? [];
+const availability = availabilityLabel(a, lang, t.availYes, t.availNo);
+const preferredWindows = [
+  { value: t.windowMorning, label: t.windowMorning },
+  { value: t.windowAfternoon, label: t.windowAfternoon },
+  { value: t.windowEvening, label: t.windowEvening },
+];
 // S35 AC6: a Hindi page whose row has no Hindi about/title uses the Hindi
 // template (fed by the name and list fields) — never the English text verbatim.
 const description =
   (hi && !a.about_hi ? "" : searchDescription(aAbout)) ||
-  t.descFallback(a.name, hi && !a.title_hi ? "" : aTitle || "", a.expertise.slice(0, 3).join(", "));
+  t.descFallback(a.name, hi && !a.title_hi ? "" : aTitle || "", expertise.slice(0, 3).join(", "));
 const url = canonicalUrl(here);
 // AUD-008 — localized BreadcrumbList via the Base prop (replaces the
 // hardcoded-EN inline script; breadcrumbLd prepends the localized Home root).
 const breadcrumbs: Crumb[] = [
-  { name: t.hub, path: withLang("/consultations", here) },
+  { name: t.hub, path: lp("/consultations") },
   { name: a.name, path: here },
 ];
 // S37 — stable @ids so other nodes can reference the profile.
@@ -69,96 +81,256 @@ const jsonLd = [
 ---
 
 <Base title={`${a.name}${aTitle ? ` — ${aTitle}` : ""}${t.titleSuffix}`} description={description} jsonLd={jsonLd} breadcrumbs={breadcrumbs}>
-  <section class="prof">
-    <nav class="crumbs" aria-label={t.crumbAria}>
-      <a href={withLang("/", here)}>{t.home}</a> › <a href={withLang("/consultations", here)}>{t.hub}</a> › <span aria-current="page">{a.name}</span>
-    </nav>
+  <section class:list={["chrome-reset profile-page bg-light-surface-variant dark:bg-dark-surface-variant text-light-on-surface dark:text-dark-on-surface", { "profile-hi": hi }]}>
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-8 md:py-10 flex flex-col gap-6">
+      <nav class="flex flex-wrap items-center gap-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-label={t.crumbAria}>
+        <a class="hover:text-light-primary dark:hover:text-dark-primary underline underline-offset-2" href={lp("/")}>{t.home}</a>
+        <span aria-hidden="true">›</span>
+        <a class="hover:text-light-primary dark:hover:text-dark-primary underline underline-offset-2" href={lp("/consultations")}>{t.hub}</a>
+        <span aria-hidden="true">›</span>
+        <span class="text-light-on-surface dark:text-dark-on-surface" aria-current="page">{a.name}</span>
+      </nav>
 
-    <div class="head">
-      <span class="badge">{initials}</span>
-      <div>
-        <h1>{a.name} <span class="hi-text">(ज्योतिषी)</span></h1>
-        {aTitle && <p class="title">{aTitle}</p>}
-      </div>
-      <span class={`avail ${a.is_available ? "on" : ""}`}>
-        <span class="dot" /> {availabilityLabel(a, hi ? "hi" : "en", t.availYes, t.availNo)}
-      </span>
-    </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div class="lg:col-span-8 flex flex-col gap-6">
+          <!-- Hero profile card -->
+          <article class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant p-5 sm:p-7 flex flex-col gap-5">
+            <header class="flex flex-wrap items-start justify-between gap-4">
+              <div class="flex items-center gap-4 min-w-0">
+                <div class="w-16 h-16 rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center font-headline text-headline-md font-bold shrink-0" aria-hidden="true">
+                  {initials}
+                </div>
+                <div class="flex flex-col gap-1 min-w-0">
+                  <h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {a.name}
+                  </h1>
+                  {
+                    aTitle && (
+                      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {aTitle}
+                      </p>
+                    )
+                  }
+                </div>
+              </div>
+              <span
+                class={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-sm font-semibold ${a.is_available
+                  ? "bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container"
+                  : "bg-light-surface-variant text-light-on-surface-variant dark:bg-dark-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant"}`}
+                role="status"
+              >
+                <span
+                  class={`w-2 h-2 rounded-full inline-block ${a.is_available ? "bg-success dark:bg-[var(--color-auspicious-text)]" : "bg-light-outline dark:bg-dark-outline"}`}
+                  aria-hidden="true"
+                />
+                <span>{availability}</span>
+              </span>
+            </header>
 
-    {aAbout && <p class="about">{aAbout}</p>}
+            <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div class="p-4 rounded-lg bg-light-surface-variant dark:bg-dark-surface-variant flex flex-col gap-1">
+                <dt class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.expK}</dt>
+                <dd class="font-title text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums">{t.yearsV(a.experience_years ?? null)}</dd>
+              </div>
+              <div class="p-4 rounded-lg bg-light-surface-variant dark:bg-dark-surface-variant flex flex-col gap-1">
+                <dt class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.langK}</dt>
+                <dd class="font-title text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface">{a.languages.length > 0 ? a.languages.join(", ") : t.dash}</dd>
+              </div>
+              <div class="p-4 rounded-lg bg-light-surface-variant dark:bg-dark-surface-variant flex flex-col gap-1">
+                <dt class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.methodK}</dt>
+                <dd class="font-title text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface">{t.methodV}</dd>
+              </div>
+            </dl>
+          </article>
 
-    <div class="facts">
-      <div class="fact"><span class="k">{t.expK}</span><span class="v">{t.yearsV(a.experience_years ?? null)}</span></div>
-      <div class="fact"><span class="k">{t.rateK}</span><span class="v">{t.rateV(a.rate_per_min)}</span></div>
-      <div class="fact">
-        <span class="k">{t.langK}</span>
-        <span class="v">{a.languages.length > 0 ? a.languages.join(", ") : t.dash}</span>
-      </div>
-    </div>
+          <!-- About & classical approach + expertise -->
+          {
+            (aAbout || expertise.length > 0) && (
+              <section class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant p-5 sm:p-7 flex flex-col gap-4">
+                <h2 class="font-headline text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface">{t.aboutH}</h2>
+                {aAbout && (
+                  <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed max-w-prose">
+                    {aAbout}
+                  </p>
+                )}
+                {expertise.length > 0 && (
+                  <div class="pt-1 flex flex-col gap-2">
+                    <h3 class="font-label text-label-sm font-semibold uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.expertiseH}</h3>
+                    <div class="flex flex-wrap gap-2">
+                      {expertise.map((item) => (
+                        <span class="px-3 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )
+          }
 
-    {
-      a.expertise.length > 0 && (
-        <div class="block">
-          <h2>{t.expertiseH}</h2>
-          <div class="tags">
-            {a.expertise.map((e) => (
-              <span class="tag">{e}</span>
-            ))}
-          </div>
+          <!-- Session types from the API -->
+          {
+            sessions.length > 0 && (
+              <section class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant p-5 sm:p-7 flex flex-col gap-4">
+                <h2 class="font-headline text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface">{t.sessionsH}</h2>
+                <ul class="flex flex-wrap gap-2">
+                  {sessions.map((s) => (
+                    <li class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                      <span>{s.type ?? t.sessionFallback}</span>
+                      {s.duration_min ? <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.minV(s.duration_min)}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
+          <!-- Prepare before your session -->
+          <section class="flex flex-col gap-3">
+            <h2 class="font-title text-title-lg font-semibold text-light-on-surface dark:text-dark-on-surface">{t.prepareH}</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+              <a class="group h-full rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-1.5 hover:border-light-primary dark:hover:border-dark-primary transition-colors" href={lp("/kundli")}>
+                <span class="flex items-center justify-between gap-2">
+                  <span class="font-title text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface">{t.prepareKundliTitle}</span>
+                  <span class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">arrow_forward</span>
+                </span>
+                <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.prepareKundliDesc}</span>
+              </a>
+              <a class="group h-full rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-1.5 hover:border-light-primary dark:hover:border-dark-primary transition-colors" href={lp("/matching")}>
+                <span class="flex items-center justify-between gap-2">
+                  <span class="font-title text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface">{t.prepareMatchingTitle}</span>
+                  <span class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">arrow_forward</span>
+                </span>
+                <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.prepareMatchingDesc}</span>
+              </a>
+            </div>
+          </section>
         </div>
-      )
-    }
 
-    {
-      a.session_types.length > 0 && (
-        <div class="block">
-          <h2>{t.sessionsH}</h2>
-          <ul class="sessions">
-            {a.session_types.map((s) => (
-              <li>
-                {s.type ?? t.sessionFallback}
-                {s.duration_min ? t.minV(s.duration_min) : ""}
-              </li>
-            ))}
-          </ul>
+        <!-- Sticky action panel -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-28">
+          <article class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant p-5 sm:p-6 flex flex-col gap-5">
+            <header class="flex items-baseline justify-between gap-3 pb-4 border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="font-title text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">{t.rateV(a.rate_per_min)}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm font-semibold text-center">{t.noAdvance}</span>
+            </header>
+
+            <div class="flex flex-col gap-2">
+              <span class="font-label text-label-md font-semibold text-light-on-surface dark:text-dark-on-surface">{t.prefWindowH}</span>
+              <div class="flex flex-col gap-2" data-pref-slots>
+                {
+                  preferredWindows.map((window) => (
+                    <button
+                      type="button"
+                      class="pref-slot w-full text-left px-4 py-2.5 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface hover:bg-light-surface-variant dark:hover:bg-dark-surface-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md flex items-center justify-between gap-3 transition-colors"
+                      data-pref-time={window.value}
+                      aria-pressed="false"
+                    >
+                      <span>{window.label}</span>
+                      <span class="material-symbols-outlined text-[17px] pref-slot-icon text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">schedule</span>
+                    </button>
+                  ))
+                }
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.prefWindowNote}</p>
+            </div>
+
+            <footer class="flex flex-col gap-3 pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <a class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg font-semibold hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2" href="#book">
+                {t.submitLabel}
+              </a>
+              <a class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg font-semibold hover:border-light-primary dark:hover:border-dark-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2" href={lp("/consultations")}>
+                {t.ctaAll}
+              </a>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-center text-balance">
+                {t.responseNote}
+              </p>
+            </footer>
+          </article>
+        </aside>
+      </div>
+
+      <!-- Real booking form (existing POST flow, unchanged) -->
+      <section class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant p-5 sm:p-7 flex flex-col gap-4">
+        <h2 class="font-headline text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface">{t.requestH(a.name)}</h2>
+        <div class="max-w-3xl">
+          <BookingForm kind="consultation" slug={a.slug} subjectLabel={t.subjectLabel} submitLabel={t.submitLabel} />
         </div>
-      )
-    }
+      </section>
 
-    <h2>{t.requestH(a.name)}</h2>
-    <div class="formpanel">
-      <BookingForm kind="consultation" slug={a.slug} subjectLabel={t.subjectLabel} submitLabel={t.submitLabel} />
+      <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        {t.finePre}<a class="text-light-primary dark:text-dark-primary underline underline-offset-2" href={lp("/consultations")}>{t.fineLink}</a>{t.finePost}
+      </p>
     </div>
-
-    <p class="fine">{t.finePre}<a href={withLang("/consultations", here)}>{t.fineLink}</a>{t.finePost}</p>
   </section>
 </Base>
 
+<script>
+  // Preferred-time quick-pick fills the real booking form's preferred time.
+  // Sync both ways so clearing/editing #bk-time or resetting the form updates
+  // the pressed state; clicking the active window toggles it off.
+  document.querySelectorAll<HTMLElement>("[data-pref-slots] .pref-slot").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = document.querySelector<HTMLInputElement>("#bk-time");
+      const value = button.getAttribute("data-pref-time") ?? "";
+      const wasActive = button.getAttribute("aria-pressed") === "true";
+      const nextValue = wasActive ? "" : value;
+      document.querySelectorAll<HTMLElement>("[data-pref-slots] .pref-slot").forEach((other) => {
+        const active = other === button && !wasActive;
+        other.setAttribute("aria-pressed", String(active));
+        const icon = other.querySelector<HTMLElement>(".pref-slot-icon");
+        if (icon) icon.textContent = active ? "check_circle" : "schedule";
+      });
+      if (input) {
+        input.value = nextValue;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+  });
+
+  const timeInput = document.querySelector<HTMLInputElement>("#bk-time");
+  const bookingForm = timeInput?.closest<HTMLFormElement>("form[data-booking-endpoint]");
+  const syncSlotsFromInput = () => {
+    const current = timeInput?.value.trim() ?? "";
+    document.querySelectorAll<HTMLElement>("[data-pref-slots] .pref-slot").forEach((button) => {
+      const active =
+        current.length > 0 && current === (button.getAttribute("data-pref-time") ?? "").trim();
+      button.setAttribute("aria-pressed", String(active));
+      const icon = button.querySelector<HTMLElement>(".pref-slot-icon");
+      if (icon) icon.textContent = active ? "check_circle" : "schedule";
+    });
+  };
+  timeInput?.addEventListener("input", syncSlotsFromInput);
+  bookingForm?.addEventListener("reset", () => {
+    window.setTimeout(syncSlotsFromInput, 0);
+  });
+</script>
+
 <style>
-  .prof { max-width: 860px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); }
-  .crumbs { color: var(--text-dim); font-size: 13px; }
-  .crumbs a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
-  .head { display: flex; gap: var(--space-4); align-items: center; margin-top: var(--space-4); flex-wrap: wrap; }
-  .badge { width: 64px; height: 64px; border-radius: 999px; background: var(--gold); color: var(--color-on-primary); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 21px; flex-shrink: 0; }
-  h1 { font-family: var(--font-display); color: var(--ivory); font-size: clamp(24px, 4.5vw, 34px); }
-  .hi-text { color: var(--text-dim); font-size: 0.7em; }
-  .title { color: var(--text-dim); font-size: 14px; margin-top: 2px; }
-  .avail { color: var(--text-dim); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
-  .avail.on { color: #7fce9d; }
-  .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--text-dim); display: inline-block; }
-  .avail.on .dot { background: #7fce9d; }
-  .about { color: var(--text-muted); font-size: 14.5px; line-height: 1.7; margin-top: var(--space-4); max-width: 720px; }
-  .facts { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-top: var(--space-5); }
-  .fact { background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-3) var(--space-4); }
-  .fact .k { font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); display: block; }
-  .fact .v { font-family: var(--font-display); font-size: 16px; color: var(--ivory); margin-top: 2px; }
-  .block { margin-top: var(--space-5); }
-  h2 { font-family: var(--font-display); color: var(--gold); font-size: 18px; margin: var(--space-6) 0 var(--space-3); }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag { font-size: 11.5px; color: var(--text-dim); border: 1px solid var(--color-border); border-radius: 999px; padding: 2px 9px; }
-  .sessions { margin: 0; padding-left: 18px; color: var(--text-muted); font-size: 13.5px; line-height: 1.9; }
-  .note { color: var(--text-faint); font-size: 12.5px; margin-top: var(--space-5); }
-  .formpanel { background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-5); }
-  .fine { color: var(--text-faint); font-size: 12.5px; margin-top: var(--space-6); }
-  .fine a { color: var(--gold); }
+  .profile-hi :global(.font-headline),
+  .profile-hi :global(.font-title),
+  .profile-hi :global(.font-body),
+  .profile-hi :global(.font-label) {
+    font-family: "Noto Sans Devanagari", var(--font-body);
+  }
+  :global(#book) {
+    scroll-margin-top: 6.5rem;
+  }
+  .pref-slot[aria-pressed="true"] {
+    border-color: var(--color-light-primary);
+    background: var(--color-light-secondary-container);
+    color: var(--color-light-on-secondary-container);
+  }
+  .pref-slot[aria-pressed="true"] .pref-slot-icon {
+    color: var(--color-light-primary);
+  }
+  :global([data-theme="dark"]) .pref-slot[aria-pressed="true"] {
+    border-color: var(--color-dark-primary);
+    background: var(--color-dark-primary-container);
+    color: var(--color-dark-on-primary-container);
+  }
+  :global([data-theme="dark"]) .pref-slot[aria-pressed="true"] .pref-slot-icon {
+    color: var(--color-dark-primary);
+  }
 </style>

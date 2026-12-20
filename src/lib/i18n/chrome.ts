@@ -5,26 +5,19 @@
  */
 import type { Lang } from "../i18n";
 
-/** UtilityBar: precision line, switcher labels, theme toggle. */
-export const UTILITY: Record<
-  Lang,
-  { precision: string; calc: string; themeTitle: string; themeAria: string }
-> = {
+/** UtilityBar: switcher labels, theme toggle. */
+export const UTILITY: Record<Lang, { themeTitle: string; themeAria: string }> = {
   en: {
-    precision: "astronomy-engine & Lahiri Ayanamsha precision computation",
-    calc: "Calculated from local sunrise & true astronomical coordinates",
     themeTitle: "Toggle Light/Dark Theme",
     themeAria: "Toggle Theme",
   },
   hi: {
-    precision: "astronomy-engine व लहरी अयनांश आधारित सुस्पष्ट गणना",
-    calc: "स्थानीय सूर्योदय व वास्तविक खगोलीय निर्देशांकों से गणना",
     themeTitle: "प्रकाश/गहरी थीम बदलें",
     themeAria: "थीम बदलें",
   },
 };
 
-/** Header: talk CTA, drawer a11y labels. */
+/** Header: drawer a11y labels (+ Talk CTA used by UtilityBar). */
 export const HEADER: Record<
   Lang,
   {

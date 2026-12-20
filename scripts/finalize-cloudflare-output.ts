@@ -116,6 +116,8 @@ await Bun.write(`${root}/_routes.json`, JSON.stringify({
     "/manifest.webmanifest",
     "/robots.txt",
     "/turnstile.js",
+    "/search-index-en.json",
+    "/search-index-hi.json",
   ],
 }, null, 2));
 
@@ -128,6 +130,7 @@ const staticHtml = format({
 });
 const brandAsset = format({ "Cache-Control": "public, max-age=604800" });
 const dayLong = format({ "Cache-Control": "public, max-age=86400" });
+const searchIndexCache = format({ "Cache-Control": "public, max-age=3600" });
 const siteFont = (await readdir("public/fonts")).find((name) => /^material-symbols-site-.*\.woff2$/.test(name));
 if (!siteFont) throw new Error("The versioned Material Symbols subset is missing");
 await Bun.write(`${root}/_headers`, [
@@ -143,4 +146,6 @@ await Bun.write(`${root}/_headers`, [
   `/apple-touch-icon.png\n${brandAsset}`,
   `/manifest.webmanifest\n${dayLong}`,
   `/turnstile.js\n${dayLong}`,
+  `/search-index-en.json\n${searchIndexCache}`,
+  `/search-index-hi.json\n${searchIndexCache}`,
 ].join("\n\n") + "\n");
