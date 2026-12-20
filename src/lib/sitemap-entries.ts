@@ -49,6 +49,7 @@ import {
 import { PERIOD_LABEL } from "./horoscope-l10n";
 import { hiPathOf, type Lang } from "./i18n";
 import { SITEMAP_PATH_LABELS, SITEMAP_TOOL_LABELS } from "./i18n/sitemap-page";
+import { fetchVastuPage, fetchVastuRelease, VASTU_ENABLED, VASTU_PATHS } from "./vastu";
 import { canonicalPairs, ZODIAC_SIGNS } from "./zodiac-signs";
 
 /** Section of the HTML sitemap an entry renders under. */
@@ -238,6 +239,28 @@ export async function buildSitemapEntries(now: Date = new Date()): Promise<Sitem
     pushPair(path, group, meta.en, meta.hi, lm, lm);
   }
 
+  if (VASTU_ENABLED) {
+    const slugs = ["home", ...VASTU_PATHS.filter((p) => !p.startsWith("tools/"))];
+    const localized = await Promise.all(
+      slugs.map(async (slug) => ({
+        slug,
+        en: await fetchVastuPage(slug, "en"),
+        hi: await fetchVastuPage(slug, "hi"),
+      })),
+    );
+    for (const entry of localized) {
+      if (entry.en && entry.hi)
+        pushPair(
+          entry.slug === "home" ? "/vastu" : "/vastu/" + entry.slug,
+          "pages",
+          entry.en.title,
+          entry.hi.title,
+        );
+    }
+    pushPair("/vastu/tools/direction", "tools", "Vastu direction finder", "वास्तु दिशा ज्ञात करें");
+    if (await fetchVastuRelease())
+      pushPair("/vastu/tools/checklist", "tools", "Vastu room checklist", "वास्तु कक्ष जाँच सूची");
+  }
   // S34: gemstones is noindex until the store URL is set — the same condition
   // src/pages/gemstones.astro uses, so an indexable page is never left out.
   if (settings?.gemstones_site_url) {

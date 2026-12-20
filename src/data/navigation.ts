@@ -217,6 +217,62 @@ export const NAV_TABS: NavTab[] = [
       },
     ],
   },
+  ...(import.meta.env?.PUBLIC_VASTU_ENABLED === "true"
+    ? [
+        {
+          label: "Vastu",
+          label_hi: "वास्तु",
+          href: "/vastu",
+          description: "Traditional planning and property consultation",
+          description_hi: "पारंपरिक नियोजन और संपत्ति परामर्श",
+          icon: "home",
+          menu: [
+            {
+              title: "Residential Vastu",
+              title_hi: "आवासीय वास्तु",
+              links: [{ label: "Homes and flats", hi: "घर और फ्लैट", href: "/vastu/residential" }],
+            },
+            {
+              title: "Industrial Vastu",
+              title_hi: "औद्योगिक वास्तु",
+              links: [
+                {
+                  label: "Factories and warehouses",
+                  hi: "कारखाने और गोदाम",
+                  href: "/vastu/industrial",
+                },
+              ],
+            },
+            {
+              title: "Office & Shop Vastu",
+              title_hi: "कार्यालय एवं दुकान वास्तु",
+              links: [{ label: "Workplace review", hi: "कार्यस्थल समीक्षा", href: "/vastu/office" }],
+            },
+            {
+              title: "Free Vastu Tools",
+              title_hi: "निःशुल्क वास्तु उपकरण",
+              links: [
+                { label: "Direction finder", hi: "दिशा ज्ञात करें", href: "/vastu/tools/direction" },
+                { label: "Room checklist", hi: "कक्ष जाँच सूची", href: "/vastu/tools/checklist" },
+              ],
+            },
+            {
+              title: "Learn Vastu",
+              title_hi: "वास्तु सीखें",
+              links: [
+                { label: "Traditional concepts", hi: "पारंपरिक अवधारणाएँ", href: "/vastu/learn" },
+                { label: "Griha Pravesh Muhurat", hi: "गृह प्रवेश मुहूर्त", href: "/muhurat#finder-h" },
+              ],
+            },
+            {
+              title: "Book a Consultation",
+              title_hi: "परामर्श का अनुरोध",
+              links: [{ label: "Vastu enquiry", hi: "वास्तु परामर्श", href: "/vastu/consultation" }],
+            },
+          ],
+        },
+      ]
+    : []),
   {
     label: "Astrology",
     label_hi: "ज्योतिष",

@@ -1,0 +1,7 @@
+---
+import Page from "../../components/pages/VastuPage.astro";
+import { VASTU_PATHS, type VastuPath } from "../../lib/vastu";
+export function getStaticPaths(){return VASTU_PATHS.map(path=>({params:{path},props:{path}}));}
+const {path}=Astro.props as {path:VastuPath};
+---
+<Page path={path} />

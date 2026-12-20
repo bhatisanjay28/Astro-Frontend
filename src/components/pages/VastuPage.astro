@@ -1,0 +1,173 @@
+---
+import Base from "../../layouts/Base.astro";
+import BookingForm from "../BookingForm.astro";
+import { langFromPath, withLang } from "../../lib/i18n";
+import { fetchVastuCatalog, fetchVastuPage, fetchVastuRelease, VASTU_ENABLED, VASTU_SEO, type VastuPath } from "../../lib/vastu";
+
+interface Props { path: VastuPath }
+const {path}=Astro.props;
+const lang=langFromPath(Astro.url.pathname);
+const hi=lang==="hi";
+const tool=path==="tools/direction"||path==="tools/checklist";
+const [page,catalog,twin,release]=await Promise.all([
+  tool ? null : fetchVastuPage(path,lang),
+  path==="tools/checklist" ? fetchVastuCatalog() : null,
+  tool ? null : fetchVastuPage(path,hi?"en":"hi"),
+  path==="tools/checklist" ? fetchVastuRelease() : null,
+]);
+const title=page?.title ?? (path==="tools/direction" ? (hi?"दिशा ज्ञात करें":"Direction finder") :
+  path==="tools/checklist" ? (hi?"कक्ष जाँच सूची":"Room checklist") : hi?"वास्तु":"Vastu");
+const label=(en:string,hindi:string)=>hi?hindi:en;
+const url=(href:string)=>withLang(href,Astro.url.pathname);
+const notice=label("Traditional guidance cannot guarantee health, prosperity, safety or business results. Building, structural, electrical, fire and industrial decisions require qualified professionals and applicable rules.","पारंपरिक मार्गदर्शन स्वास्थ्य, समृद्धि, सुरक्षा या व्यापारिक परिणामों की गारंटी नहीं देता। भवन, संरचना, विद्युत, अग्नि सुरक्षा और औद्योगिक निर्णयों के लिए योग्य विशेषज्ञ और लागू नियम आवश्यक हैं।");
+---
+<Base title={VASTU_SEO[path][lang].title} description={VASTU_SEO[path][lang].description} noindex={!VASTU_ENABLED||(!tool&&(!page||!twin))||(path==="tools/checklist"&&!release)}>
+  <section class="vastu-page">
+    <nav aria-label={label("Breadcrumb","मार्ग")} class="crumb"><a href={url("/")}>{label("Home","मुख्य पृष्ठ")}</a> / {path==="home"?label("Vastu","वास्तु"):<a href={url("/vastu/")}>{label("Vastu","वास्तु")}</a>}</nav>
+    <div class="hero">
+      <h1 class={hi?"hi-text":undefined}>{title}</h1>
+      {page && <p>{page.description}</p>}
+      {path==="home"&&page&&<a class="primary" href={url("/vastu/tools/direction/")}>{label("Find your direction","दिशा ज्ञात करें")}</a>}
+    </div>
+    {page && <div class:list={["sections",{"cards":path==="home"||path==="tools"}]}>
+      {page.sections.map(section=><article class="panel">
+        <h2>{section.title}</h2><p>{section.text}</p>
+        {section.href?.startsWith("/")&&!section.href.startsWith("//")&&<a href={url(section.href)} aria-label={`${label("Explore","देखें")} ${section.title}`}>{label("Explore","देखें")} <span aria-hidden="true">→</span></a>}
+        {section.sources?.length&&<ul>{section.sources.filter(s=>s.url.startsWith("https://")).map(s=><li><a href={s.url} rel="noopener noreferrer">{s.title}</a></li>)}</ul>}
+      </article>)}
+    </div>}
+    {!page&&!tool&&<p class="notice" role="status">{label("Vastu content is currently unavailable.","वास्तु सामग्री अभी उपलब्ध नहीं है।")}</p>}
+    {path==="tools/direction"&&<article class="panel tool">
+      <p>{label("Measure from a known north reference. Enter uncertainty if known; do not assume a magnetic reading is true north.","ज्ञात उत्तर संदर्भ से मापन करें। अनिश्चितता ज्ञात होने पर दें; चुंबकीय उत्तर को वास्तविक उत्तर न मानें।")}</p>
+      <svg class="compass" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+        <circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-width="2" />
+        <circle cx="100" cy="100" r="52" fill="none" stroke="currentColor" stroke-opacity=".3" />
+        <path d="M100 24v14M100 162v14M24 100h14M162 100h14M46 46l10 10M144 144l10 10M46 154l10-10M144 56l10-10" stroke="currentColor" stroke-width="2" fill="none" />
+        <g fill="currentColor" text-anchor="middle" font-size="11"><text x="100" y="18">N</text><text x="182" y="104">E</text><text x="100" y="192">S</text><text x="18" y="104">W</text></g>
+        <g data-compass-needle visibility="hidden"><path d="M100 43 91 100 100 92 109 100Z" fill="currentColor"/><path d="M100 157 91 100 100 108 109 100Z" fill="currentColor" opacity=".35"/></g>
+        <circle cx="100" cy="100" r="4" fill="currentColor" />
+      </svg>
+      <form data-vastu-tool="direction" class="formgrid">
+        <label>{label("North reference","उत्तर संदर्भ")} *<select name="reference" required><option value="true">{label("True north","वास्तविक उत्तर")}</option><option value="magnetic">{label("Magnetic north","चुंबकीय उत्तर")}</option><option value="unknown">{label("Unknown","अज्ञात")}</option></select></label>
+        <label>{label("Bearing (degrees)","कोण (डिग्री)")} *<input name="bearing" type="number" min="0" max="359.9999" step="any" required inputmode="decimal"/></label>
+        <label>{label("Uncertainty (degrees, optional)","अनिश्चितता (डिग्री, वैकल्पिक)")}<input name="uncertainty" type="number" min="0" max="180" step="any" inputmode="decimal"/></label>
+        <label data-declination hidden>{label("Declination east-positive (degrees, optional)","चुंबकीय विचलन पूर्व-धनात्मक (डिग्री, वैकल्पिक)")}<input name="declination" type="number" min="-180" max="180" step="any" inputmode="decimal"/></label>
+        <label>{label("Compass divisions","दिशा विभाजन")}<select name="model"><option value="compass8">{label("Eight directions","आठ दिशाएँ")}</option><option value="compass16">{label("Sixteen directions","सोलह दिशाएँ")}</option></select></label>
+        <button class="primary" type="submit">{label("Find direction","दिशा ज्ञात करें")}</button>
+      </form>
+      <div class="result" data-vastu-result aria-live="polite"></div>
+    </article>}
+    {path==="tools/checklist"&&<article class="panel tool">
+      <p>{label("Record room directions from the centre of your unit. Only published rules are applied; missing evidence remains unassessed.","अपने स्थान के केंद्र से कक्ष की दिशा लिखें। केवल प्रकाशित नियम लागू होते हैं; अपर्याप्त प्रमाण वाले क्षेत्र का आकलन नहीं होगा।")}</p>
+      {catalog?<form data-vastu-tool="checklist" class="formgrid">
+        <label>{label("Property type","संपत्ति प्रकार")} *<select name="property_type" required>{catalog.property_types.filter(p=>p.slug==="residential").map(p=><option value={p.slug}>{hi?p.label_hi:p.label_en}</option>)}</select></label>
+        <label>{label("Scope","दायरा")} *<select name="scope"><option value="unit">{label("Unit","इकाई")}</option><option value="building">{label("Building","भवन")}</option></select></label>
+        <div class="room-list" data-rooms></div>
+        <template data-room-template>
+          <fieldset class="room">
+            <legend>{label("Room","कक्ष")}</legend>
+            <label>{label("Space","स्थान")}<select name="room_type">{catalog.space_types.filter(s=>!s.safety_sensitive).map(s=><option value={s.slug}>{hi?s.label_hi:s.label_en}</option>)}</select></label>
+            <label>{label("True bearing (degrees, optional)","वास्तविक दिशा कोण (वैकल्पिक)")}<input name="room_bearing" type="number" min="0" max="359.9999" step="any" inputmode="decimal"/></label>
+            <label>{label("Uncertainty (degrees, optional)","अनिश्चितता (डिग्री, वैकल्पिक)")}<input name="room_uncertainty" type="number" min="0" max="180" step="any" inputmode="decimal"/></label>
+            <button type="button" class="secondary" data-remove-room>{label("Remove room","कक्ष हटाएं")}</button>
+          </fieldset>
+        </template>
+        <button type="button" class="secondary" data-add-room>{label("Add room","कक्ष जोड़ें")}</button>
+        <button type="submit" class="primary">{label("Review rooms","कक्षों की समीक्षा करें")}</button>
+      </form>:<p class="notice">{label("The checklist catalog is unavailable.","कक्ष सूची अभी उपलब्ध नहीं है।")}</p>}
+      <div class="result" data-vastu-result aria-live="polite"></div>
+    </article>}
+    {path==="consultation"&&page&&VASTU_ENABLED&&<article class="panel"><BookingForm kind="consultation" vastu lang={lang} submitLabel={label("Send Vastu enquiry","वास्तु परामर्श अनुरोध भेजें")}/></article>}
+    <p class="notice">{notice}</p>
+  </section>
+</Base>
+<style>
+.vastu-page{max-width:1100px;margin:auto;padding:var(--space-6) var(--space-4) var(--space-8)}
+.crumb{font-size:14px;color:var(--text-muted);margin-bottom:var(--space-4)}
+.hero,.panel{border:1px solid var(--color-border-strong);border-radius:var(--radius-card);padding:clamp(16px,3vw,30px);background:var(--bg-raised)}
+.hero{margin-bottom:var(--space-4)}
+h1,h2{font-family:var(--font-display);color:var(--ivory);margin-bottom:var(--space-3)}
+h1{font-size:clamp(26px,4vw,42px)}h2{font-size:clamp(19px,2.5vw,25px)}
+p{line-height:1.7;color:var(--text-muted);margin:0 0 var(--space-3)}
+.sections{display:grid;gap:var(--space-4)}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.panel a,.crumb a{color:var(--gold);font-weight:600}.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:6px;font:inherit;cursor:pointer}
+.primary{background:var(--gold);color:var(--color-on-primary);border:1px solid var(--gold);font-weight:600}.secondary{background:transparent;color:var(--ivory);border:1px solid var(--color-border-strong)}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);max-width:780px}
+.formgrid label,.room label{display:grid;gap:6px;color:var(--ivory);font-weight:500}
+input,select{color:var(--ivory);background:var(--bg-raised);border:1px solid var(--color-border-strong);border-radius:5px;padding:10px;width:100%;min-height:44px;font:inherit}
+.room-list{grid-column:1/-1;display:grid;gap:12px}.room{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--color-border-strong);padding:14px}
+.room legend{font-weight:600}.result{margin-top:16px;overflow-wrap:anywhere}.notice{margin-top:20px;border-left:3px solid var(--gold);padding:12px;color:var(--text-muted)}
+.compass{display:block;margin:0 auto 20px;color:var(--gold);max-width:100%;height:auto}
+[hidden]{display:none!important}
+@media print{.vastu-page .crumb,.vastu-page .hero,.vastu-page form,.vastu-page button{display:none!important}.vastu-page .result{color:#181818}.vastu-page .panel{border:none;background:white}}
+@media(max-width:640px){.formgrid,.room{grid-template-columns:1fr}.primary,.secondary{width:100%}}
+</style>
+<script>
+  import { API_BASE } from "../../lib/content";
+  const hi=document.documentElement.lang==="hi";
+  const t=(en:string,hn:string)=>hi?hn:en;
+  const form=document.querySelector<HTMLFormElement>("[data-vastu-tool]");
+  const result=document.querySelector<HTMLElement>("[data-vastu-result]");
+  if(form&&result){
+    const reference=form.querySelector<HTMLSelectElement>("[name=reference]");
+    const declination=form.querySelector<HTMLElement>("[data-declination]");
+    const bearingField=form.querySelector<HTMLInputElement>("[name=bearing]");
+    const sync=()=>{if(declination)declination.hidden=reference?.value!=="magnetic";if(bearingField)bearingField.required=reference?.value!=="unknown";};
+    reference?.addEventListener("change",sync);sync();
+    const rooms=form.querySelector("[data-rooms]");
+    const template=form.querySelector<HTMLTemplateElement>("[data-room-template]");
+    const addRoom=()=>{if(rooms&&template&&rooms.children.length<100)rooms.append(template.content.cloneNode(true));};
+    form.querySelector("[data-add-room]")?.addEventListener("click",addRoom);
+    rooms?.addEventListener("click",e=>{if(e.target instanceof HTMLElement&&e.target.matches("[data-remove-room]")&&rooms.children.length>1)e.target.closest("fieldset")?.remove();});
+    addRoom();
+    const button=form.querySelector<HTMLButtonElement>("button[type=submit]");
+    const append=(tag:string,value:string)=>{const el=document.createElement(tag);el.textContent=value;result.append(el);return el;};
+    form.addEventListener("submit",async e=>{
+      e.preventDefault();if(!button||button.disabled)return;
+      const fd=new FormData(form);
+      const str=(key:string)=>String(fd.get(key)??"");
+      const num=(value:string)=>value===""?undefined:Number(value);
+      const direction=form.dataset.vastuTool==="direction";
+      const payload=direction?{model:str("model"),reference:str("reference"),bearing:num(str("bearing")),uncertainty:num(str("uncertainty")),...(str("reference")==="magnetic"?{declination:num(str("declination"))}:{})}:
+       {property_type:str("property_type"),scope:str("scope"),lang:hi?"hi":"en",floors:[{key:"floor-one",spaces:Array.from(form.querySelectorAll(".room")).map((room,i)=>{
+         const value=(name:string)=>(room.querySelector<HTMLInputElement|HTMLSelectElement>(`[name=${name}]`)?.value??"");
+         return {key:`room-${i+1}`,type:value("room_type"),direction:value("room_bearing")===""?null:{model:"compass8",reference:"true",bearing:num(value("room_bearing")),uncertainty:num(value("room_uncertainty"))}};
+       })}]};
+      button.disabled=true;result.replaceChildren();append("p",t("Checking…","जाँच जारी है…"));
+      try{
+        const response=await fetch(`${API_BASE}/api/v1/vastu/${direction?"direction":"evaluate"}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+        const json=await response.json();result.replaceChildren();
+        if(!response.ok){append("p",t("The requested check could not be completed. Review the inputs or try again later.","जाँच पूरी नहीं हुई। जानकारी जाँचें या बाद में प्रयास करें।"));return;}
+        const data=json.data;
+        window.vyTrack?.(direction?"vastu_direction_used":"vastu_checklist_completed", {});
+        if(direction){
+          append("h3",t("Direction result","दिशा परिणाम"));
+          const needle=document.querySelector("[data-compass-needle]");
+          if(needle){needle.setAttribute("visibility",data.true_bearing===null?"hidden":"visible");if(typeof data.true_bearing==="number")needle.setAttribute("transform",`rotate(${data.true_bearing} 100 100)`);}
+          append("p",data.true_bearing===null?t("North reference unknown","उत्तर संदर्भ अज्ञात"):`${t("True bearing","वास्तविक कोण")}: ${data.true_bearing}°`);
+          append("p",`${t("Possible sectors","संभावित दिशाएँ")}: ${data.candidates.join(", ")||"—"}`);
+          if(data.confidence!=="resolved")append("p",t("Measurement is uncertain. Confirm north and repeat the measurement.","मापन अनिश्चित है। उत्तर जाँचकर मापन दोहराएं।"));
+        }else{
+          const template=data.report_template;
+          const heading=template?.sections?.find((section:{key:string})=>section.key==="findings");
+          append("h3",(hi?heading?.hi:heading?.en)??t("Traditional observations","पारंपरिक अवलोकन"));
+          append("p",`${t("Rule version","नियम संस्करण")}: ${data.release_version} · ${t("Assessed","समीक्षित")}: ${data.assessed_count} / ${data.assessed_count+data.unassessed_count}`);
+          if(template)append("p",`${t("Report template version","रिपोर्ट प्रारूप संस्करण")}: ${template.version}`);
+          for(const finding of data.findings){
+            const choice=Array.from(form.querySelectorAll<HTMLSelectElement>("[name=room_type]")).find((_,index)=>`room-${index+1}`===finding.space_key);
+            append("h3",choice?.selectedOptions[0]?.textContent??finding.space_type);
+            if(!finding.observations.length)append("p",finding.status==="uncertain"?t("Measurement uncertain","मापन अनिश्चित"):t("No applicable published rule.","कोई लागू प्रकाशित नियम नहीं।"));
+            for(const obs of finding.observations){
+              append("p",obs.explanation);append("p",obs.practical);
+              for(const source of obs.sources){
+                if(typeof source.url==="string"&&source.url.startsWith("https://")){const a=document.createElement("a");a.href=source.url;a.textContent=`${source.title} ${source.locator}`;result.append(a,document.createElement("br"));}
+              }
+            }
+          }
+          const print=document.createElement("button");print.type="button";print.textContent=t("Print report","रिपोर्ट प्रिंट करें");print.addEventListener("click",()=>window.print());result.append(print);
+        }
+      }catch{result.replaceChildren();append("p",t("Service unavailable. Try again later.","सेवा उपलब्ध नहीं है। बाद में पुनः प्रयास करें।"));}
+      finally{button.disabled=false;}
+    });
+  }
+</script>
