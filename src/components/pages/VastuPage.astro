@@ -29,6 +29,10 @@ const notice=label("Traditional guidance cannot guarantee health, prosperity, sa
       {page && <p>{page.description}</p>}
       {path==="home"&&page&&<a class="primary" href={url("/vastu/tools/direction/")}>{label("Find your direction","दिशा ज्ञात करें")}</a>}
     </div>
+    {page&&(path==="home"||path==="residential")&&<figure class="plan-example">
+      <img src="/images/vastu/example-floor-plan.svg" width="960" height="640" loading="lazy" decoding="async" alt={label("Illustrative top-down apartment layout with rooms and furniture","कमरों और फर्नीचर के साथ ऊपर से देखा गया उदाहरणात्मक फ्लैट विन्यास")}/>
+      <figcaption>{label("Illustrative floor plan. Orientation and room locations are examples for understanding a layout.","उदाहरणात्मक तल योजना। दिशा और कक्षों की स्थिति केवल विन्यास समझने के उदाहरण हैं।")}</figcaption>
+    </figure>}
     {page && <div class:list={["sections",{"cards":path==="home"||path==="tools"}]}>
       {page.sections.map(section=><article class="panel">
         <h2>{section.title}</h2><p>{section.text}</p>
@@ -86,6 +90,7 @@ const notice=label("Traditional guidance cannot guarantee health, prosperity, sa
 .crumb{font-size:14px;color:var(--text-muted);margin-bottom:var(--space-4)}
 .hero,.panel{border:1px solid var(--color-border-strong);border-radius:var(--radius-card);padding:clamp(16px,3vw,30px);background:var(--bg-raised)}
 .hero{margin-bottom:var(--space-4)}
+.plan-example{max-width:820px;margin:0 auto var(--space-4);border:1px solid var(--color-border-strong);border-radius:var(--radius-card);overflow:hidden;background:var(--bg-raised)}.plan-example img{display:block;width:100%;height:auto}.plan-example figcaption{padding:12px 16px;color:var(--text-muted);font-size:14px;line-height:1.5}
 h1,h2{font-family:var(--font-display);color:var(--ivory);margin-bottom:var(--space-3)}
 h1{font-size:clamp(26px,4vw,42px)}h2{font-size:clamp(19px,2.5vw,25px)}
 p{line-height:1.7;color:var(--text-muted);margin:0 0 var(--space-3)}
