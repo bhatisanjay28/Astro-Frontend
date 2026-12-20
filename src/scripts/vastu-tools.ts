@@ -646,21 +646,39 @@ if (form && result) {
           wrap.append(overlay);
           figure.append(wrap);
           if (boundary) drawBox(overlay, boundary, t("Property", "संपत्ति"), "boundary");
-          for (const a of planAreas) {
+          const legend = document.createElement("ul");
+          legend.className = "plan-legend";
+          for (const [index, a] of planAreas.entries()) {
             const finding = data.findings.find((x: { space_key: string }) => x.space_key === a.key);
             if (a.rect) {
+              const actual = finding?.measurement?.candidates ?? [];
+              const preferred = finding?.recommendation?.zones ?? [];
+              const summary = `${names.get(a.key)} · ${t("Recorded", "दर्ज")} ${directionNames(actual, hi) || t("Unknown", "अज्ञात")} · ${preferred.length ? `${t("Preferred", "अनुशंसित")} ${directionNames(preferred, hi)}` : t("No sourced direction verdict", "स्रोतयुक्त दिशा निर्णय नहीं")}`;
               const mark = drawBox(
                 overlay,
                 a.rect,
-                `${names.get(a.key)} · ${directionNames(finding?.measurement?.candidates ?? [], hi) || t("Unknown", "अज्ञात")} ${finding?.recommendation ? `${t("Preferred", "अनुशंसित")} ${directionNames(finding.recommendation.zones, hi)}` : ""}`,
+                `${index + 1} · ${actual.join("/") || "?"}${preferred.length ? ` → ${preferred.join("/")}` : ""}`,
                 finding?.comparison ?? "unavailable",
               );
+              mark.title = summary;
               const link = document.createElement("a");
               link.href = `#vastu-finding-${a.key}`;
-              link.textContent = t("View guidance", "मार्गदर्शन");
+              link.textContent = String(index + 1);
+              link.setAttribute(
+                "aria-label",
+                `${t("View guidance for", "मार्गदर्शन देखें")} ${names.get(a.key)}`,
+              );
+              link.className = "plan-marker-link";
               mark.append(link);
+              const row = document.createElement("li");
+              const legendLink = document.createElement("a");
+              legendLink.href = link.href;
+              legendLink.textContent = `${index + 1}. ${summary}`;
+              row.append(legendLink);
+              legend.append(row);
             }
           }
+          figure.append(legend);
           output.querySelector(".vastu-report")?.prepend(figure);
           const input = document.querySelector<HTMLInputElement>("#bk-plan");
           if (input && file.files?.[0]) {

@@ -151,7 +151,15 @@ export function renderVastuReport(
     : ["NW", "N", "NE", "W", "C", "E", "SW", "S", "SE"];
   for (const zone of gridZones) {
     const cell = node(grid, "section", undefined, `vastu-zone zone-${zone.toLowerCase()}`);
-    node(cell, "h4", zone === "C" ? t("Centre", "ब्रह्मस्थान") : directionNames([zone], hi));
+    const heading = node(
+      cell,
+      "h4",
+      zone === "C" ? t("Centre", "ब्रह्मस्थान") : sixteen ? zone : directionNames([zone], hi),
+    );
+    if (zone !== "C" && sixteen) {
+      heading.title = directionNames([zone], hi);
+      heading.setAttribute("aria-label", directionNames([zone], hi));
+    }
     if (zone === "C") {
       node(cell, "span", t("Reference point", "संदर्भ बिंदु"), "vastu-zone-center");
       continue;

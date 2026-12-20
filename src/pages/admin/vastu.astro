@@ -224,7 +224,7 @@ textarea{width:100%;font:inherit}#vastu-status{margin-bottom:12px}pre{white-spac
     if(!can("vastu.review"))el("#vastu-expert-form")!.hidden=true;
     await load();
     const areaForm=el<HTMLFormElement>("#vastu-area-form")!, areaSelect=el<HTMLSelectElement>("#vastu-area-select")!;
-    const areaRows=await request("/areas") as Row[]|null;
+    const areaRows=can("vastu.read")?await request("/areas") as Row[]|null:null;
     const areaFields=["label_en","label_hi","guidance_en","guidance_hi","remedy_en","remedy_hi"];
     if(Array.isArray(areaRows)){
       areaSelect.replaceChildren(...areaRows.map((row,i)=>new Option(`${str(row.property_type)} · ${str(row.label_en)}`,String(i))));
