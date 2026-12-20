@@ -9,7 +9,9 @@ import {
   VASTU_SEO,
   type VastuPath,
 } from "../../lib/vastu";
+import { directionNames } from "../../scripts/vastu-report";
 import BookingForm from "../BookingForm.astro";
+import "../../styles/vastu-report.css";
 
 interface Props {
   path: VastuPath;
@@ -55,6 +57,7 @@ const url = (href: string) => withLang(href, Astro.url.pathname);
     {page && <div class:list={["sections",{"cards":path==="home"||path==="tools"}]}>
       {page.sections.map(section=><article class="panel">
         <h2>{section.title}</h2><p>{section.text}</p>
+        {section.recommendation&&<><p><strong>{label("Recommended directions","अनुशंसित दिशाएँ")}</strong> · {directionNames(section.recommendation.zones,hi)}</p><p>{section.recommendation.basis}</p><h3>{label("Practical remedy","व्यावहारिक उपाय")}</h3><p>{section.recommendation.remedy}</p></>}
         {section.href?.startsWith("/")&&!section.href.startsWith("//")&&<a href={url(section.href)} aria-label={`${label("Explore","देखें")} ${section.title}`}>{label("Explore","देखें")} <span aria-hidden="true">→</span></a>}
         {section.sources?.length&&<ul>{section.sources.filter(s=>s.url.startsWith("/vastu/")).map(s=><li><a href={url(s.url)}>{s.title}</a></li>)}</ul>}
       </article>)}
@@ -81,7 +84,7 @@ const url = (href: string) => withLang(href, Astro.url.pathname);
       <div class="result" data-vastu-result aria-live="polite"></div>
     </article>}
     {path==="tools/checklist"&&<article class="panel tool">
-      <p>{label("Choose a property and add its rooms. Measure from the centre of the unit to the centre of each room. You can leave the bearing blank and still receive room-specific guidance.","संपत्ति चुनें और उसके कक्ष जोड़ें। इकाई के केंद्र से प्रत्येक कक्ष के केंद्र की दिशा मापें। कोण खाली छोड़ने पर भी कक्ष का मार्गदर्शन मिलेगा।")}</p>
+      <p>{label("Choose a property and add its rooms. Measure from the centre of the unit to the centre of each room, or select a known compass sector. Leave the direction blank to receive recommendations and remedies without a comparison.","संपत्ति चुनें और उसके कक्ष जोड़ें। इकाई के केंद्र से प्रत्येक कक्ष के केंद्र की दिशा मापें या ज्ञात दिशा चुनें। दिशा खाली छोड़ने पर भी अनुशंसाएँ और उपाय मिलेंगे।")}</p>
       <p><a href={url("/vastu/room-guide/")}>{label("Read the complete room planning guide","संपूर्ण कक्ष नियोजन मार्गदर्शिका पढ़ें")}</a></p>
       {catalog&&release?<form data-vastu-tool="checklist" class="formgrid">
         <label>{label("Property type","संपत्ति प्रकार")} *<select name="property_type" required>{catalog.property_types.map(p=><option value={p.slug}>{hi?p.label_hi:p.label_en}</option>)}</select></label>
@@ -91,8 +94,9 @@ const url = (href: string) => withLang(href, Astro.url.pathname);
           <fieldset class="room">
             <legend>{label("Room","कक्ष")}</legend>
             <label>{label("Space","स्थान")}<select name="room_type">{catalog.space_types.map(s=><option value={s.slug}>{hi?s.label_hi:s.label_en}</option>)}</select></label>
+            <label>{label("Choose known sector (optional)","ज्ञात दिशा चुनें (वैकल्पिक)")}<select name="room_sector"><option value="">{label("Unknown / enter bearing","अज्ञात / कोण दर्ज करें")}</option>{["N","NE","E","SE","S","SW","W","NW"].map((zone,index)=><option value={index*45}>{directionNames([zone],hi)}</option>)}</select></label>
             <label>{label("True bearing (degrees, optional)","वास्तविक दिशा कोण (वैकल्पिक)")}<input name="room_bearing" type="number" min="0" max="359.9999" step="any" inputmode="decimal"/></label>
-            <label>{label("Uncertainty (degrees, optional)","अनिश्चितता (डिग्री, वैकल्पिक)")}<input name="room_uncertainty" type="number" min="0" max="180" step="any" inputmode="decimal"/></label>
+            <label>{label("Uncertainty (degrees; 0 for exact reading)","अनिश्चितता (डिग्री; सटीक माप के लिए 0)")}<input name="room_uncertainty" type="number" min="0" max="180" step="any" inputmode="decimal"/></label>
             <button type="button" class="secondary" data-remove-room>{label("Remove room","कक्ष हटाएं")}</button>
           </fieldset>
         </template>
@@ -128,6 +132,7 @@ input,select{color:var(--ivory);background:var(--bg-raised);border:1px solid var
 </style>
 <script>
   import { API_BASE } from "../../lib/content";
+  import { renderVastuReport } from "../../scripts/vastu-report";
   const hi=document.documentElement.lang==="hi";
   const t=(en:string,hn:string)=>hi?hn:en;
   const form=document.querySelector<HTMLFormElement>("[data-vastu-tool]");
@@ -143,6 +148,18 @@ input,select{color:var(--ivory);background:var(--bg-raised);border:1px solid var
     const addRoom=()=>{if(rooms&&template&&rooms.children.length<100)rooms.append(template.content.cloneNode(true));};
     form.querySelector("[data-add-room]")?.addEventListener("click",addRoom);
     rooms?.addEventListener("click",e=>{if(e.target instanceof HTMLElement&&e.target.matches("[data-remove-room]")&&rooms.children.length>1)e.target.closest("fieldset")?.remove();});
+    rooms?.addEventListener("change",e=>{
+      if(!(e.target instanceof HTMLSelectElement)||e.target.name!=="room_sector")return;
+      const room=e.target.closest("fieldset");
+      const bearing=room?.querySelector<HTMLInputElement>("[name=room_bearing]");
+      const uncertainty=room?.querySelector<HTMLInputElement>("[name=room_uncertainty]");
+      if(bearing&&uncertainty){bearing.value=e.target.value;uncertainty.value=e.target.value===""?"":"22";}
+    });
+    rooms?.addEventListener("input",e=>{
+      if(!(e.target instanceof HTMLInputElement)||!['room_bearing','room_uncertainty'].includes(e.target.name))return;
+      const sector=e.target.closest("fieldset")?.querySelector<HTMLSelectElement>("[name=room_sector]");
+      if(sector)sector.value="";
+    });
     addRoom();
     const button=form.querySelector<HTMLButtonElement>("button[type=submit]");
     const append=(tag:string,value:string)=>{const el=document.createElement(tag);el.textContent=value;result.append(el);return el;};
@@ -152,6 +169,7 @@ input,select{color:var(--ivory);background:var(--bg-raised);border:1px solid var
       const str=(key:string)=>String(fd.get(key)??"");
       const num=(value:string)=>value===""?undefined:Number(value);
       const direction=form.dataset.vastuTool==="direction";
+      const roomNames=new Map(Array.from(form.querySelectorAll<HTMLSelectElement>("[name=room_type]")).map((choice,index)=>[`room-${index+1}`,choice.selectedOptions[0]?.textContent??choice.value]));
       const payload=direction?{model:str("model"),reference:str("reference"),bearing:num(str("bearing")),uncertainty:num(str("uncertainty")),...(str("reference")==="magnetic"?{declination:num(str("declination"))}:{})}:
        {property_type:str("property_type"),scope:str("scope"),lang:hi?"hi":"en",floors:[{key:"floor-one",spaces:Array.from(form.querySelectorAll(".room")).map((room,i)=>{
          const value=(name:string)=>(room.querySelector<HTMLInputElement|HTMLSelectElement>(`[name=${name}]`)?.value??"");
@@ -172,28 +190,7 @@ input,select{color:var(--ivory);background:var(--bg-raised);border:1px solid var
           append("p",`${t("Possible sectors","संभावित दिशाएँ")}: ${data.candidates.join(", ")||"—"}`);
           if(data.confidence!=="resolved")append("p",t("Measurement is uncertain. Confirm north and repeat the measurement.","मापन अनिश्चित है। उत्तर जाँचकर मापन दोहराएं।"));
         }else{
-          const template=data.report_template;
-          const heading=template?.sections?.find((section:{key:string})=>section.key==="findings");
-          append("h3",(hi?heading?.hi:heading?.en)??t("Traditional observations","पारंपरिक अवलोकन"));
-          append("p",`${t("Rule version","नियम संस्करण")}: ${data.release_version} · ${t("Assessed","समीक्षित")}: ${data.assessed_count} / ${data.assessed_count+data.unassessed_count}`);
-          if(template)append("p",`${t("Report template version","रिपोर्ट प्रारूप संस्करण")}: ${template.version}`);
-          for(const finding of data.findings){
-            const choice=Array.from(form.querySelectorAll<HTMLSelectElement>("[name=room_type]")).find((_,index)=>`room-${index+1}`===finding.space_key);
-            append("h3",choice?.selectedOptions[0]?.textContent??finding.space_type);
-            const sectors=finding.measurement?.candidates?.join(", ");
-            if(sectors)append("p",`${t("Recorded direction","दर्ज दिशा")}: ${sectors}`);
-            if(finding.status==="uncertain")append("p",t("Direction is unknown or uncertain.","दिशा अज्ञात या अनिश्चित है।"));
-            if(finding.guidance)append("p",finding.guidance);
-            for(const obs of finding.observations){
-              append("p",obs.explanation);append("p",obs.practical);
-              for(const source of obs.sources){
-                const internalSources:Record<string,string>={"brihat-samhita":"learn-brihat-samhita","agni-purana":"learn-agni-purana","manasara":"learn-manasara"};
-                const path=internalSources[source.work_key];
-                if(path){const a=document.createElement("a");a.href=`${hi?"/hi":""}/vastu/${path}/`;a.textContent=`${source.title} ${source.locator}`;result.append(a,document.createElement("br"));}
-              }
-            }
-          }
-          const print=document.createElement("button");print.type="button";print.textContent=t("Print report","रिपोर्ट प्रिंट करें");print.addEventListener("click",()=>window.print());result.append(print);
+          renderVastuReport(result,data,roomNames,hi);
         }
       }catch{result.replaceChildren();append("p",t("Service unavailable. Try again later.","सेवा उपलब्ध नहीं है। बाद में पुनः प्रयास करें।"));}
       finally{button.disabled=false;}

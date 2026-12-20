@@ -23,6 +23,7 @@ type Section = {
   text: string;
   href?: string;
   sources?: { title: string; url: string }[];
+  recommendation?: { zones: string[]; basis: string; remedy: string };
 };
 export type VastuPage = {
   slug: string;
@@ -128,12 +129,12 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
     en: {
       title: "Vastu Room and Workplace Checklist | Vyotish",
       description:
-        "Review room directions and practical guidance for homes, offices, shops and industrial properties using the free Vastu checklist.",
+        "Review recommended directions and remedies for homes, offices and industry with a free visual Vastu floor plan, comparison chart and room report.",
     },
     hi: {
       title: "घर और कार्यस्थल की वास्तु जाँच सूची | व्योतिष",
       description:
-        "घर, कार्यालय, दुकान और औद्योगिक संपत्ति के कक्षों की दिशा तथा उपयोग की जानकारी निःशुल्क वास्तु जाँच सूची में देखें।",
+        "घर, कार्यालय, दुकान और औद्योगिक संपत्ति के कक्षों की अनुशंसित दिशा, उपाय, दिशात्मक तल योजना और तुलना चार्ट निःशुल्क वास्तु जाँच सूची में देखें।",
     },
   },
   learn: {
@@ -169,7 +170,7 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
     hi: {
       title: "मानसार के वास्तु मंडल और भूमि विन्यास | व्योतिष",
       description:
-        "मानसार में वर्णित पारंपरिक भूमि विन्यास, चौसठ और इक्यासी खंड वाले मंडल तथा उनके मध्य भाग का अर्थ जानें।",
+        "मानसार में वर्णित पारंपरिक भूमि विन्यास, चौसठ और इक्यासी खंड वाले मंडल तथा उनके मध्य भाग ब्रह्मस्थान की अवधारणा और तल योजना का अर्थ जानें।",
     },
   },
   "learn-agni-purana": {
@@ -181,19 +182,19 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
     hi: {
       title: "अग्निपुराण में वास्तु और नगर विन्यास | व्योतिष",
       description:
-        "अग्निपुराण के अध्याय 106 में वर्णित नगर, भवन और कक्षों के ऐतिहासिक दिशा विन्यास का परिचय प्राप्त करें।",
+        "अग्निपुराण के अध्याय 106 में वर्णित नगर, भवन और कक्षों के ऐतिहासिक दिशा विन्यास का परिचय तथा रसोई और पूजा स्थान के पारंपरिक संदर्भ जानें।",
     },
   },
   "room-guide": {
     en: {
       title: "Vastu Room by Room Planning Guide | Vyotish",
       description:
-        "Explore practical room-by-room Vastu planning considerations for kitchens, bedrooms, entrances, storage, offices and industrial facilities.",
+        "Explore recommended directions and practical Vastu remedies for kitchens, bedrooms, entrances, storage, offices and industrial facilities.",
     },
     hi: {
       title: "हर कक्ष के लिए वास्तु नियोजन मार्गदर्शिका | व्योतिष",
       description:
-        "रसोई, शयनकक्ष, प्रवेश द्वार, भंडारण, कार्यालय और औद्योगिक परिसर के लिए उपयोगी वास्तु नियोजन बिंदु जानें।",
+        "रसोई, शयनकक्ष, प्रवेश द्वार, भंडारण, कार्यालय और औद्योगिक परिसर सहित इक्कीस कक्षों की अनुशंसित दिशाएँ, पारंपरिक संदर्भ और व्यावहारिक उपाय जानें।",
     },
   },
   consultation: {
