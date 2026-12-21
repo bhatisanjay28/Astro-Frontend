@@ -38,19 +38,6 @@ const sectorOptions = (model: string) => [
       : [{ value: String(i * 22.5), label: directionNames([zone], hi) }],
   ),
 ];
-const guide = document.querySelector<HTMLSelectElement>("[data-guide-filter]");
-if (guide) {
-  const filter = () => {
-    for (const section of document.querySelectorAll<HTMLElement>("[data-area-property]"))
-      section.hidden = guide.value !== "all" && section.dataset.areaProperty !== guide.value;
-  };
-  const requested = new URLSearchParams(location.search).get("property");
-  if (requested && Array.from(guide.options).some((option) => option.value === requested))
-    guide.value = requested;
-  guide.addEventListener("change", filter);
-  filter();
-}
-
 const form = document.querySelector<HTMLFormElement>("[data-vastu-tool]");
 const result = document.querySelector<HTMLElement>("[data-vastu-result]");
 if (form && result) {
@@ -402,11 +389,22 @@ if (form && result) {
           );
       }
     }
+    const params = new URLSearchParams(location.search);
+    const requested = params.get("property");
+    const requestedProperty = catalog.property_types.some((p) => p.slug === requested)
+      ? requested
+      : null;
+    const requestedArea = params.get("area");
+    if (requestedProperty) property.value = requestedProperty;
     fillSubtype();
     fillScope();
     try {
       const stored = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-      if (stored) {
+      if (
+        stored &&
+        (!requestedProperty || stored.property === requestedProperty) &&
+        catalog.property_types.some((p) => p.slug === stored.property)
+      ) {
         property.value = stored.property;
         fillSubtype();
         subtype.value = stored.subtype;
@@ -423,6 +421,20 @@ if (form && result) {
         }
       }
     } catch {}
+    if (
+      requestedProperty &&
+      requestedArea &&
+      catalog.areas.some(
+        (a) =>
+          a.property_type === property.value &&
+          a.space_type === requestedArea &&
+          a.scopes.includes(scope.value),
+      ) &&
+      !roomList().some((room) => val("room_type", room) === requestedArea)
+    ) {
+      const room = addRoom();
+      if (room) field("room_type", room)!.value = requestedArea;
+    }
     if (!roomList().length) addRoom();
     sync();
     try {
@@ -653,7 +665,7 @@ if (form && result) {
             if (a.rect) {
               const actual = finding?.measurement?.candidates ?? [];
               const preferred = finding?.recommendation?.zones ?? [];
-              const summary = `${names.get(a.key)} · ${t("Recorded", "दर्ज")} ${directionNames(actual, hi) || t("Unknown", "अज्ञात")} · ${preferred.length ? `${t("Preferred", "अनुशंसित")} ${directionNames(preferred, hi)}` : t("No sourced direction verdict", "स्रोतयुक्त दिशा निर्णय नहीं")}`;
+              const summary = `${names.get(a.key)} · ${t("Recorded", "दर्ज")} ${directionNames(actual, hi) || t("Unknown", "अज्ञात")}${preferred.length ? ` · ${t("Preferred", "अनुशंसित")} ${directionNames(preferred, hi)}` : ""}`;
               const mark = drawBox(
                 overlay,
                 a.rect,

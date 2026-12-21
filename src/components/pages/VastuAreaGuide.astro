@@ -1,0 +1,179 @@
+---
+import type { Section } from "../../lib/vastu";
+import { directionNames } from "../../scripts/vastu-report";
+import VastuDiagram from "./VastuDiagram.astro";
+
+interface Props {
+  sections: Section[];
+  hi: boolean;
+}
+const { sections, hi } = Astro.props;
+const t = (en: string, hn: string) => (hi ? hn : en);
+const properties = [
+  { slug: "residential", name: t("Residential", "आवासीय"), icon: "home" },
+  { slug: "industrial", name: t("Industrial", "औद्योगिक"), icon: "factory" },
+  { slug: "office", name: t("Office & Shop", "कार्यालय एवं दुकान"), icon: "storefront" },
+];
+const guide = `${hi ? "/hi" : ""}/vastu/room-guide/`;
+const checklist = `${hi ? "/hi" : ""}/vastu/tools/checklist/`;
+const id = (section: Section) => `area-${section.property_type}-${section.space_type}`;
+---
+<div data-area-guide data-hi={String(hi)}>
+  <nav class="property-tabs" aria-label={t("Property type", "संपत्ति प्रकार")}>
+    {properties.map(p => <a data-property-tab={p.slug} href={`${guide}?property=${p.slug}#property-${p.slug}`}><span class="material-symbols-outlined" aria-hidden="true">{p.icon}</span>{p.name}</a>)}
+  </nav>
+  <div class="search-controls" hidden data-search-controls>
+    <label for="area-search">{t("Search areas", "क्षेत्र खोजें")}</label>
+    <div class="search-row"><input id="area-search" type="search" autocomplete="off" placeholder={t("Search by area name","क्षेत्र का नाम खोजें")}/><button type="button" data-clear-search>{t("Clear", "हटाएँ")}</button></div>
+    <p role="status" data-search-status></p>
+  </div>
+  {properties.map(p => {
+    const areas = sections.filter(s => s.property_type === p.slug && s.space_type);
+    return <section data-guide-property={p.slug} id={`property-${p.slug}`} class="property-guide">
+      <h2>{p.name}</h2>
+      <div class="property-layout">
+        <nav class="area-jumps" aria-label={t("All areas", "सभी क्षेत्र")}>
+          <p class="jump-heading"><strong>{t("Jump to area","क्षेत्र पर जाएँ")}</strong><span data-jump-count>{areas.length}</span></p>
+          {areas.map(s => <a data-jump={id(s)} href={`#${id(s)}`}>{s.title}<span aria-hidden="true">→</span></a>)}
+        </nav>
+        <div class="area-details">
+          <figure class="property-example">
+            <VastuDiagram kind={p.slug+"-example"} hi={hi} alt={t(`${p.name} layout example with functional areas and compass reference`,`${p.name} विन्यास का उदाहरण, कार्य क्षेत्रों और दिशा संदर्भ के साथ`)}/>
+            <figcaption>{t("Illustrative property layout. Mark your own areas and directions for a personal review.","उदाहरणात्मक संपत्ति विन्यास। अपनी समीक्षा के लिए अपने क्षेत्र और दिशाएँ चिह्नित करें।")}</figcaption>
+          </figure>
+          {areas.map(s => <article data-guide-area={id(s)} data-area-name={s.title} id={id(s)} class="area-detail" tabindex="-1">
+            <h3>{s.title}</h3>
+            <div class="quick-answer">
+              <h4>{t("Quick answer", "संक्षिप्त उत्तर")}</h4>
+              {s.recommendation?.zones?.length ? <div class="direction">
+                {s.recommendation.zones.length===1&&["SE","NE"].includes(s.recommendation.zones[0])&&<svg viewBox="0 0 60 60" width="44" height="44" aria-hidden="true" class="direction-cue"><circle cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M30 5V55M5 30H55M12 12L48 48M12 48L48 12" fill="none" stroke="currentColor" stroke-width="1" opacity=".4"/><path d={s.recommendation.zones[0]==="NE"?"M30 30L40 7A25 25 0 0 1 53 20Z":"M30 30L53 40A25 25 0 0 1 40 53Z"} fill="currentColor" opacity=".8"/><circle cx="30" cy="30" r="3" fill="currentColor"/><text x="30" y="10" font-size="8" text-anchor="middle" fill="currentColor">{t("N","उ")}</text></svg>}
+                <span>{directionNames(s.recommendation.zones, hi)}</span></div> : null}
+              {s.text&&<p>{s.text}</p>}
+              {s.recommendation?.alternatives?.length ? <p><strong>{t("Also acceptable","अन्य उपयुक्त दिशाएँ")}</strong> {directionNames(s.recommendation.alternatives, hi)}</p> : null}
+              {s.recommendation?.avoid_directions?.length ? <p><strong>{t("Better avoided","इन दिशाओं से बचें")}</strong> {directionNames(s.recommendation.avoid_directions, hi)}</p> : null}
+            </div>
+            {s.detail?.reason&&<><h4>{t("Why", "क्यों")}</h4><p>{s.detail.reason}</p></>}
+            {s.detail?.observation&&<><h4>{t("Practical observation", "व्यावहारिक अवलोकन")}</h4><p>{s.detail.observation}</p></>}
+            {(s.remedy || s.recommendation?.remedy) && <><h4>{t("If your layout can't change","विन्यास बदल न सकें तो")}</h4><p>{s.remedy ?? s.recommendation?.remedy}</p></>}
+            {s.detail?.mistake&&<><h4>{t("Common mistake", "सामान्य भूल")}</h4><p>{s.detail.mistake}</p></>}
+            {s.detail?.faq_question&&s.detail?.faq_answer&&<>
+              <h4>{t("FAQ", "अक्सर पूछा जाता है")}</h4>
+              <details><summary>{s.detail.faq_question}</summary><p>{s.detail.faq_answer}</p></details>
+            </>}
+            <a class="checklist-link" href={`${checklist}?property=${p.slug}&area=${s.space_type}`}>{t("Open the floor plan checklist","तल योजना जाँच सूची खोलें")} <span aria-hidden="true">→</span></a>
+          </article>)}
+        </div>
+      </div>
+    </section>
+  })}
+</div>
+<style>
+.property-tabs{display:flex;gap:8px;overflow-x:auto;margin:0 0 20px;padding:3px;border-bottom:1px solid var(--color-border-strong)}
+.property-tabs a{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 0 auto;padding:12px 16px;min-height:44px;color:var(--ivory);text-decoration:none;border-bottom:3px solid transparent;font-weight:600;white-space:nowrap}
+.property-tabs a[aria-current]{border-bottom-color:var(--gold);color:var(--gold);background:var(--bg-raised)}
+.search-controls{border:1px solid var(--color-border-strong);border-radius:12px;background:var(--bg-raised);padding:14px;margin-bottom:20px}
+.search-controls label{display:block;color:var(--ivory);font-weight:600;margin-bottom:7px}
+.search-row{display:flex;gap:8px}.search-row input{border:1px solid var(--color-border-strong);border-radius:5px;background:var(--bg-raised);color:var(--ivory);padding:10px;min-width:0;min-height:44px;flex:1;font:inherit}
+.search-row button{border:1px solid var(--color-border-strong);border-radius:5px;background:var(--bg-raised);color:var(--ivory);padding:10px;font:inherit;min-height:44px;cursor:pointer}
+.search-controls p{margin:8px 0 0;color:var(--text-muted);font-size:14px}
+.property-guide h2{font-size:24px;margin:0 0 16px;font-family:var(--font-display);color:var(--ivory)}
+.property-layout{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.6fr);gap:20px;align-items:start}
+.area-jumps{display:grid;gap:7px;position:sticky;top:12px;max-height:80vh;overflow-y:auto;padding:3px}
+.area-jumps a{display:flex;gap:8px;justify-content:space-between;align-items:center;min-height:44px;border:1px solid var(--color-border-strong);background:var(--bg-raised);padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ivory);font-weight:500;overflow-wrap:anywhere}
+.area-jumps a[aria-current]{border-color:var(--gold);border-left-width:4px;color:var(--gold);font-weight:700}.jump-heading{display:flex;justify-content:space-between;gap:8px;margin:0 0 4px;padding:4px;color:var(--ivory);grid-column:1/-1}.jump-heading span{color:var(--text-muted);font-variant-numeric:tabular-nums}.property-example{display:grid;justify-items:center;border:1px solid var(--color-border-strong);border-radius:12px;padding:10px;margin:0 0 16px;background:var(--bg-raised)}.property-example figcaption{font-size:13px;line-height:1.5;color:var(--text-muted);text-align:center;margin:0 4px 4px}.area-detail:target{border-color:var(--gold);border-left-width:4px}
+.area-detail{border:1px solid var(--color-border-strong);border-radius:12px;background:var(--bg-raised);padding:clamp(16px,3vw,28px);margin-bottom:16px;scroll-margin-top:80px;min-width:0}
+.area-detail h3{font-family:var(--font-display);font-size:clamp(22px,3vw,30px);color:var(--ivory);margin:0 0 16px}
+.area-detail h4{font-size:16px;color:var(--ivory);margin:20px 0 8px}
+.area-detail p{line-height:1.7;color:var(--text-muted);margin:0 0 10px}
+.quick-answer{padding:14px;border:1px solid var(--color-border-strong);border-left:4px solid var(--gold);border-radius:8px}
+.quick-answer h4{margin-top:0}.quick-answer .direction{display:flex;align-items:center;gap:10px;color:var(--gold);font-weight:700;margin:0 0 10px}.direction-cue{flex-shrink:0}
+.area-detail details{border:1px solid var(--color-border-strong);border-radius:8px;padding:0 12px}
+.area-detail summary{padding:12px 0;cursor:pointer;font-weight:600;min-height:44px;color:var(--ivory)}
+.checklist-link{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;color:var(--gold);font-weight:600}
+[hidden]:not([hidden="until-found"]){display:none!important}
+a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,.area-detail:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:800px){.property-layout{display:block}.area-jumps{position:static;max-height:none;overflow:visible;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));margin-bottom:18px}.property-tabs a{padding:10px 12px}}
+</style>
+<script>
+  const guide = document.querySelector<HTMLElement>("[data-area-guide]");
+  if (guide) {
+    const tabs = Array.from(guide.querySelectorAll<HTMLAnchorElement>("[data-property-tab]"));
+    const groups = Array.from(guide.querySelectorAll<HTMLElement>("[data-guide-property]"));
+    const cards = Array.from(guide.querySelectorAll<HTMLElement>("[data-guide-area]"));
+    const jumps = Array.from(guide.querySelectorAll<HTMLAnchorElement>("[data-jump]"));
+    const input = guide.querySelector<HTMLInputElement>("#area-search")!;
+    const status = guide.querySelector<HTMLElement>("[data-search-status]")!;
+    const hi = guide.dataset.hi === "true";
+    const controls = guide.querySelector<HTMLElement>("[data-search-controls]")!;
+    controls.hidden = false;
+    let property = "residential";
+    const update = () => {
+      const query = input.value.normalize("NFC").trim().toLocaleLowerCase(hi ? "hi" : "en");
+      for (const tab of tabs) {
+        if (tab.dataset.propertyTab === property) tab.setAttribute("aria-current","page");
+        else tab.removeAttribute("aria-current");
+      }
+      for (const group of groups) {
+        if (group.dataset.guideProperty === property) group.removeAttribute("hidden");
+        else group.setAttribute("hidden", "until-found");
+      }
+      let count = 0;
+      for (const card of cards) {
+        const matching = card.dataset.guideArea?.startsWith(`area-${property}-`) && (card.dataset.areaName ?? "").normalize("NFC").toLocaleLowerCase(hi ? "hi" : "en").includes(query);
+        const active = card.dataset.guideArea?.startsWith(`area-${property}-`);
+        card.hidden = Boolean(active && !matching);
+        const jump = jumps.find(a => a.dataset.jump === card.dataset.guideArea);
+        if (jump) jump.hidden = Boolean(active && !matching);
+        if (matching) count++;
+      }
+      const activeGroup = groups.find(g => g.dataset.guideProperty === property);
+      const quickCount = activeGroup?.querySelector("[data-jump-count]");
+      const total = cards.filter(c => c.dataset.guideArea?.startsWith(`area-${property}-`)).length;
+      if (quickCount) quickCount.textContent = `${count}/${total}`;
+      status.textContent = count === 0 ? (hi ? "कोई क्षेत्र नहीं मिला। दूसरा नाम खोजें।" : "No areas found. Try another name.") : (hi ? `${total} में से ${count} क्षेत्र` : `${count} of ${total} areas`);
+    };
+    const sync = () => {
+      const params = new URLSearchParams(location.search);
+      const target = params.get("area");
+      const requested = params.get("property");
+      const matching = cards.find(c => c.id === location.hash.slice(1));
+      property = tabs.some(t => t.dataset.propertyTab === requested) ? requested! : matching?.closest<HTMLElement>("[data-guide-property]")?.dataset.guideProperty ?? "residential";
+      input.value = "";
+      update();
+      const card = matching ?? (target ? cards.find(c => c.id === `area-${property}-${target}`) : undefined);
+      for (const jump of jumps) jump.removeAttribute("aria-current");
+      if (card) {
+        card.scrollIntoView({block:"start"});
+        card.focus({preventScroll:true});
+        for (const jump of jumps) {
+          if (jump.dataset.jump === card.id) jump.setAttribute("aria-current", "location");
+          else jump.removeAttribute("aria-current");
+        }
+      }
+    };
+    for (const tab of tabs) tab.addEventListener("click", event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(null,"",tab.href);
+      sync();
+    });
+    for (const jump of jumps) jump.addEventListener("click", () => {
+      for (const other of jumps) {
+        if (other === jump) other.setAttribute("aria-current","location");
+        else other.removeAttribute("aria-current");
+      }
+    });
+    input.addEventListener("input", event => { if (!(event as InputEvent).isComposing) update(); });
+    input.addEventListener("compositionend", update);
+    guide.querySelector("[data-clear-search]")?.addEventListener("click", () => {input.value = "";update();input.focus();});
+    for (const group of groups) group.addEventListener("beforematch", () => {
+      property = group.dataset.guideProperty ?? "residential";
+      input.value = "";
+      const params = new URLSearchParams({property});
+      history.replaceState(null, "", `?${params}`);
+      update();
+    });
+    window.addEventListener("popstate",sync);
+    sync();
+  }
+</script>

@@ -9,8 +9,8 @@ import {
   VASTU_SEO,
   type VastuPath,
 } from "../../lib/vastu";
-import { directionNames } from "../../scripts/vastu-report";
 import BookingForm from "../BookingForm.astro";
+import VastuAreaGuide from "./VastuAreaGuide.astro";
 import VastuDiagram from "./VastuDiagram.astro";
 import "../../styles/vastu-report.css";
 
@@ -51,21 +51,20 @@ const url = (href: string) => withLang(href, Astro.url.pathname);
       {page && <p>{page.description}</p>}
       {path==="home"&&page&&<a class="primary" href={url("/vastu/tools/direction/")}>{label("Find your direction","दिशा ज्ञात करें")}</a>}
     </div>
-    {page&&(path==="home"||path==="residential")&&<figure class="plan-example">
+    {page&&(path==="home")&&<figure class="plan-example">
       <img src="/images/vastu/example-floor-plan.svg" width="960" height="640" loading="lazy" decoding="async" alt={label("Illustrative top-down apartment layout with rooms and furniture","कमरों और फर्नीचर के साथ ऊपर से देखा गया उदाहरणात्मक फ्लैट विन्यास")}/>
       <figcaption>{label("Illustrative floor plan. Orientation and room locations are examples for understanding a layout.","उदाहरणात्मक तल योजना। दिशा और कक्षों की स्थिति केवल विन्यास समझने के उदाहरण हैं।")}</figcaption>
     </figure>}
-    {page&&(path==="industrial"||path==="office")&&<figure class="plan-example"><VastuDiagram kind={path} hi={hi} alt={label("Illustrative property layout","उदाहरणात्मक संपत्ति विन्यास")}/><figcaption>{label("Illustrative layout of functional areas.","कार्य क्षेत्रों का उदाहरणात्मक विन्यास।")}</figcaption></figure>}
-    {path==="room-guide"&&<label class="guide-filter">{label("Property type","संपत्ति प्रकार")}<select data-guide-filter><option value="residential">{label("Residential","आवासीय")}</option><option value="industrial">{label("Industrial","औद्योगिक")}</option><option value="office">{label("Office & Shop","कार्यालय एवं दुकान")}</option><option value="all">{label("All areas","सभी क्षेत्र")}</option></select></label>}
-    {page && <div class:list={["sections",{"cards":path==="home"||path==="tools"}]}>
-      {page.sections.map(section=><article class="panel" data-area-property={section.property_type}>
+
+    {path==="room-guide"&&page&&<VastuAreaGuide sections={page.sections} hi={hi}/>}
+    {page && path!=="room-guide" && <div class:list={["sections",{"cards":path==="home"||path==="tools"||path==="learn"}]}>
+      {page.sections.map(section=><article class="panel">
         <h2>{section.title}</h2><p>{section.text}</p>
-        {section.diagram&&<VastuDiagram kind={section.diagram} hi={hi} alt={section.diagram_alt??section.title}/>}
-        {section.status&&<p class="notice"><strong>{section.status==="VERIFIED"?label("Verified traditional rule","स्रोत सत्यापित पारंपरिक नियम"):section.status==="DISPUTED"?label("Different traditional views","परंपराओं में मतभेद"):label("Needs sourced rule","स्रोतयुक्त नियम आवश्यक")}</strong></p>}
-        {section.recommendation&&<><p><strong>{label("Recommended directions","अनुशंसित दिशाएँ")}</strong> · {directionNames(section.recommendation.zones,hi)}</p><p>{hi?"शास्त्रीय आवासीय और राजप्रासाद विन्यास":section.recommendation.basis}</p><h3>{label("Practical remedy","व्यावहारिक उपाय")}</h3><p>{section.recommendation.remedy}</p></>}
-        {section.remedy&&!section.recommendation&&<><h3>{label("Practical observation","व्यावहारिक सुझाव")}</h3><p>{section.remedy}</p></>}
+        {section.items?.length ? <ul class="section-items">{section.items.map(item=><li>{item}</li>)}</ul> : null}
+        {section.diagram&&<figure class="concept-figure"><VastuDiagram kind={section.diagram} hi={hi} alt={section.diagram_alt??section.title}/>{section.diagram_alt&&<figcaption>{section.diagram_alt}</figcaption>}</figure>}
+        {section.faq?.map(f=><details class="faq"><summary>{f.question}</summary><p>{f.answer}</p></details>)}
         {section.href?.startsWith("/")&&!section.href.startsWith("//")&&<a href={url(section.href)} aria-label={`${label("Explore","देखें")} ${section.title}`}>{label("Explore","देखें")} <span aria-hidden="true">→</span></a>}
-        {section.sources?.length&&<ul>{section.sources.map(s=><li>{s.url?.startsWith("/vastu/")?<a href={url(s.url)}>{s.title}</a>:s.title}</li>)}</ul>}
+        {section.links?.filter(l=>l.href.startsWith("/")&&!l.href.startsWith("//")&&l.href!==section.href).map(l=><p class="section-link"><a href={url(l.href)}>{l.label} <span aria-hidden="true">→</span></a></p>)}
       </article>)}
     </div>}
     {!page&&!tool&&<p class="notice" role="status">{label("Vastu content is currently unavailable.","वास्तु सामग्री अभी उपलब्ध नहीं है।")}</p>}
@@ -131,7 +130,7 @@ const url = (href: string) => withLang(href, Astro.url.pathname);
 h1,h2{font-family:var(--font-display);color:var(--ivory);margin-bottom:var(--space-3)}
 h1{font-size:clamp(26px,4vw,42px)}h2{font-size:clamp(19px,2.5vw,25px)}
 p{line-height:1.7;color:var(--text-muted);margin:0 0 var(--space-3)}
-.sections{display:grid;gap:var(--space-4)}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.sections{display:grid;gap:var(--space-4)}.section-items{padding-inline-start:24px;color:var(--text-muted);line-height:1.7;margin:0 0 16px}.section-items li{margin-bottom:8px}.concept-figure{margin:16px 0}.concept-figure figcaption{font-size:14px;color:var(--text-muted);text-align:center;line-height:1.5}.faq{border:1px solid var(--color-border-strong);border-radius:8px;margin:10px 0;padding:0 12px}.faq summary{cursor:pointer;font-weight:600;min-height:44px;padding:12px 0}.section-link{margin:12px 0 0}.panel a:focus-visible,.faq summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .panel a,.crumb a{color:var(--gold);font-weight:600}.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:6px;font:inherit;cursor:pointer}
 .primary{background:var(--gold);color:var(--color-on-primary);border:1px solid var(--gold);font-weight:600}.secondary{background:transparent;color:var(--ivory);border:1px solid var(--color-border-strong)}
 .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);max-width:780px}

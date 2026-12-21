@@ -18,15 +18,28 @@ export const VASTU_PATHS = [
 ] as const;
 export type VastuPath = "home" | (typeof VASTU_PATHS)[number];
 
-type Section = {
+export type Section = {
   title: string;
   text: string;
   href?: string;
-  sources?: { title: string; url?: string }[];
-  recommendation?: { zones: string[]; basis: string; remedy: string };
+  items?: string[];
+  links?: { label: string; href: string }[];
+  faq?: { question: string; answer: string }[];
+  recommendation?: {
+    zones: string[];
+    alternatives?: string[];
+    avoid_directions?: string[];
+    remedy: string;
+  };
   property_type?: string;
-  status?: "VERIFIED" | "DISPUTED" | "UNSOURCED";
-  school?: string;
+  space_type?: string;
+  detail?: {
+    reason: string;
+    observation: string;
+    mistake: string;
+    faq_question: string;
+    faq_answer: string;
+  };
   remedy?: string;
   diagram?: string;
   diagram_alt?: string;
@@ -54,7 +67,6 @@ export type VastuCatalog = {
     label_en: string;
     label_hi: string;
     scopes: string[];
-    status: string;
   }[];
 };
 
@@ -128,12 +140,12 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
     en: {
       title: "Free Vastu Tools and Direction Checks | Vyotish",
       description:
-        "Explore free Vastu tools for recording property directions and reviewing eligible room observations, with uncertainty and classical references.",
+        "Explore free Vastu tools for recording property directions and reviewing eligible room observations, with clear guidance on measuring directions.",
     },
     hi: {
       title: "निःशुल्क वास्तु उपकरण और दिशा की जानकारी | व्योतिष",
       description:
-        "संपत्ति की दिशा दर्ज करने और उपयुक्त कक्षों का अवलोकन करने के लिए वास्तु उपकरण देखें। दिशा की अनिश्चितता और पारंपरिक स्रोत भी समझें।",
+        "संपत्ति की दिशा दर्ज करने और उपयुक्त कक्षों का अवलोकन करने के लिए वास्तु उपकरण देखें। दिशा के मापन और उसकी अनिश्चितता को समझें।",
     },
   },
   "tools/direction": {
@@ -164,12 +176,12 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
     en: {
       title: "Learn Traditional Vastu Concepts | Vyotish",
       description:
-        "Explore the historical planning vocabulary of Vastu, directions, grids and spatial concepts, with attention to uncertainty and classical sources.",
+        "Explore the historical planning vocabulary of Vastu, directions, grids and spatial concepts, with clear examples and original diagrams.",
     },
     hi: {
       title: "वास्तु की पारंपरिक अवधारणाएं और शब्दावली | व्योतिष",
       description:
-        "वास्तु की ऐतिहासिक नियोजन शब्दावली, दिशा, मंडल और स्थान की अवधारणाओं को समझें। पारंपरिक स्रोतों और उनकी व्याख्या की सीमाओं के बारे में जानें।",
+        "वास्तु की ऐतिहासिक नियोजन शब्दावली, दिशा, मंडल और स्थान की अवधारणाओं को समझें। उदाहरण और आरेखों से इन्हें समझें।",
     },
   },
   "learn-brihat-samhita": {
@@ -200,24 +212,24 @@ export const VASTU_SEO: Record<VastuPath, Record<Lang, { title: string; descript
     en: {
       title: "Agni Purana Vastu and Historical Plans | Vyotish",
       description:
-        "Learn about the traditional town and building arrangements described in chapter 106 of the Agni Purana, including room directions.",
+        "Learn about the traditional town and building arrangements described in the Agni Purana, including room directions.",
     },
     hi: {
       title: "अग्निपुराण में वास्तु और नगर विन्यास | व्योतिष",
       description:
-        "अग्निपुराण के अध्याय 106 में वर्णित नगर, भवन और कक्षों के ऐतिहासिक दिशा विन्यास का परिचय तथा रसोई और पूजा स्थान के पारंपरिक संदर्भ जानें।",
+        "अग्निपुराण में वर्णित नगर, भवन और कक्षों के ऐतिहासिक दिशा विन्यास का परिचय तथा रसोई और पूजा स्थान के पारंपरिक संदर्भ जानें।",
     },
   },
   "room-guide": {
     en: {
       title: "Vastu Room by Room Planning Guide | Vyotish",
       description:
-        "Explore recommended directions and practical Vastu remedies for kitchens, bedrooms, entrances, storage, offices and industrial facilities.",
+        "Explore area-specific guidance, practical observations and layout options for 46 areas across homes, workplaces and industrial properties.",
     },
     hi: {
       title: "हर कक्ष के लिए वास्तु नियोजन मार्गदर्शिका | व्योतिष",
       description:
-        "रसोई, शयनकक्ष, प्रवेश द्वार, भंडारण, कार्यालय और औद्योगिक परिसर सहित इक्कीस कक्षों की अनुशंसित दिशाएँ, पारंपरिक संदर्भ और व्यावहारिक उपाय जानें।",
+        "घर, कार्यालय, दुकान और औद्योगिक परिसर के 46 क्षेत्रों के लिए व्यावहारिक अवलोकन, सामान्य भूलें, विन्यास के विकल्प और अक्सर पूछे जाने वाले प्रश्न जानें।",
     },
   },
   consultation: {

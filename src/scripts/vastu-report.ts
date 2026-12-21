@@ -8,25 +8,25 @@ type Finding = {
   measurement: { candidates: string[]; true_bearing: number | null; model?: string } | null;
   guidance?: string | null;
   remedy?: string | null;
-  evidence_status?: "VERIFIED" | "DISPUTED" | "UNSOURCED";
-  school?: string | null;
-  references?: { title: string; url?: string }[];
+  detail?: {
+    reason: string;
+    observation: string;
+    mistake: string;
+    faq_question: string;
+    faq_answer: string;
+  };
   recommendation?: {
     zones: string[];
-    basis: string;
-    remedy: string;
+    alternatives?: string[];
+    avoid_directions?: string[];
     comparison: Comparison;
   } | null;
-  observations: {
-    explanation: string;
-    practical: string;
-    sources: { work_key: string; title: string; locator: string }[];
-  }[];
 };
 type Report = {
-  release_version: string;
+  property_type: string;
   findings: Finding[];
   summary?: Record<Comparison, number>;
+  direction_summary?: Record<string, number>;
 };
 
 const directions: Record<string, [string, string]> = {
@@ -51,12 +51,7 @@ const statuses: Record<Comparison, [string, string]> = {
   aligns: ["Matches preference", "प्राथमिकता से मेल"],
   different: ["Different direction", "भिन्न दिशा"],
   uncertain: ["Direction uncertain", "दिशा अनिश्चित"],
-  unavailable: ["No sourced direction verdict", "स्रोतयुक्त दिशा निर्णय नहीं"],
-};
-const sourcePaths: Record<string, string> = {
-  "brihat-samhita": "learn-brihat-samhita",
-  "agni-purana": "learn-agni-purana",
-  manasara: "learn-manasara",
+  unavailable: ["Recorded arrangement", "दर्ज व्यवस्था"],
 };
 
 export function directionNames(zones: string[], hi: boolean): string {
@@ -94,20 +89,39 @@ export function renderVastuReport(
   const status = (finding: Finding) => finding.comparison ?? "unavailable";
   const statusText = (comparison: Comparison) => statuses[comparison][hi ? 1 : 0];
   const report = node(result, "section", undefined, "vastu-report");
-  node(report, "h2", t("Your Vastu room report", "आपकी वास्तु कक्ष रिपोर्ट"));
-  node(report, "p", `${t("Guidance edition", "मार्गदर्शन संस्करण")} · ${data.release_version}`);
+  node(report, "h2", t("Your recorded layout", "आपका दर्ज विन्यास"));
 
   const summary = node(report, "section", undefined, "vastu-summary");
-  node(summary, "h3", t("Direction comparison chart", "दिशा तुलना चार्ट"));
+  const hasRecommendations = data.findings.some((finding) => !!finding.recommendation);
+  node(
+    summary,
+    "h3",
+    hasRecommendations
+      ? t("Direction comparison chart", "दिशा तुलना चार्ट")
+      : t("Recorded area directions", "दर्ज क्षेत्रों की दिशाएँ"),
+  );
   const chart = node(summary, "div", undefined, "vastu-chart");
-  for (const key of Object.keys(statuses) as Comparison[]) {
-    const count = data.summary?.[key] ?? 0;
+  const chartEntries = hasRecommendations
+    ? (Object.keys(statuses) as Comparison[]).map((key) => ({
+        label: statusText(key),
+        count: data.summary?.[key] ?? 0,
+        color: key,
+      }))
+    : Object.entries(data.direction_summary ?? {}).map(([zone, count]) => ({
+        label:
+          zone === "unknown"
+            ? t("Uncertain or unmeasured", "अनिश्चित या बिना माप")
+            : directionNames([zone], hi),
+        count,
+        color: "unavailable",
+      }));
+  for (const { label, count, color } of chartEntries) {
     const item = node(chart, "div", undefined, "vastu-chart-item");
-    node(item, "span", statusText(key));
+    node(item, "span", label);
     node(item, "strong", `${count} / ${data.findings.length}`);
     const track = node(item, "div", undefined, "vastu-chart-track");
     track.setAttribute("aria-hidden", "true");
-    const fill = node(track, "div", undefined, `vastu-chart-fill ${key}`);
+    const fill = node(track, "div", undefined, `vastu-chart-fill ${color}`);
     fill.style.width = `${data.findings.length ? (count / data.findings.length) * 100 : 0}%`;
   }
 
@@ -182,13 +196,18 @@ export function renderVastuReport(
   tableWrapper.setAttribute("role", "region");
   tableWrapper.setAttribute("aria-label", t("Room direction comparison", "कक्ष दिशा तुलना"));
   const table = node(tableWrapper, "table", undefined, "vastu-comparison-table");
-  node(table, "caption", t("Actual and recommended directions", "वर्तमान और अनुशंसित दिशाएँ"));
+  node(
+    table,
+    "caption",
+    hasRecommendations
+      ? t("Actual and recommended directions", "वर्तमान और अनुशंसित दिशाएँ")
+      : t("Recorded area directions", "दर्ज क्षेत्रों की दिशाएँ"),
+  );
   const headers = node(node(table, "thead"), "tr");
   for (const title of [
     t("Room", "कक्ष"),
     t("Recorded", "दर्ज दिशा"),
-    t("Recommended", "अनुशंसित"),
-    t("Comparison", "तुलना"),
+    ...(hasRecommendations ? [t("Recommended", "अनुशंसित"), t("Comparison", "तुलना")] : []),
   ]) {
     node(headers, "th", title).setAttribute("scope", "col");
   }
@@ -201,29 +220,20 @@ export function renderVastuReport(
       "td",
       directionNames(finding.measurement?.candidates ?? [], hi) || t("Unknown", "अज्ञात"),
     );
-    node(row, "td", directionNames(finding.recommendation?.zones ?? [], hi) || "—");
-    node(row, "td", statusText(status(finding)), `vastu-status ${status(finding)}`);
+    if (hasRecommendations) {
+      node(row, "td", directionNames(finding.recommendation?.zones ?? [], hi) || "—");
+      node(row, "td", statusText(status(finding)), `vastu-status ${status(finding)}`);
+    }
   }
 
-  node(report, "h3", t("Room recommendations and remedies", "कक्ष अनुशंसाएँ और उपाय"));
+  node(report, "h3", t("Area guidance and practical options", "क्षेत्र मार्गदर्शन और व्यावहारिक विकल्प"));
   const cards = node(report, "div", undefined, "vastu-report-cards");
   for (const finding of data.findings) {
     const card = node(cards, "article", undefined, "vastu-report-card");
     card.id = `vastu-finding-${finding.space_key}`;
     node(card, "h4", name(finding));
     const rec = finding.recommendation;
-    node(card, "span", statusText(status(finding)), `vastu-status ${status(finding)}`);
-    if (finding.evidence_status)
-      node(
-        card,
-        "p",
-        finding.evidence_status === "VERIFIED"
-          ? t("Verified traditional rule", "स्रोत सत्यापित पारंपरिक नियम")
-          : finding.evidence_status === "DISPUTED"
-            ? t("Different traditional views", "परंपराओं में मतभेद")
-            : t("Needs sourced rule", "स्रोतयुक्त नियम आवश्यक"),
-        "vastu-basis",
-      );
+    if (rec) node(card, "span", statusText(status(finding)), `vastu-status ${status(finding)}`);
     node(
       card,
       "p",
@@ -236,50 +246,51 @@ export function renderVastuReport(
         `${t("Recommended", "अनुशंसित दिशा")} · ${directionNames(rec.zones, hi)}`,
         "vastu-recommended",
       );
-      node(card, "p", hi ? "शास्त्रीय आवासीय और राजप्रासाद विन्यास" : rec.basis, "vastu-basis");
+      if (rec.alternatives?.length)
+        node(
+          card,
+          "p",
+          `${t("Also acceptable", "अन्य उपयुक्त विकल्प")} · ${directionNames(rec.alternatives, hi)}`,
+        );
+      if (rec.avoid_directions?.length)
+        node(
+          card,
+          "p",
+          `${t("Better avoided", "किन दिशाओं से बचें")} · ${directionNames(rec.avoid_directions, hi)}`,
+        );
     }
     if (finding.guidance) node(card, "p", finding.guidance);
-    if (!rec && finding.remedy) {
-      node(card, "h5", t("Practical observation", "व्यावहारिक सुझाव"));
+    if (finding.detail?.reason) {
+      node(card, "h5", t("Why", "क्यों"));
+      node(card, "p", finding.detail.reason);
+    }
+    if (finding.detail?.observation) {
+      node(card, "h5", t("What to note on your plan", "योजना में क्या दर्ज करें"));
+      node(card, "p", finding.detail.observation);
+    }
+    if (finding.remedy) {
+      node(card, "h5", t("If your layout cannot change", "यदि विन्यास बदलना संभव न हो"));
       node(card, "p", finding.remedy);
     }
-    if (finding.references?.length) {
-      node(card, "h5", t("References", "संदर्भ"));
-      for (const source of finding.references) {
-        if (source.url?.startsWith("/vastu/")) {
-          const a = document.createElement("a");
-          a.href = `${hi ? "/hi" : ""}${source.url}`;
-          a.textContent = source.title;
-          card.append(a, document.createElement("br"));
-        } else {
-          node(card, "p", source.title, "vastu-basis");
-        }
-      }
+    if (finding.detail?.mistake) {
+      node(card, "h5", t("Common mistake", "आम भूल"));
+      node(card, "p", finding.detail.mistake);
     }
-    if (rec) {
-      node(
-        card,
-        "h5",
-        rec.comparison === "aligns"
-          ? t("Maintain this arrangement", "इस व्यवस्था को बनाए रखें")
-          : t("Practical remedy", "व्यावहारिक उपाय"),
-      );
-      node(card, "p", rec.remedy);
+    if (finding.detail?.faq_question && finding.detail.faq_answer) {
+      const faq = node(card, "details");
+      node(faq, "summary", finding.detail.faq_question);
+      node(faq, "p", finding.detail.faq_answer);
     }
-    for (const obs of finding.observations) {
-      node(card, "h5", t("Classical text comparison", "शास्त्रीय ग्रंथ तुलना"));
-      node(card, "p", obs.explanation);
-      node(card, "p", obs.practical);
-      for (const source of obs.sources) {
-        const path = sourcePaths[source.work_key];
-        if (path) {
-          const link = document.createElement("a");
-          link.href = `${hi ? "/hi" : ""}/vastu/${path}/`;
-          link.textContent = `${source.title} ${source.locator}`;
-          card.append(link, document.createElement("br"));
-        }
-      }
-    }
+    const guide = node(
+      card,
+      "a",
+      t("View area guidance", "क्षेत्र की विस्तृत जानकारी देखें"),
+    ) as HTMLAnchorElement;
+    guide.href = `${hi ? "/hi" : ""}/vastu/room-guide/?${new URLSearchParams({
+      property: data.property_type,
+      area: finding.space_type,
+    })}`;
+    guide.setAttribute("aria-label", `${guide.textContent}: ${name(finding)}`);
   }
   const print = document.createElement("button");
   print.type = "button";
