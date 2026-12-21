@@ -569,7 +569,12 @@ const jsonLd = [
           <div>
             <span class={`font-label text-label-sm font-semibold uppercase tracking-wider text-saffron dark:text-dark-primary ${hi ? "hi-text" : ""}`}>{t.poojanKicker}</span>
             <h2 class={`font-headline text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface mt-1 ${hi ? "hi-text" : ""}`}>
-              {t.poojanH2}
+              <a
+                href={lp("/poojan")}
+                class="no-underline hover:underline underline-offset-4 hover:text-light-primary dark:hover:text-dark-primary transition-colors"
+              >
+                {t.poojanH2}
+              </a>
             </h2>
             <p class={`font-body text-body-sm text-light-outline dark:text-dark-outline mt-1 ${hi ? "hi-text" : ""}`}>
               {t.poojanSub}
