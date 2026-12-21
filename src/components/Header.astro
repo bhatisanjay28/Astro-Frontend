@@ -46,6 +46,24 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
 
 <header class="chrome-reset sticky top-0 z-40 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur-sm border-b border-light-outline-variant/60 dark:border-dark-outline-variant/40">
   <div class="site-header-inner relative min-h-14 max-w-7xl mx-auto px-4 sm:px-8 py-2 flex items-center justify-center">
+    <!-- Compact home brand appears once the utility bar scrolls away, so a
+         scrolled visitor can always tap the brand to return home/top. -->
+    <a
+      href={hp("/")}
+      data-home-brand
+      data-header-brand
+      hidden
+      class="site-header-brand absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-10 inline-flex items-center gap-2 rounded-lg p-1.5 text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors"
+      aria-label={hi ? "व्योतिष होम पर जाएँ" : "Vyotish home"}
+    >
+      <span
+        class="w-8 h-8 shrink-0 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center"
+        aria-hidden="true"
+      >
+        <span class="material-symbols-outlined text-title-md">auto_awesome</span>
+      </span>
+      <span class={`font-display font-bold text-title-md tracking-tight xl:hidden ${hi ? "hi-text" : ""}`}>Vyotish</span>
+    </a>
     <!-- 10 main tabs (desktop mega menu; hover-capable pointers ≥ 1280px) -->
     <nav class="nav-mega font-title text-title-sm" aria-label={t.mainNav}>
       <ul class="flex items-center gap-4">
@@ -188,6 +206,8 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
    * Everything else (narrow viewports, touch, stylus) gets the hamburger
    * drawer with the accordion — per the S17-1 story. ---- */
   .nav-mega { display: none; }
+  .site-header-brand[hidden] { display: none !important; }
+  .site-header-brand:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
     .nav-mega { display: block; }
     .nav-mobile-trigger { display: none !important; }
@@ -534,5 +554,64 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
       panel.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
     });
+  }
+
+  // --- 3. Scrolled brand (home/top shortcut) + state-aware sticky header ---
+  const headerBrand = document.querySelector<HTMLElement>("[data-header-brand]");
+  const utilityBar = document.querySelector<HTMLElement>("[data-utility-bar]");
+  if (headerBrand) {
+    const syncHeaderBrand = () => {
+      // Reveal the compact brand only once the utility bar has scrolled out
+      // (the header is then the stuck top row). No layout-affecting change.
+      const stuck = utilityBar
+        ? utilityBar.getBoundingClientRect().bottom <= 1
+        : window.scrollY > 8;
+      if (stuck) headerBrand.removeAttribute("hidden");
+      else headerBrand.setAttribute("hidden", "");
+    };
+    let brandTick = false;
+    const requestBrandSync = () => {
+      if (brandTick) return;
+      brandTick = true;
+      requestAnimationFrame(() => {
+        brandTick = false;
+        syncHeaderBrand();
+      });
+    };
+    window.addEventListener("scroll", requestBrandSync, { passive: true });
+    window.addEventListener("resize", requestBrandSync, { passive: true });
+    syncHeaderBrand();
+
+    // Both the utility-bar brand and the stuck-header brand return to the top
+    // of the current home route without a reload; from other routes they are
+    // normal links to the home page (language-aware via withLang).
+    for (const brandLink of document.querySelectorAll<HTMLAnchorElement>("[data-home-brand]")) {
+      brandLink.addEventListener("click", (event) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        ) {
+          return;
+        }
+        const target = new URL(brandLink.href, window.location.href);
+        if (target.origin !== window.location.origin) return;
+        if (
+          target.pathname !== window.location.pathname ||
+          target.search !== window.location.search
+        ) {
+          return;
+        }
+        event.preventDefault();
+        if (window.location.hash) {
+          history.replaceState(null, "", `${target.pathname}${target.search}`);
+        }
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, left: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      });
+    }
   }
 </script>

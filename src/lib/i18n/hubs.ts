@@ -109,7 +109,7 @@ export const CALCULATORS_HUB: Record<
     description:
       "Free Tier 1 and Tier 2 Vedic calculators — Rashi, Nakshatra, Sade Sati, Mangal Dosha, Kaal Sarp, numerology and more — computed live by the Vyotish engine.",
     h1: "Free calculators",
-    lede: "Every tool is computed by the Vyotish backend engine (/api/v1) — instant results, plain-language explanations, zero login. Birth-based tools never store your details.",
+    lede: "Every tool is computed by the Vyotish backend engine — instant results, plain-language explanations, zero login. Birth-based tools never store your details.",
     featured: "Featured calculators",
     more: "More tools",
     empty:
@@ -122,7 +122,7 @@ export const CALCULATORS_HUB: Record<
     description:
       "मुफ़्त Tier 1 और Tier 2 वैदिक यंत्र — राशि, नक्षत्र, साढ़े साती, मांगल दोष, काल सर्प, अंक ज्योतिष और भी बहुत कुछ — व्योतिष इंजन द्वारा लाइव गणना के साथ।",
     h1: "मुफ़्त यंत्र (कैलकुलेटर)",
-    lede: "हर यंत्र व्योतिष बैकएंड इंजन (/api/v1) से गणना करता है — तुरंत परिणाम, सरल भाषा में व्याख्या, शून्य लॉगिन। जन्म-आधारित यंत्र आपके विवरण कभी संग्रहीत नहीं करते।",
+    lede: "हर यंत्र व्योतिष बैकएंड इंजन से गणना करता है — तुरंत परिणाम, सरल भाषा में व्याख्या, शून्य लॉगिन। जन्म-आधारित यंत्र आपके विवरण कभी संग्रहीत नहीं करते।",
     featured: "चुनिंदा यंत्र",
     more: "अन्य यंत्र",
     empty:
@@ -179,7 +179,6 @@ export const CONSULTATIONS_HUB: Record<
     availOn: string;
     availOff: string;
     profile: string;
-    previewNote: string;
     formH2: string;
     subjectLabel: string;
     submitLabel: string;
@@ -198,8 +197,6 @@ export const CONSULTATIONS_HUB: Record<
     availOn: "Available",
     availOff: "Unavailable",
     profile: "View profile →",
-    previewNote:
-      "Launch preview: profiles shown are illustrative while the directory is being finalised.",
     formH2: "Request a consultation",
     subjectLabel: "Topic",
     submitLabel: "Request Consultation",
@@ -216,7 +213,6 @@ export const CONSULTATIONS_HUB: Record<
     availOn: "उपलब्ध",
     availOff: "उपलब्ध नहीं",
     profile: "प्रोफ़ाइल देखें →",
-    previewNote: "लॉन्च प्रीव्यू: निर्देशिका के पूर्ण होने तक दिखाई गई प्रोफ़ाइलें उदाहरण-स्वरूप हैं।",
     formH2: "परामर्श का अनुरोध करें",
     subjectLabel: "विषय",
     submitLabel: "परामर्श का अनुरोध करें",
@@ -452,6 +448,7 @@ export const POOJAN_HUB: Record<
     empty: string;
     purpose: string;
     includes: string;
+    dakshina: string;
     onRequest: string;
     details: string;
     formH2: string;
@@ -469,6 +466,7 @@ export const POOJAN_HUB: Record<
       "The poojan catalogue is temporarily unavailable — the backend service could not be reached at build time. Please try again later.",
     purpose: "Purpose:",
     includes: "Includes:",
+    dakshina: "Dakshina",
     onRequest: "On request",
     details: "Details →",
     formH2: "Request a puja",
@@ -485,6 +483,7 @@ export const POOJAN_HUB: Record<
       "पूजन सूची अस्थायी रूप से उपलब्ध नहीं है — बिल्ड के समय बैकएंड सेवा तक पहुँच नहीं बन पाई। कृपया थोड़ी देर बाद दोबारा कोशिश करें।",
     purpose: "उद्देश्य:",
     includes: "शामिल हैं:",
+    dakshina: "दक्षिणा",
     onRequest: "अनुरोध पर",
     details: "विवरण →",
     formH2: "पूजा का अनुरोध करें",

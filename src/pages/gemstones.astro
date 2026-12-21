@@ -6,6 +6,8 @@
  * S24: the /hi twin renders this same body via the page path.
  * S34: noindex until the store exists — a "coming soon" page must not be a
  * search landing page. Remove `noindex` when GEMSTONES_SITE_URL is set.
+ * Owner fix 2026-12-21: follows the site's saved/system theme like every other
+ * page (no forced night mode).
  */
 import Base from "../layouts/Base.astro";
 import { fetchSettings } from "../lib/content";
@@ -23,7 +25,6 @@ const storeUrl = settings?.gemstones_site_url ?? null;
 <Base
   title={storeUrl ? t.titleLive : t.titleSoon}
   description={t.description}
-  lockDark
   noindex={!storeUrl}
 >
   <section class="gem">
@@ -69,8 +70,8 @@ const storeUrl = settings?.gemstones_site_url ?? null;
   p { color: var(--text-muted); max-width: 460px; line-height: 1.7; margin-top: var(--space-4); font-size: 15px; }
   .cta {
     margin-top: var(--space-6);
-    color: #17201e;
-    background: var(--gold);
+    color: var(--color-on-primary);
+    background: var(--color-primary);
     border-radius: 10px;
     padding: 10px 22px;
     font-weight: 600;

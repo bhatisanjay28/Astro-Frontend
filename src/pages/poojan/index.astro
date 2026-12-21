@@ -1,97 +1,212 @@
 ---
 import BookingForm from "../../components/BookingForm.astro";
 import OfferStrip from "../../components/OfferStrip.astro";
+import SectionSearch from "../../components/SectionSearch.astro";
 /** /poojan/ — Pooja catalogue + booking (Epic 5.3). Catalogue is a
  * build-time fetch of GET /api/v1/pujas (D12); the booking form posts live to
  * POST /api/v1/requests/puja. Offers come from the admin settings
  * (public.offers_config, audience=puja) — honest empty state when unset.
- * S24: the /hi twin renders this same body via the page path. */
+ * S24: the /hi twin renders this same body via the page path.
+ * Owner directive 2026-12-21: Vyotish Universal Section Search (Stitch) added
+ * over the real puja rows. */
 import Base from "../../layouts/Base.astro";
 import { fetchPujas, fetchSettings, parseOffers } from "../../lib/content";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { POOJAN_HUB } from "../../lib/i18n/hubs";
+import { formatSectionCount, SECTION_SEARCH_UI } from "../../lib/i18n/section-search";
+import { pujaFilterCategories, pujaSearchText } from "../../lib/section-search";
 
 const lang = langFromPath(Astro.url.pathname);
 const hi = lang === "hi";
 const t = POOJAN_HUB[lang];
+const ss = SECTION_SEARCH_UI[lang];
+const lp = (href: string) => withLang(href, Astro.url.pathname);
 
 const pujas = (await fetchPujas()) ?? [];
 const settings = await fetchSettings();
 const offers = parseOffers(settings?.offers_config, "puja");
+
+const cards = pujas.map((p) => ({
+  ...p,
+  displayName: hi && p.name_hi ? p.name_hi : p.name,
+  // S24: gloss shows the OTHER language's name when the row has one.
+  gloss: hi ? (p.name && p.name_hi ? p.name : "") : (p.name_hi ?? ""),
+  displayDesc: hi && p.description_hi ? p.description_hi : p.description,
+  badge: p.purpose || p.category.replace(/_/g, " "),
+  categories: pujaFilterCategories(p).join(" "),
+  keywords: pujaSearchText(p),
+  detailsHref: lp(`/poojan/${p.slug}/`),
+}));
+
+const chips = [
+  { value: "all", label: ss.poojan.filterLabels.all },
+  { value: "graha-shanti", label: ss.poojan.filterLabels["graha-shanti"] },
+  { value: "shiva", label: ss.poojan.filterLabels.shiva },
+  { value: "vastu-home", label: ss.poojan.filterLabels["vastu-home"] },
+  { value: "online", label: ss.poojan.filterLabels.online, icon: "videocam" },
+];
+const countTemplate = ss.statusTemplates.poojan;
+const initialCount = formatSectionCount(countTemplate, cards.length, cards.length);
 ---
 
 <Base title={t.title} description={t.description}>
-  <section class="poo">
-    <h1 class={hi ? "hi-text" : ""}>{t.h1}</h1>
-    <p class={`lede ${hi ? "hi-text" : ""}`}>
-      {t.lede}
-    </p>
+  <section class="chrome-reset max-w-7xl mx-auto px-4 sm:px-8 py-10 flex flex-col gap-6">
+    <nav
+      class="flex flex-wrap items-center gap-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+      aria-label={ss.crumbAria}
+    >
+      <a class="hover:text-light-primary dark:hover:text-dark-primary underline underline-offset-2" href={lp("/")}>
+        {ss.home}
+      </a>
+      <span aria-hidden="true">/</span>
+      <span class="text-light-primary dark:text-dark-primary" aria-current="page">{t.h1}</span>
+    </nav>
+
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div class="flex flex-col gap-1.5">
+        <h1 class={`font-headline text-headline-lg-mobile sm:text-display-lg font-bold text-light-on-surface dark:text-dark-on-surface text-balance ${hi ? "hi-text" : ""}`}>
+          {t.h1}
+        </h1>
+        <p class={`font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty ${hi ? "hi-text" : ""}`}>
+          {t.lede}
+        </p>
+      </div>
+      {cards.length > 0 && (
+        <span
+          class="font-data text-data-mono text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0"
+          data-section-count="poojan"
+        >
+          {initialCount}
+        </span>
+      )}
+    </div>
 
     <OfferStrip offers={offers} />
 
-    <div class="grid">
-      {
-        pujas.length === 0 ? (
-          <p class={`lede ${hi ? "hi-text" : ""}`}>{t.empty}</p>
-        ) : (
-          pujas.map((p) => (
-            <article class={`card ${hi ? "hi-text" : ""}`}>
-              <div class="toprow">
-                <span class="cat">{p.category.replace(/_/g, " ")}</span>
-                {/* S24 — gloss shows the OTHER language's name: hi as sub on EN
-                    cards, EN as sub on hi cards; primary name follows the page */}
-                {hi ? (p.name && p.name_hi ? <span class="hi">{p.name}</span> : null) : p.name_hi ? <span class="hi">{p.name_hi}</span> : null}
-              </div>
-              <span class="name">{hi && p.name_hi ? p.name_hi : p.name}</span>
-              {p.purpose && <p class="purpose"><strong>{t.purpose}</strong> {p.purpose}</p>}
-              {hi && p.description_hi ? <p class="desc">{p.description_hi}</p> : p.description && <p class="desc">{p.description}</p>}
-              <div class="tags">
-                {p.mode.map((m) => (
-                  <span class="tag">{m}</span>
-                ))}
-                {p.duration_label && <span class="tag">{p.duration_label}</span>}
-              </div>
-              {p.includes.length > 0 && (
-                <p class="includes"><strong>{t.includes}</strong> {p.includes.join(" · ")}</p>
-              )}
-              {p.muhurat_note && <p class="note">{p.muhurat_note}</p>}
-              <div class="foot">
-                <span class="price">{p.price_inr === null ? t.onRequest : `₹${p.price_inr.toLocaleString("en-IN")}`}</span>
-                <a class="profile" href={withLang(`/poojan/${p.slug}/`, Astro.url.pathname)}>{t.details}</a>
-              </div>
-            </article>
-          ))
-        )
-      }
-    </div>
+    {
+      cards.length === 0 ? (
+        <p class={`font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant ${hi ? "hi-text" : ""}`}>
+          {t.empty}
+        </p>
+      ) : (
+        <SectionSearch
+          id="poojan"
+          kind="poojan"
+          lang={lang}
+          placeholder={ss.poojan.placeholder}
+          ariaLabel={ss.poojan.ariaLabel}
+          chips={chips}
+          chipsGroupLabel={ss.poojan.chipsGroupLabel}
+          emptyIcon="temple_hindu"
+          emptyText={ss.poojan.emptyText}
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+            {cards.map((p) => (
+              <article
+                data-section-item
+                data-categories={p.categories}
+                data-keywords={p.keywords}
+                class={`relative h-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary rounded-md p-6 flex flex-col justify-between gap-4 transition-colors ${hi ? "hi-text" : ""}`}
+              >
+                <div class="flex flex-col gap-3">
+                  <header class="flex items-center justify-between gap-2">
+                    <span
+                      class={`px-2.5 py-1 rounded-sm font-label text-label-sm font-semibold ${p.accent === "secondary"
+                        ? "bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container"
+                        : "bg-light-primary-container text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container"}`}
+                    >
+                      {p.badge}
+                    </span>
+                    {p.duration_label && (
+                      <span class="font-data text-data-mono text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                        {p.duration_label}
+                      </span>
+                    )}
+                  </header>
 
-    <h2 class={hi ? "hi-text" : ""}>{t.formH2}</h2>
-    <div class="formpanel">
-      <BookingForm kind="puja" pujas={pujas} subjectLabel={t.subjectLabel} submitLabel={t.submitLabel} lang={lang} />
+                  <div class="flex flex-col gap-0.5">
+                    <h2 class="font-headline text-headline-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                      {p.displayName}
+                    </h2>
+                    {p.gloss && (
+                      <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {p.gloss}
+                      </span>
+                    )}
+                  </div>
+
+                  <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+                    {p.displayDesc}
+                  </p>
+
+                  <div class="flex flex-wrap gap-1.5">
+                    <span class="px-2.5 py-1 rounded-sm bg-light-surface-variant dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-sm">
+                      {p.category.replace(/_/g, " ")}
+                    </span>
+                    {p.mode.map((m) => (
+                      <span class="px-2.5 py-1 rounded-sm bg-light-surface-variant dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-sm">
+                        {m}
+                      </span>
+                    ))}
+                  </div>
+
+                  {p.includes.length > 0 && (
+                    <div class="flex flex-col gap-1">
+                      <span class="font-label text-label-sm font-semibold text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {t.includes}
+                      </span>
+                      <ul class="flex flex-col gap-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {p.includes.map((line) => (
+                          <li>• {line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {p.muhurat_note && (
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {p.muhurat_note}
+                    </p>
+                  )}
+                </div>
+
+                <footer class="pt-4 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-3">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {t.dakshina}
+                    </span>
+                    <span class="font-data text-title-md font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                      {p.price_inr === null ? t.onRequest : `₹${p.price_inr.toLocaleString("en-IN")}`}
+                    </span>
+                  </div>
+                  <a
+                    href={p.detailsHref}
+                    class="section-search-card-link no-underline shrink-0 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md font-semibold hover:opacity-90 transition-opacity"
+                    aria-label={`${t.details} — ${p.displayName}`}
+                  >
+                    <span class={hi ? "hi-text" : undefined}>{t.details}</span>
+                  </a>
+                </footer>
+              </article>
+            ))}
+          </div>
+        </SectionSearch>
+      )
+    }
+
+    <div class="flex flex-col gap-3 mt-2">
+      <h2 class={`font-headline text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface ${hi ? "hi-text" : ""}`}>
+        {t.formH2}
+      </h2>
+      <div class="rounded-md bg-light-surface-variant dark:bg-dark-surface-variant border border-light-outline-variant dark:border-dark-outline-variant p-5 sm:p-6">
+        <BookingForm
+          kind="puja"
+          pujas={pujas}
+          subjectLabel={t.subjectLabel}
+          submitLabel={t.submitLabel}
+          lang={lang}
+        />
+      </div>
     </div>
   </section>
 </Base>
-
-<style>
-  .poo { max-width: 1000px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); }
-  h1 { font-family: var(--font-display); color: var(--ivory); font-size: clamp(26px, 5vw, 38px); }
-  h2 { font-family: var(--font-display); color: var(--gold); font-size: 19px; margin-top: var(--space-7); margin-bottom: var(--space-3); }
-  .lede { color: var(--text-muted); margin-top: var(--space-2); font-size: 14.5px; max-width: 760px; }
-  .grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin-top: var(--space-5); }
-  .card { background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
-  .toprow { display: flex; justify-content: space-between; align-items: center; }
-  .cat { font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); border: 1px solid var(--border-gold-soft); border-radius: 999px; padding: 2px 10px; }
-  .hi { color: var(--text-dim); font-size: 13px; }
-  .name { color: var(--ivory); font-weight: 600; font-size: 16px; }
-  .purpose, .includes { color: var(--text-muted); font-size: 13px; line-height: 1.55; }
-  .purpose strong, .includes strong { color: var(--ivory); font-weight: 600; }
-  .desc { color: var(--text-muted); font-size: 13px; line-height: 1.6; }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag { font-size: 11.5px; color: var(--text-dim); border: 1px solid var(--color-border); border-radius: 999px; padding: 2px 9px; }
-  .note { color: var(--text-faint); font-size: 12.5px; line-height: 1.5; }
-  .foot { border-top: 1px solid var(--color-border); padding-top: var(--space-3); margin-top: var(--space-2); display: flex; justify-content: space-between; align-items: center; }
-  .price { color: var(--gold); font-weight: 700; font-size: 15px; }
-  .profile { color: var(--text-dim); font-size: 12.5px; text-decoration: none; }
-  .profile:hover { color: var(--gold); }
-  .formpanel { margin-top: var(--space-4); background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-5); }
-</style>

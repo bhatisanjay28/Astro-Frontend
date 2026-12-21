@@ -29,11 +29,12 @@ const hi = lang === "hi";
 const lp = (href: string) => withLang(href, currentPath);
 ---
 
-<aside class="chrome-reset bg-light-surface-variant dark:bg-dark-surface-variant border-b border-light-outline-variant/60 dark:border-dark-outline-variant/40 py-2 px-4 sm:px-8">
+<aside data-utility-bar class="chrome-reset bg-light-surface-variant dark:bg-dark-surface-variant border-b border-light-outline-variant/60 dark:border-dark-outline-variant/40 py-2 px-4 sm:px-8">
   <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)_minmax(0,1fr)] xl:gap-3">
     <!-- Brand & logo, moved above the nav header so the 10-tab mega menu has room. -->
     <a
       href={lp("/")}
+      data-home-brand
       class="flex items-center gap-2.5 group min-w-0"
       aria-label={hi
         ? `Vyotish ${BRAND_TAGLINE[lang]} — मुख्य पृष्ठ`

@@ -1,0 +1,365 @@
+---
+/**
+ * Vyotish Universal Section Search (Sally / Stitch).
+ *
+ * Reusable client-side search + quick-filter chips for the home sections and
+ * the /consultations/, /poojan/, /calculators/ hubs. The server renders all
+ * items; the module script progressively hides non-matching cards, updates the
+ * localized count/empty state and resets filters. Cards opt in with
+ * `data-section-item`, `data-categories` and `data-keywords`.
+ *
+ * Progressive enhancement: without JS the cards stay visible and the links work.
+ * Keyboard/IME and screen-reader semantics follow Modern Web Guidance guides
+ * `forms`, `accessibility`, `search-hidden-content` and `state-aware-sticky-headers`.
+ */
+import type { Lang } from "../lib/i18n";
+import { SECTION_SEARCH_UI, type SectionSearchKind } from "../lib/i18n/section-search";
+
+interface Chip {
+  value: string;
+  label: string;
+  icon?: string;
+}
+
+interface Props {
+  id: string;
+  kind: SectionSearchKind;
+  lang?: Lang;
+  placeholder: string;
+  ariaLabel: string;
+  chips: Chip[];
+  chipsGroupLabel: string;
+  emptyIcon: string;
+  emptyText: string;
+}
+
+const {
+  id,
+  kind,
+  lang = "en",
+  placeholder,
+  ariaLabel,
+  chips,
+  chipsGroupLabel,
+  emptyIcon,
+  emptyText,
+} = Astro.props;
+const copy = SECTION_SEARCH_UI[lang];
+const hi = lang === "hi";
+const inputId = `section-search-${id}`;
+---
+
+<div
+  class="section-search flex flex-col gap-4"
+  data-section-search={id}
+  data-section-kind={kind}
+  data-section-lang={lang}
+>
+  <div
+    class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-variant dark:bg-dark-surface-variant p-4 flex flex-col gap-3"
+  >
+    <form
+      role="search"
+      aria-label={copy.formLabels[kind]}
+      class="section-search-form flex items-center gap-2.5 rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant px-3.5 py-2.5 transition-colors"
+      data-section-form
+    >
+      <span
+        class="material-symbols-outlined text-light-on-surface-variant dark:text-dark-on-surface-variant text-title-lg shrink-0"
+        aria-hidden="true">search</span
+      >
+      <label class="sr-only" for={inputId}>{ariaLabel}</label>
+      <input
+        id={inputId}
+        type="search"
+        class="section-search-input w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant"
+        placeholder={placeholder}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        maxlength="80"
+        data-section-input
+      />
+      <button
+        type="button"
+        class="section-search-clear inline-flex items-center justify-center w-8 h-8 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface shrink-0"
+        aria-label={copy.clearSearch}
+        title={copy.clearSearch}
+        data-section-clear
+        hidden
+      >
+        <span class="material-symbols-outlined text-title-sm" aria-hidden="true">close</span>
+      </button>
+    </form>
+
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label={chipsGroupLabel}>
+      {
+        chips.map((chip) => (
+          <button
+            type="button"
+            class="section-search-chip"
+            data-section-chip
+            data-filter-value={chip.value}
+            aria-pressed={chip.value === "all" ? "true" : "false"}
+          >
+            {chip.icon && (
+              <span
+                class={`material-symbols-outlined text-label-lg ${chip.icon === "check_circle" ? "text-success dark:text-[var(--color-auspicious-text)]" : "text-light-secondary dark:text-dark-secondary"}`}
+                aria-hidden="true"
+              >
+                {chip.icon}
+              </span>
+            )}
+            <span class={hi ? "hi-text" : undefined}>{chip.label}</span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <p class="sr-only" role="status" aria-live="polite" data-section-status></p>
+
+  <slot />
+
+  <div
+    class="section-search-empty rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface p-8 text-center flex flex-col items-center gap-3"
+    data-section-empty
+    hidden
+  >
+    <span
+      class="material-symbols-outlined text-light-on-surface-variant dark:text-dark-on-surface-variant text-headline-md"
+      aria-hidden="true">{emptyIcon}</span
+    >
+    <p class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">{emptyText}</p>
+    <button
+      type="button"
+      class="min-h-[44px] px-4 py-2 rounded bg-light-surface-variant dark:bg-dark-surface-variant text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary font-label text-label-lg transition-colors"
+      data-section-reset
+    >
+      {copy.clearFilters}
+    </button>
+  </div>
+</div>
+
+<style is:global>
+  [data-section-item][hidden],
+  [data-section-group][hidden],
+  .section-search-empty[hidden],
+  .section-search-clear[hidden] {
+    display: none !important;
+  }
+
+  .section-search-form:focus-within {
+    border-color: var(--color-light-primary);
+    box-shadow: 0 0 0 3px rgba(139, 46, 5, 0.14);
+  }
+  [data-theme="dark"] .section-search-form:focus-within,
+  html.dark .section-search-form:focus-within {
+    border-color: var(--color-dark-primary);
+    box-shadow: 0 0 0 3px rgba(255, 181, 148, 0.2);
+  }
+  .section-search-input:focus,
+  .section-search-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .section-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    display: none;
+  }
+  .section-search-clear {
+    appearance: none;
+    border: 0;
+    background: transparent;
+  }
+  .section-search-clear:hover {
+    background: var(--color-light-surface-variant);
+  }
+  [data-theme="dark"] .section-search-clear:hover,
+  html.dark .section-search-clear:hover {
+    background: var(--color-dark-surface-variant);
+  }
+
+  .section-search-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--color-light-outline-variant);
+    background: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+    font-family: var(--font-body);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+      border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+      color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  html[lang="hi"] .section-search-input,
+  html[lang="hi"] .section-search-chip,
+  html[lang="hi"] .section-search-empty p,
+  html[lang="hi"] .section-search-empty button {
+    font-family: "Noto Sans Devanagari", var(--font-body);
+  }
+  .section-search-chip:hover {
+    border-color: var(--color-light-primary);
+  }
+  .section-search-chip[aria-pressed="true"] {
+    background: var(--color-light-primary);
+    border-color: var(--color-light-primary);
+    color: var(--color-light-on-primary);
+  }
+  .section-search-chip[aria-pressed="true"] .material-symbols-outlined {
+    color: inherit;
+  }
+  [data-theme="dark"] .section-search-chip,
+  html.dark .section-search-chip {
+    border-color: var(--color-dark-outline-variant);
+    background: var(--color-dark-surface);
+    color: var(--color-dark-on-surface);
+  }
+  [data-theme="dark"] .section-search-chip:hover,
+  html.dark .section-search-chip:hover {
+    border-color: var(--color-dark-primary);
+  }
+  [data-theme="dark"] .section-search-chip[aria-pressed="true"],
+  html.dark .section-search-chip[aria-pressed="true"] {
+    background: var(--color-dark-primary);
+    border-color: var(--color-dark-primary);
+    color: var(--color-dark-on-primary);
+  }
+  @media (pointer: coarse) {
+    .section-search-chip {
+      min-height: 44px;
+      padding: 10px 15px;
+    }
+  }
+
+  /* Stretched-link cards: one link per card opts in, other actions sit above. */
+  .section-search-card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .section-search-card-link:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .section-search-card-link:focus-visible::after {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .section-search-chip,
+    .section-search-form {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { SECTION_SEARCH_UI, formatSectionCount } from "../lib/i18n/section-search";
+  import { matchesSectionSearch } from "../lib/section-search";
+
+  type SectionKind = keyof typeof SECTION_SEARCH_UI["en"]["statusTemplates"];
+
+  function initSectionSearch(root: HTMLElement) {
+    if (root.dataset.sectionSearchReady === "true") return;
+    root.dataset.sectionSearchReady = "true";
+
+    const id = root.dataset.sectionSearch;
+    const kind = root.dataset.sectionKind as SectionKind | undefined;
+    if (!id || !kind) return;
+    const lang = root.dataset.sectionLang === "hi" ? "hi" : "en";
+    const copy = SECTION_SEARCH_UI[lang];
+    const template = copy.statusTemplates[kind];
+
+    const form = root.querySelector<HTMLFormElement>("[data-section-form]");
+    const input = root.querySelector<HTMLInputElement>("[data-section-input]");
+    const clearBtn = root.querySelector<HTMLButtonElement>("[data-section-clear]");
+    const chips = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-section-chip]"));
+    const items = Array.from(root.querySelectorAll<HTMLElement>("[data-section-item]"));
+    const groups = Array.from(root.querySelectorAll<HTMLElement>("[data-section-group]"));
+    const emptyEl = root.querySelector<HTMLElement>("[data-section-empty]");
+    const resetBtn = root.querySelector<HTMLButtonElement>("[data-section-reset]");
+    const statusEl = root.querySelector<HTMLElement>("[data-section-status]");
+    const countEl = document.querySelector<HTMLElement>(`[data-section-count="${id}"]`);
+
+    if (!input || !chips.length || !items.length) return;
+    let activeFilter = "all";
+
+    const apply = () => {
+      const query = input.value;
+      const queryEmpty = query.trim().length === 0;
+      let visible = 0;
+
+      for (const item of items) {
+        const categories = (item.dataset.categories ?? "").split(/\s+/).filter(Boolean);
+        const matchesFilter = activeFilter === "all" || categories.includes(activeFilter);
+        const haystack = `${item.dataset.keywords ?? ""} ${item.textContent ?? ""}`;
+        const show = matchesFilter && matchesSectionSearch(haystack, query);
+        item.hidden = !show;
+        if (show) visible++;
+      }
+
+      for (const group of groups) {
+        const hasVisible = group.querySelector("[data-section-item]:not([hidden])") !== null;
+        group.hidden = !hasVisible;
+      }
+
+      if (clearBtn) clearBtn.hidden = queryEmpty;
+      if (emptyEl) emptyEl.hidden = visible > 0;
+      const label = formatSectionCount(template, visible, items.length);
+      if (statusEl) statusEl.textContent = label;
+      if (countEl) countEl.textContent = label;
+    };
+
+    const setFilter = (value: string) => {
+      activeFilter = value || "all";
+      for (const chip of chips) {
+        const active = chip.dataset.filterValue === activeFilter;
+        chip.setAttribute("aria-pressed", active ? "true" : "false");
+      }
+    };
+
+    input.addEventListener("input", apply);
+    input.addEventListener("keydown", (event) => {
+      // Enter during IME composition must not submit/reset the form.
+      if (event.key === "Enter" && event.isComposing) event.preventDefault();
+    });
+    form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      apply();
+    });
+    clearBtn?.addEventListener("click", () => {
+      input.value = "";
+      apply();
+      input.focus();
+    });
+    for (const chip of chips) {
+      chip.addEventListener("click", () => {
+        setFilter(chip.dataset.filterValue ?? "all");
+        apply();
+      });
+    }
+    resetBtn?.addEventListener("click", () => {
+      input.value = "";
+      setFilter("all");
+      apply();
+      input.focus();
+    });
+
+    apply();
+  }
+
+  const init = () => {
+    document.querySelectorAll<HTMLElement>("[data-section-search]").forEach(initSectionSearch);
+  };
+  init();
+</script>
