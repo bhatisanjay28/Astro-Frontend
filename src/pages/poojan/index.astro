@@ -50,7 +50,7 @@ const initialCount = formatSectionCount(countTemplate, cards.length, cards.lengt
 ---
 
 <Base title={t.title} description={t.description}>
-  <section class="chrome-reset max-w-7xl mx-auto px-4 sm:px-8 py-10 flex flex-col gap-6">
+  <section class="chrome-reset poo max-w-7xl mx-auto px-4 sm:px-8 py-10 flex flex-col gap-6">
     <nav
       class="flex flex-wrap items-center gap-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
       aria-label={ss.crumbAria}
@@ -106,7 +106,7 @@ const initialCount = formatSectionCount(countTemplate, cards.length, cards.lengt
                 data-section-item
                 data-categories={p.categories}
                 data-keywords={p.keywords}
-                class={`relative h-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary rounded-md p-6 flex flex-col justify-between gap-4 transition-colors ${hi ? "hi-text" : ""}`}
+                class={`card relative h-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary rounded-md p-6 flex flex-col justify-between gap-4 transition-colors ${hi ? "hi-text" : ""}`}
               >
                 <div class="flex flex-col gap-3">
                   <header class="flex items-center justify-between gap-2">
@@ -125,7 +125,7 @@ const initialCount = formatSectionCount(countTemplate, cards.length, cards.lengt
                   </header>
 
                   <div class="flex flex-col gap-0.5">
-                    <h2 class="font-headline text-headline-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    <h2 class="name font-headline text-headline-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
                       {p.displayName}
                     </h2>
                     {p.gloss && (
@@ -181,7 +181,7 @@ const initialCount = formatSectionCount(countTemplate, cards.length, cards.lengt
                   </div>
                   <a
                     href={p.detailsHref}
-                    class="section-search-card-link no-underline shrink-0 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md font-semibold hover:opacity-90 transition-opacity"
+                    class="profile section-search-card-link no-underline shrink-0 inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-md font-semibold hover:opacity-90 transition-opacity"
                     aria-label={`${t.details} — ${p.displayName}`}
                   >
                     <span class={hi ? "hi-text" : undefined}>{t.details}</span>
