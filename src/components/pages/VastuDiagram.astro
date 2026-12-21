@@ -6,7 +6,8 @@ interface Props {
   hi: boolean;
   alt: string;
 }
-const { kind, hi, alt } = Astro.props;
+const { kind: requestedKind, hi, alt } = Astro.props;
+const kind = requestedKind.replace("-example", "");
 const t = (en: string, hn: string) => (hi ? hn : en);
 const compassZones =
   kind === "zones16"
@@ -29,7 +30,65 @@ const compassZones =
         "NNW",
       ]
     : ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-const industrial = kind === "industrial";
+const layouts: Record<
+  string,
+  {
+    w: number;
+    h: number;
+    areas: {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      en: string;
+      hi: string;
+      point?: boolean;
+    }[];
+  }
+> = {
+  residential: {
+    w: 12,
+    h: 8,
+    areas: [
+      { x: 0, y: 0, w: 4, h: 4, en: "Living", hi: "बैठक" },
+      { x: 0, y: 4, w: 4, h: 4, en: "Bedroom", hi: "शयनकक्ष" },
+      { x: 8, y: 0, w: 4, h: 4, en: "Worship", hi: "पूजा", point: true },
+      { x: 8, y: 4, w: 4, h: 4, en: "Kitchen", hi: "रसोई", point: true },
+      { x: 4, y: 0, w: 4, h: 8, en: "Corridor", hi: "मार्ग" },
+    ],
+  },
+  industrial: {
+    w: 48,
+    h: 32,
+    areas: [
+      { x: 2, y: 3, w: 12, h: 6, en: "Admin", hi: "प्रशासन", point: true },
+      { x: 4, y: 12, w: 12, h: 9, en: "Stock", hi: "भंडारण" },
+      { x: 17, y: 9, w: 20, h: 14, en: "Production", hi: "उत्पादन" },
+      { x: 38, y: 23, w: 8, h: 6, en: "Generator", hi: "जनरेटर", point: true },
+      { x: 37, y: 7, w: 9, h: 10, en: "Dispatch", hi: "प्रेषण" },
+      { x: 4, y: 25, w: 21, h: 5, en: "Expansion", hi: "विस्तार" },
+    ],
+  },
+  office: {
+    w: 14,
+    h: 10,
+    areas: [
+      { x: 9, y: 0, w: 4, h: 4, en: "Reception", hi: "स्वागत", point: true },
+      { x: 0, y: 6, w: 4, h: 4, en: "Stock", hi: "भंडारण", point: true },
+      { x: 9, y: 5, w: 4, h: 4, en: "Cash desk", hi: "नकद मेज", point: true },
+      { x: 0, y: 0, w: 7, h: 5, en: "Workstations", hi: "कार्य डेस्क" },
+      { x: 4, y: 6, w: 4, h: 4, en: "Meeting", hi: "बैठक" },
+    ],
+  },
+};
+const layout = layouts[kind];
+const scale = layout ? Math.min(320 / layout.w, 196 / layout.h) : 1;
+const plotWidth = (layout?.w ?? 1) * scale;
+const plotHeight = (layout?.h ?? 1) * scale;
+const left = 240 - plotWidth / 2;
+const top = 130 - plotHeight / 2;
+const x = (n: number) => left + n * scale;
+const y = (n: number) => top + n * scale;
 const compassMarks = compassZones.map((zone, i) => {
   const a = (i * 2 * Math.PI) / compassZones.length;
   return {
@@ -40,28 +99,129 @@ const compassMarks = compassZones.map((zone, i) => {
     y2: 130 - Math.cos(a) * 86,
   };
 });
-const layout = industrial
-  ? [
-      t("Receiving", "माल प्राप्ति"),
-      t("Production", "उत्पादन"),
-      t("Service area", "सेवा क्षेत्र"),
-      t("Storage", "भंडारण"),
-      t("Dispatch", "प्रेषण"),
-    ]
-  : [
-      t("Reception", "स्वागत"),
-      t("Workstations", "कार्य डेस्क"),
-      t("Meeting room", "बैठक"),
-      t("Cabin", "कक्ष"),
-      t("Stockroom", "भंडारण"),
-    ];
+const roseDiagrams = [8, 16].map((count, index) => ({
+  count,
+  cx: 120 + index * 240,
+  lines: Array.from({ length: count }, (_, i) => {
+    const angle = ((i - 0.5) * 2 * Math.PI) / count;
+    return { x: 120 + index * 240 + 78 * Math.sin(angle), y: 125 - 78 * Math.cos(angle) };
+  }),
+  labels: Array.from({ length: count }, (_, i) => {
+    const zone = [
+      "N",
+      "NNE",
+      "NE",
+      "ENE",
+      "E",
+      "ESE",
+      "SE",
+      "SSE",
+      "S",
+      "SSW",
+      "SW",
+      "WSW",
+      "W",
+      "WNW",
+      "NW",
+      "NNW",
+    ][i * (16 / count)];
+    const hindi = [
+      "उ",
+      "उ-उपू",
+      "उ-पू",
+      "पू-उपू",
+      "पू",
+      "पू-दपू",
+      "द-पू",
+      "द-दपू",
+      "द",
+      "द-दप",
+      "द-प",
+      "प-दप",
+      "प",
+      "प-उप",
+      "उ-प",
+      "उ-उप",
+    ][i * (16 / count)];
+    const angle = (i * 2 * Math.PI) / count;
+    return {
+      zone,
+      label: hi ? hindi : zone,
+      x: 120 + index * 240 + 92 * Math.sin(angle),
+      y: 125 - 92 * Math.cos(angle) + 3,
+    };
+  }),
+}));
 ---
 <svg class="vastu-diagram" viewBox="0 0 480 260" role="img" aria-label={alt} xmlns="http://www.w3.org/2000/svg">
   <rect x="2" y="2" width="476" height="256" rx="12" fill="#f7f1e4" stroke="#b49259"/>
-  {(kind==="mandala"||kind==="centre")&&<g stroke="#9c814f" stroke-width="1">{Array.from({length:81},(_,i)=><rect x={141+(i%9)*22} y={31+Math.floor(i/9)*22} width="22" height="22" fill={i%9>=3&&i%9<=5&&Math.floor(i/9)>=3&&Math.floor(i/9)<=5?"#dbba74":"#e9dfc4"}/>)}<text x="240" y="135" fill="#4b3515" stroke="none" text-anchor="middle" font-size="13">{t("Brahmasthan","ब्रह्मस्थान")}</text></g>}
+  {kind==="mandala"&&[8,9].map((size,index)=><g stroke="#9c814f" stroke-width="1">
+    {Array.from({length:size*size},(_,i)=><rect x={30+index*240+(i%size)*180/size} y={35+Math.floor(i/size)*180/size} width={180/size} height={180/size} fill={i%size>=3 && i%size<=size-4 && Math.floor(i/size)>=3 && Math.floor(i/size)<=size-4?"#dbba74":"#e9dfc4"}/>)}
+    <text x={120+index*240} y="239" fill="#4b3515" stroke="none" text-anchor="middle" font-size="14">{size} × {size} · {t("Centre","ब्रह्मस्थान")}</text>
+  </g>)}
+  {kind==="centre"&&<g>
+    {[8,9].map((size,index)=><g stroke="#9c814f" stroke-width="1">
+      {Array.from({length:size*size},(_,i)=><rect x={20+index*132+(i%size)*110/size} y={68+Math.floor(i/size)*110/size} width={110/size} height={110/size} fill={i%size>=3&&i%size<=size-4&&Math.floor(i/size)>=3&&Math.floor(i/size)<=size-4?"#dbba74":"#e9dfc4"}/>)}
+      <text x={75+index*132} y="200" stroke="none" fill="#4b3515" font-size="14" text-anchor="middle">{size===8?"2 × 2":"3 × 3"}</text>
+    </g>)}
+    <rect x="286" y="68" width="174" height="110" fill="#eadbc1" stroke="#806b49" stroke-width="1.5"/>
+    <path d="M286 68l174 110M460 68 286 178" stroke="#1e3a5f" stroke-width="1.5"/>
+    <circle cx="373" cy="123" r="5" fill="#8b2e05"/>
+    <text x="373" y="200" fill="#4b3515" font-size="14" text-anchor="middle">{t("Reference point","मध्य बिंदु")}</text>
+  </g>}
+  {kind==="zones8-16"&&roseDiagrams.map(rose=><g><circle cx={rose.cx} cy="125" r="78" fill="#1b3345" stroke="#b49259" stroke-width="2"/>
+    {rose.lines.map(mark=><line x1={rose.cx} y1="125" x2={mark.x} y2={mark.y} stroke="#b49259"/>)}
+    {rose.labels.map(mark=><text x={mark.x} y={mark.y} fill="#4b3515" text-anchor="middle" font-size={rose.count===8?11:9} aria-label={directionNames([mark.zone],hi)}>{mark.label}</text>)}
+    <text x={rose.cx} y="235" fill="#4b3515" text-anchor="middle">{rose.count} × {360/rose.count}°</text></g>)}
+  {kind==="north"&&<g fill="none" stroke="#4b3515" stroke-width="3"><path d="M240 210V45l-9 16m9-16 9 16"/><path d="M240 210 275 48l-12 13m12-13 6 17" stroke="#d15b2e"/><text x="190" y="36" fill="#4b3515" text-anchor="middle" stroke="none">{t("True north","वास्तविक उत्तर")}</text><text x="338" y="43" fill="#4b3515" text-anchor="middle" stroke="none">{t("Magnetic north","चुंबकीय उत्तर")}</text></g>}
+  {kind==="reading-plan"&&<g>{[t("Boundary","सीमा"),t("North","उत्तर"),t("Centre","मध्य"),t("Sectors","दिशाएँ"),t("Areas","क्षेत्र")].map((step,i)=><g transform={`translate(${10+i*94} 70)`}>
+    <rect x="0" y="0" width="80" height="94" fill="#f8eacf" stroke="#806b49" stroke-width="2"/>
+    {i>=1&&<path d="M66 25V3l-5 8m5-8 5 8" fill="none" stroke="#1e3a5f" stroke-width="2"/>}
+    {i>=2&&<circle cx="40" cy="47" r="3" fill="#8b2e05"/>}
+    {i>=3&&<path d="M40 0v94M0 47h80M0 0l80 94M0 94 80 0" stroke="#9c814f" stroke-dasharray="3 3" fill="none"/>}
+    {i>=4&&<rect x="48" y="61" width="25" height="25" rx="2" fill="#ffede6" stroke="#8b2e05" stroke-width="2"/>}
+    <text x="40" y="118" text-anchor="middle" font-size="12" fill="#4b3515">{step}</text>
+  </g>)}</g>}
   {(kind==="zones8"||kind==="zones16"||kind==="measure")&&<g><circle cx="240" cy="130" r="86" fill="#1b3345" stroke="#b49259" stroke-width="2"/>{compassMarks.map(mark=><g><line x1="240" y1="130" x2={mark.x2} y2={mark.y2} stroke="#b49259" stroke-opacity=".7"/><text x={mark.x} y={mark.y+4} text-anchor="middle" font-size={kind==="zones16"?10:12} fill="#4c3717">{mark.zone}</text></g>)}<circle cx="240" cy="130" r="6" fill="#e9c57c"/>{kind==="measure"&&<><path d="M240 130 L301 69" stroke="#efb459" stroke-width="7" stroke-linecap="round"/><text x="360" y="62" fill="#4b3515" text-anchor="middle" font-size="14">45° · {directionNames(["NE"],hi)}</text></>}</g>}
-  {kind==="elements"&&<g>{[t("Earth","पृथ्वी"),t("Water","जल"),t("Fire","अग्नि"),t("Air","वायु"),t("Space","आकाश")].map((value,i)=><g><circle cx={56+i*92} cy="120" r="35" fill={["#9b7751","#4b83a2","#b96135","#718e8b","#654c77"][i]}/><text x={56+i*92} y="125" font-size="13" text-anchor="middle" fill="white">{value}</text></g>)}</g>}
-  {(kind==="entrance"||kind==="plot"||kind==="roads")&&<g stroke="#8a7143" stroke-width="3" fill="#e4d4ac"><rect x="110" y="48" width="260" height="164"/><circle cx="240" cy="130" r="6" fill="#314d61"/><text x="240" y="145" text-anchor="middle" fill="#4b3515" stroke="none" font-size="14">{t("Centre","केंद्र")}</text>{kind==="entrance"&&<><path d="M208 212h64" stroke="#f7f1e4" stroke-width="6"/><path d="M208 212v-64a64 64 0 0 1 64 64" fill="none"/><text x="240" y="237" font-size="14" fill="#4b3515" stroke="none" text-anchor="middle">{t("Entrance","प्रवेश")}</text></>}{kind==="roads"&&<><rect x="40" y="25" width="52" height="210" fill="#758596"/><path d="M66 35v190" stroke="#fff" stroke-dasharray="9 8"/><text x="66" y="245" font-size="12" stroke="none" fill="#4b3515" text-anchor="middle">{t("Road","सड़क")}</text></>}{kind==="plot"&&<path d="M140 70 335 70 350 185 145 195Z" stroke-dasharray="7 4" fill="none"/>}</g>}
-  {(kind==="industrial"||kind==="office")&&<g stroke="#a98b52" stroke-width="2">{layout.map((name,i)=><g><rect x={i<3?38+i*135:38+(i-3)*202} y={i<3?35:138} width={i<3?134:202} height="85" rx="4" fill={['#d6e6d9','#dae2ec','#ead8bf','#dfd7e8','#e9dfc4'][i]}/><text x={i<3?105+i*135:139+(i-3)*202} y={i<3?82:183} font-size="14" text-anchor="middle" fill="#263647" stroke="none">{name}</text></g>)}</g>}
+  {kind==="elements"&&<g>{[t("Earth","पृथ्वी"),t("Water","जल"),t("Fire","अग्नि"),t("Air","वायु"),t("Space","आकाश")].map((value,i)=><g transform={`translate(${56+i*92} 112)`}>
+    <circle r="35" fill="#eadbc1" stroke="#9c814f"/>
+    <g fill="none" stroke={i===0||i===2?"#8b2e05":"#1e3a5f"} stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      {i===0&&<path d="M-24 16-5-17 10 7 18-4 28 16Z"/>}
+      {i===1&&<path d="M0-24C-27 4-19 24 0 24S27 4 0-24Z"/>}
+      {i===2&&<path d="M0-26C8-8 23-2 20 13S1 28-12 22-23 4-13-9C-14 3-8 6-5 0Z"/>}
+      {i===3&&<path d="M-21-10H14C25-10 25-21 16-21M-26 2H24M-18 14H9C20 14 20 24 10 24"/>}
+      {i===4&&<><circle r="23"/><circle r="11"/></>}
+    </g>
+    <text x="0" y="58" font-size="14" text-anchor="middle" fill="#4b3515">{value}</text>
+  </g>)}</g>}
+  {kind==="entrance"&&<g fill="none" stroke="#806b49" stroke-width="2">
+    <rect x="100" y="54" width="280" height="168" fill="#eadbc1"/>
+    <path d="M142 54h36M302 54h36" stroke="#f7f1e4" stroke-width="5"/>
+    <path d="M160 54V25l-6 9m6-9 6 9M320 54V25l-6 9m6-9 6 9" stroke="#a34923"/>
+    <path d="M240 138 160 54M240 138 320 54" stroke="#243b51" stroke-dasharray="5 4"/>
+    <circle cx="240" cy="138" r="5" fill="#243b51"/>
+    <g stroke="none" fill="#4b3515" font-size="13" text-anchor="middle"><text x="160" y="18">{t("North facing","उत्तरमुखी")}</text><text x="320" y="18">{t("North facing","उत्तरमुखी")}</text><text x="168" y="82">{t("NW location","उत्तर-पश्चिम")}</text><text x="312" y="82">{t("NE location","उत्तर-पूर्व")}</text><text x="240" y="158">{t("Centre","केंद्र")}</text></g>
+  </g>}
+  {kind==="plot"&&<g stroke="#806b49" stroke-width="2" fill="#eadbc1">
+    <rect x="27" y="52" width="125" height="145"/><path d="M178 52h120v68h-57v77h-63z"/><rect x="330" y="52" width="52" height="145"/><rect x="405" y="52" width="48" height="145"/>
+    <path d="M27 52l125 145M27 197 152 52" stroke-dasharray="4 3" fill="none"/>
+    <circle cx="89.5" cy="124.5" r="4" fill="#243b51"/><g stroke="none" font-size="12" text-anchor="middle" fill="#4b3515"><text x="89" y="219">{t("Rectangle","आयत")}</text><text x="238" y="219">{t("L-shaped","एल आकार")}</text><text x="392" y="219">{t("Separate wings","अलग खंड")}</text></g>
+  </g>}
+  {kind==="roads"&&<g stroke="#8a7143" stroke-width="3" fill="#e4d4ac"><rect x="110" y="48" width="260" height="164"/><rect x="40" y="25" width="52" height="210" fill="#758596"/><path d="M66 35v190" stroke="#fff" stroke-dasharray="9 8"/><text x="66" y="245" font-size="12" stroke="none" fill="#4b3515" text-anchor="middle">{t("Road","सड़क")}</text></g>}
+  {layout&&<g>
+    <rect x={left} y={top} width={plotWidth} height={plotHeight} fill="#f8eacf" stroke="#4b3515" stroke-width="2"/>
+    {layout.areas.map(a=><g><rect x={x(a.x)} y={y(a.y)} width={a.w*scale} height={a.h*scale} fill="#eadbc1" stroke="#806b49" stroke-dasharray={a.en==="Expansion"?"6 4":undefined}/>
+      <text x={x(a.x+a.w/2)} y={y(a.y+a.h/2)-4} fill="#293842" font-size="13" text-anchor="middle">{hi?a.hi:a.en}</text>
+      {a.point&&<circle cx={x(a.x+a.w/2)} cy={y(a.y+a.h/2)} r="3.5" fill="#a34923"/>}
+    </g>)}
+    <path d={`M240 ${top}v${plotHeight}M${left} 130h${plotWidth}M${left} ${top}l${plotWidth} ${plotHeight}M${left} ${top+plotHeight} ${left+plotWidth} ${top}`} stroke="#82704e" stroke-dasharray="3 5" opacity=".75"/>
+    <circle cx="240" cy="130" r="5" fill="#243b51"/>
+    <path d="M425 64V25l-7 10m7-10 7 10" fill="none" stroke="#243b51" stroke-width="2"/>
+    <text x="425" y="17" text-anchor="middle" font-size="14" fill="#243b51">{t("N","उ")}</text>
+    {kind==="residential"&&<g><circle cx={x(2)} cy={y(0)} r="4" fill="#a34923"/><path d={`M${x(2)} 32V15`} stroke="#a34923" stroke-width="2"/><text x={x(2)} y="13" text-anchor="middle" font-size="12" fill="#4b3515">{t("Entrance","प्रवेश")}</text></g>}
+    {kind==="industrial"&&<g><path d={`M${x(36)} 32 V${y(5)} H${x(10)} V${y(16)} H${x(28)} H${x(40)} V${y(11)}`} stroke="#a34923" stroke-width="2.5" stroke-dasharray="5 3" fill="none"/><path d={`M${x(36)} 32L${x(8)} ${y(6)}`} stroke="#1e3a5f" stroke-width="2" stroke-dasharray="2 4"/><circle cx={x(36)} cy={y(0)} r="4" fill="#a34923"/><text x={x(36)} y="21" text-anchor="middle" font-size="12" fill="#4b3515">{t("Gate","द्वार")}</text></g>}
+    {kind==="office"&&<g><path d={`M${x(13)} 32V${y(2)} H${x(11)}`} stroke="#243b51" stroke-width="2" stroke-dasharray="3 3" fill="none"/><path d={`M${x(11)} ${y(7)}v-25l-5 8m5-8 5 8`} stroke="#a34923" stroke-width="2" fill="none"/></g>}
+    <text x="240" y="249" text-anchor="middle" fill="#4b3515" font-size="14">{layout.w} m × {layout.h} m · {t("Illustrative example","उदाहरणात्मक योजना")}</text>
+  </g>}
 </svg>
 <style>.vastu-diagram{display:block;max-width:100%;width:480px;height:auto;margin:12px auto;}</style>

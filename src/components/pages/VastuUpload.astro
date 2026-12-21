@@ -8,7 +8,7 @@ const t = (en: string, hn: string) => (hi ? hn : en);
 <Base title={t("Private plan intake","निजी योजना प्राप्ति")} description={t("Submit a plan using an authorized invitation.","अधिकृत आमंत्रण से योजना भेजें।")} noindex>
   <section class="plan-intake">
     <h1>{t("Private plan intake","निजी योजना प्राप्ति")}</h1>
-    <p>{t("Only an invitation for an existing enquiry can be used. Select a PNG or JPEG up to 5 MiB. Files remain quarantined until automated malware screening in our maintenance infrastructure (GitHub Actions with ClamAV), and are scheduled for deletion after 30 days.","केवल मौजूदा परामर्श का आमंत्रण मान्य है। 5 MiB तक PNG या JPEG चुनें। फ़ाइल हमारी रखरखाव प्रणाली (GitHub Actions व ClamAV) में स्वचालित मैलवेयर जाँच तक पृथक रहेगी और 30 दिन बाद हटाने के लिए निर्धारित होगी।")}</p>
+    <p>{t("Use an invitation for an existing enquiry and select a PNG or JPEG up to 5 MiB. Files are kept privately while automated security screening is completed and are scheduled for deletion after 30 days.","मौजूदा परामर्श का आमंत्रण उपयोग करें और 5 MiB तक PNG या JPEG चुनें। स्वचालित सुरक्षा जाँच पूरी होने तक फ़ाइल निजी रूप से रखी जाती है और 30 दिन बाद हटाने के लिए निर्धारित होती है।")}</p>
     <form id="plan-form" hidden>
       <label>{t("Your plan","आपकी योजना")} * <input type="file" name="plan" accept="image/png,image/jpeg" required /></label>
       <label><input type="checkbox" name="consent" required /> {t("I have permission to share this plan for the requested consultation and understand it is held for review.","मुझे परामर्श हेतु यह योजना साझा करने की अनुमति है और मैं समझता हूँ कि इसे समीक्षा हेतु रखा जाएगा।")}</label>
