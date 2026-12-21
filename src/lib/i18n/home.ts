@@ -52,6 +52,7 @@ export const HOME: Record<
     mode: string;
     dakshina: string;
     poojaBookCta: string;
+    poojaDetails: string;
     gemBody: string;
     gemPlaceholder: string;
     gemSuccess: string;
@@ -203,6 +204,7 @@ export const HOME: Record<
     mode: "Mode:",
     dakshina: "Dakshina",
     poojaBookCta: "Book Pooja",
+    poojaDetails: "View Pooja Details",
     // S33 (AUD-024): no certification claim until the store exists.
     gemBody: "Our gemstone store is being prepared. Launch details will be published on this page.",
     gemPlaceholder: "Enter your email for launch access",
@@ -393,6 +395,7 @@ export const HOME: Record<
     mode: "विधि:",
     dakshina: "दक्षिणा",
     poojaBookCta: "पूजा बुक करें",
+    poojaDetails: "पूजा विवरण देखें",
     gemBody: "हमारा रत्न भंडार तैयार किया जा रहा है। लॉन्च की जानकारी इसी पृष्ठ पर दी जाएगी।",
     gemPlaceholder: "लॉन्च सूचना के लिए अपना ईमेल दर्ज करें",
     gemSuccess: "धन्यवाद! रत्न मंच लॉन्च होते ही आपको सूचित किया जाएगा।",
