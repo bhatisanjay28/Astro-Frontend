@@ -1,0 +1,27 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { langFromPath } from "../../../lib/i18n";
+const lang = langFromPath(Astro.url.pathname);
+const hi = lang === "hi";
+const api = import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
+const title = hi ? "ग्रह गोचर केंद्र" : "Planetary Transit Centre (Gochar)";
+---
+<Base title={title} description={title}>
+  <main class="gochar-page">
+    <h1>{title}</h1>
+    <p data-gochar-status>Loading current edition…</p>
+    <div data-gochar-root data-api={api} data-lang={lang}></div>
+  </main>
+  <script define:vars={{ api, lang }}>
+    fetch(`${api}/api/v1/transit/editions?lang=${lang}`)
+      .then((r) => r.json())
+      .then((j) => {
+        const el = document.querySelector("[data-gochar-status]");
+        if (el) el.textContent = `Current edition: ${j?.data?.year ?? "unavailable"}`;
+      })
+      .catch(() => {
+        const el = document.querySelector("[data-gochar-status]");
+        if (el) el.textContent = "Edition unavailable";
+      });
+  </script>
+</Base>

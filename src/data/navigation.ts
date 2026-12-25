@@ -121,6 +121,13 @@ export const NAV_TABS: NavTab[] = [
             desc: "Yesterday to yearly — pick a Moon sign",
             hi_desc: "बीते कल से वार्षिक तक — अपनी चंद्र राशि चुनें",
           },
+          {
+            label: "Planetary Transit 2027",
+            hi: "ग्रह गोचर 2027",
+            href: "/gochar/",
+            desc: "Year-ahead Gochar guide — planets, Moon signs, eclipses",
+            hi_desc: "वर्ष भर का गोचर — ग्रह, चंद्र राशि और ग्रहण",
+          },
         ],
       },
       {
