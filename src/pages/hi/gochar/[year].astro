@@ -12,13 +12,22 @@ const title = hi ? `ग्रह गोचर ${year}` : `Planetary Transit ${ye
   <main class="gochar-page">
     <h1>{title}</h1>
     <p data-gochar-status>Loading edition {year}…</p>
+    <div data-gochar-events></div>
   </main>
   <script define:vars={{ api, lang, year }}>
     fetch(`${api}/api/v1/transit/editions/${year}?lang=${lang}`)
       .then((r) => r.json())
       .then((j) => {
         const el = document.querySelector("[data-gochar-status]");
-        if (el) el.textContent = j?.data ? `Loaded ${j.data.year}` : "Edition not available";
+        const eventsEl = document.querySelector("[data-gochar-events]");
+        if (j?.data) {
+          if (el) el.textContent = `Loaded ${j.data.year} — ${j.data.events?.length ?? 0} events`;
+          if (eventsEl && j.data.events) {
+            eventsEl.innerHTML = "<ul>" + j.data.events.slice(0, 20).map((e) => `<li>${e.id} ${e.kind} ${e.planet} ${e.start_utc}</li>`).join("") + "</ul>";
+          }
+        } else {
+          if (el) el.textContent = "Edition not available";
+        }
       })
       .catch(() => {
         const el = document.querySelector("[data-gochar-status]");
