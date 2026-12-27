@@ -1,7 +1,9 @@
 ---
 export const prerender = false;
+
 import Base from "../../../layouts/Base.astro";
-import { fetchEditions, editionPath } from "../../../lib/gochar";
+import { editionPath, fetchEditions } from "../../../lib/gochar";
+
 const lang = "hi" as const;
 const result = await fetchEditions();
 if (result.data?.year) {

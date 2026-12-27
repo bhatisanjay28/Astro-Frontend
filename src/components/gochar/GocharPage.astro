@@ -1,19 +1,20 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { langFromPath, withLang } from "../../lib/i18n";
 import { API_BASE } from "../../lib/content";
 import {
-  editionPath,
-  planets,
-  signs,
-  planetNames,
-  signNames,
   displayDate,
-  monthName,
+  editionPath,
   eventsInMonth,
   type GocharData,
   type GocharEvent,
+  monthName,
+  planetNames,
+  planets,
+  signNames,
+  signs,
 } from "../../lib/gochar";
+import { langFromPath, withLang } from "../../lib/i18n";
+
 interface Props {
   mode: "year" | "planet" | "sign" | "sade-sati" | "eclipses" | "print";
   year?: string;
@@ -48,14 +49,11 @@ const heading =
           : mode === "print"
             ? t("Transit calendar", "गोचर पंचांग") + " " + year
             : t("Planetary Transit", "ग्रह गोचर") + " " + year;
-const title = data
-  ? heading
-  : t("Gochar edition unavailable", "गोचर संस्करण उपलब्ध नहीं");
+const title = data ? heading : t("Gochar edition unavailable", "गोचर संस्करण उपलब्ध नहीं");
 const description = hi
   ? "भारतीय मानक समय में ग्रहों के राशि परिवर्तन, वक्री गति, चंद्र राशि और शनि के गोचर का वार्षिक मार्गदर्शन।"
   : "Explore planetary sign changes, retrograde periods, Moon-sign guidance and Saturn cycles for the year with dates in Indian Standard Time.";
-const c = (key: string, fallback: string) =>
-  data?.edition_copy[key] ?? data?.copy[key] ?? fallback;
+const c = (key: string, fallback: string) => data?.edition_copy[key] ?? data?.copy[key] ?? fallback;
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
 const wheelPoints = months.map((_, i) => {
   const a = ((i * 30 - 90) * Math.PI) / 180;
@@ -84,9 +82,7 @@ const counts = months.map((m) => ({
   count: events.filter((e) => Number(e.start_ist.slice(5, 7)) === m).length,
 }));
 const max = Math.max(1, ...counts.map((x) => x.count));
-const next = events.find(
-  (e) => Date.parse(e.start_utc) > Date.now() && !e.facts.clipped_start,
-);
+const next = events.find((e) => Date.parse(e.start_utc) > Date.now() && !e.facts.clipped_start);
 const major = ["jupiter", "saturn", "rahu", "ketu"];
 const planetMarks: Record<string, string> = {
   jupiter: "♃",
@@ -104,25 +100,15 @@ const signSaturn =
   ) ?? [];
 const signPeriods =
   reading?.periods.filter(
-    (p) =>
-      Number(
-        new Date(Date.parse(p.start_utc) + 19800000).toISOString().slice(5, 7),
-      ) === month,
+    (p) => Number(new Date(Date.parse(p.start_utc) + 19800000).toISOString().slice(5, 7)) === month,
   ) ?? [];
-const planetName = (p: string) =>
-  data?.planet_labels[p] ?? planetNames[lang][p] ?? p;
+const planetName = (p: string) => data?.planet_labels[p] ?? planetNames[lang][p] ?? p;
 const signName = (p: string) => data?.sign_labels[p] ?? signNames[lang][p] ?? p;
 const routeFor = (y: number) =>
   editionPath(
     lang,
     y,
-    mode === "planet"
-      ? slug
-      : mode === "sign"
-        ? "moon-sign/" + slug
-        : mode === "year"
-          ? ""
-          : mode,
+    mode === "planet" ? slug : mode === "sign" ? "moon-sign/" + slug : mode === "year" ? "" : mode,
   );
 const faqKeys =
   mode === "eclipses"
@@ -158,18 +144,12 @@ const cal =
   (moon ? "&planet=moon" : "");
 const eventMeaning = (event: GocharEvent) =>
   event.kind === "sign_ingress" && event.facts.to_index !== undefined
-    ? c(
-        "lib.planet_sign." + event.planet + "." + signs[event.facts.to_index],
-        "",
-      )
+    ? c("lib.planet_sign." + event.planet + "." + signs[event.facts.to_index], "")
     : "";
 const hero = c(
   "hero",
   mode === "year"
-    ? c("lib.template.year_hero", description).replaceAll(
-        "{year}",
-        String(year),
-      )
+    ? c("lib.template.year_hero", description).replaceAll("{year}", String(year))
     : mode === "planet"
       ? c("lib.practical." + slug, description)
       : mode === "sign"

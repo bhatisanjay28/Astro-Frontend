@@ -1,14 +1,10 @@
 ---
 export const prerender = false;
+
 import GocharPage from "../../components/gochar/GocharPage.astro";
 import { loadGocharPage } from "../../lib/gochar";
-const response = await loadGocharPage(
-  "year",
-  Astro.params.year,
-  undefined,
-  "en",
-  Astro.response,
-);
+
+const response = await loadGocharPage("year", Astro.params.year, undefined, "en", Astro.response);
 ---
 
 <GocharPage mode="year" year={Astro.params.year} response={response} />

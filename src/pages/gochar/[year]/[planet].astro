@@ -1,7 +1,9 @@
 ---
 export const prerender = false;
+
 import GocharPage from "../../../components/gochar/GocharPage.astro";
 import { loadGocharPage } from "../../../lib/gochar";
+
 const response = await loadGocharPage(
   "planet",
   Astro.params.year,
