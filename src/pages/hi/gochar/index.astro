@@ -1,27 +1,25 @@
 ---
+export const prerender = false;
 import Base from "../../../layouts/Base.astro";
-import { langFromPath } from "../../../lib/i18n";
-const lang = langFromPath(Astro.url.pathname);
-const hi = lang === "hi";
-const api = import.meta.env.PUBLIC_API_BASE_URL ?? "https://astro-backend.vyotish.workers.dev";
-const title = hi ? "ग्रह गोचर केंद्र" : "Planetary Transit Centre (Gochar)";
+import { fetchEditions, editionPath } from "../../../lib/gochar";
+const lang = "hi" as const;
+const result = await fetchEditions();
+if (result.data?.year) {
+  Astro.response.headers.set("Cache-Control", "public,max-age=0,s-maxage=30");
+  return Astro.redirect(editionPath(lang, result.data.year), 302);
+}
+Astro.response.status = 503;
+Astro.response.headers.set("Cache-Control", "no-store");
 ---
-<Base title={title} description={title}>
-  <main class="gochar-page">
-    <h1>{title}</h1>
-    <p data-gochar-status>Loading current edition…</p>
-    <div data-gochar-root data-api={api} data-lang={lang}></div>
+
+<Base
+  title="ग्रह गोचर केंद्र | Vyotish"
+  description="वार्षिक गोचर, चंद्र राशि, साढ़ेसाती और ग्रहण की जानकारी के लिए उपलब्ध संस्करण देखें।"
+  noindex
+>
+  <main style="max-width:1050px;margin:auto;padding:40px 20px">
+    <h1>ग्रह गोचर केंद्र</h1><p>
+      गोचर संस्करण अभी उपलब्ध नहीं है। कृपया कुछ समय बाद पुनः प्रयास करें।
+    </p><a href={editionPath(lang) + "archive/"}>गोचर संग्रह</a>
   </main>
-  <script define:vars={{ api, lang }}>
-    fetch(`${api}/api/v1/transit/editions?lang=${lang}`)
-      .then((r) => r.json())
-      .then((j) => {
-        const el = document.querySelector("[data-gochar-status]");
-        if (el) el.textContent = `Current edition: ${j?.data?.year ?? "unavailable"}`;
-      })
-      .catch(() => {
-        const el = document.querySelector("[data-gochar-status]");
-        if (el) el.textContent = "Edition unavailable";
-      });
-  </script>
 </Base>

@@ -193,6 +193,9 @@ export async function requireSession(): Promise<boolean> {
     role: me.role ?? "",
     capabilities: me.capabilities ?? [],
   };
+  for (const link of document.querySelectorAll<HTMLElement>("[data-admin-capability]")) {
+    link.hidden = !(me.capabilities ?? []).includes(link.dataset.adminCapability ?? "");
+  }
   armIdleLogout();
   return true;
 }

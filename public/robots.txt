@@ -70,3 +70,4 @@ User-agent: Amazonbot
 Allow: /
 
 Sitemap: https://vyotish.com/sitemap.xml
+Sitemap: https://vyotish.com/gochar-sitemap.xml

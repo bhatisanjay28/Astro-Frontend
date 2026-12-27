@@ -1,0 +1,72 @@
+---
+export const prerender = false;
+import Base from "../../../layouts/Base.astro";
+import { fetchEditions, editionPath } from "../../../lib/gochar";
+const lang = "hi" as const;
+const result = await fetchEditions();
+const entries = result.data?.editions ?? [];
+if (!result.data) Astro.response.status = 503;
+Astro.response.headers.set(
+  "Cache-Control",
+  result.data ? "public,max-age=0,s-maxage=60" : "no-store",
+);
+---
+
+<Base
+  title="ग्रह गोचर संग्रह | Vyotish"
+  description="ग्रह गोचर के उपलब्ध वार्षिक संस्करणों में ग्रह, चंद्र राशि और ग्रहण की तिथियाँ पढ़ें।"
+  noindex={!entries.length}
+>
+  <main class="archive">
+    <h1>ग्रह गोचर संग्रह</h1><p>
+      प्रत्येक उपलब्ध संस्करण में ग्रहों की गति, चंद्र राशियाँ और ग्रहण पढ़ें।
+    </p><div class="grid">
+      {
+        entries.map((edition) => (
+          <a href={editionPath(lang, edition.year)}>
+            <>
+              <strong>{edition.year}</strong>
+              <span>
+                {edition.isArchive ? "संग्रह संस्करण" : "उपलब्ध संस्करण"}
+              </span>
+            </>
+          </a>
+        ))
+      }
+    </div>{!entries.length && <p>कोई संस्करण उपलब्ध नहीं है।</p>}
+  </main>
+</Base>
+<style>
+  .archive {
+    max-width: 1000px;
+    margin: auto;
+    padding: 40px 20px 70px;
+  }
+  .archive h1 {
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 700;
+  }
+  .archive p {
+    margin: 16px 0;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 16px;
+  }
+  .grid a {
+    border: 1px solid #cbb596;
+    padding: 20px;
+    border-radius: 14px;
+    display: grid;
+    gap: 4px;
+    text-decoration: none;
+  }
+  .grid strong {
+    font-size: 1.6rem;
+  }
+  .grid a:focus-visible {
+    outline: 3px solid #b58b54;
+    outline-offset: 3px;
+  }
+</style>
