@@ -102,7 +102,7 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
                               <li>
                                 <a class="mm-link" href={hp(l.href)}>
                                   <span class="mm-row">
-                                    <span class={`mm-label ${hi ? "hi-text" : ""}`}>{hi ? (l.hi ?? l.label) : l.label}</span>
+                                    <span class={`mm-label ${hi ? "hi-text" : ""}`} data-gochar-label={l.href === "/gochar/" ? lang : undefined}>{hi ? (l.hi ?? l.label) : l.label}</span>
                                   </span>
                                   {(hi ? l.hi_desc ?? l.desc : l.desc) && (
                                     <span class={`mm-desc ${hi ? "hi-text" : ""}`}>{hi ? (l.hi_desc ?? l.desc) : l.desc}</span>
@@ -185,8 +185,8 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
                     ...g.links.map((l) => (
                       <li>
                         <a href={hp(l.href)} class="acc-link">
-                          <span class={hi ? "hi-text" : undefined}>{hi ? (l.hi ?? l.label) : l.label}</span>
-                          {!hi && l.hi && <span class="hi-text" lang="hi">{l.hi}</span>}
+                          <span class={hi ? "hi-text" : undefined} data-gochar-label={l.href === "/gochar/" ? lang : undefined}>{hi ? (l.hi ?? l.label) : l.label}</span>
+                          {!hi && l.hi && l.href !== "/gochar/" && <span class="hi-text" lang="hi">{l.hi}</span>}
                         </a>
                       </li>
                     )),
@@ -613,5 +613,15 @@ const navId = (href: string) => `mm-${href.replace(/\//g, "") || "home"}`;
         window.scrollTo({ top: 0, left: 0, behavior: reduceMotion ? "auto" : "smooth" });
       });
     }
+  }
+</script>
+<script>
+  import { API_BASE } from "../lib/content";
+  const gocharLabels = document.querySelectorAll<HTMLElement>("[data-gochar-label]");
+  if(gocharLabels.length){
+    fetch(API_BASE+"/api/v1/transit/editions",{signal:AbortSignal.timeout(5000)})
+      .then(r=>r.ok?r.json():null)
+      .then(result=>{const year=result?.data?.year;if(!Number.isInteger(year)||!result?.data?.editions?.some((edition:{year:number})=>edition.year===year))return;for(const label of gocharLabels){label.textContent=(label.dataset.gocharLabel==="hi"?"ग्रह गोचर ":"Planetary Transit ")+year;}})
+      .catch(()=>{});
   }
 </script>

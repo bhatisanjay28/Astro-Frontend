@@ -1,0 +1,1558 @@
+---
+import Base from "../../layouts/Base.astro";
+import { API_BASE } from "../../lib/content";
+import {
+  displayDate,
+  editionPath,
+  eventsInMonth,
+  type GocharData,
+  type GocharEvent,
+  monthName,
+  planetNames,
+  planets,
+  signNames,
+  signs,
+} from "../../lib/gochar";
+import { langFromPath, withLang } from "../../lib/i18n";
+
+interface Props {
+  mode: "year" | "planet" | "sign" | "sade-sati" | "eclipses" | "print";
+  year?: string;
+  slug?: string;
+  response: { data: GocharData | null; status: number };
+}
+const { mode, year: rawYear, slug, response } = Astro.props;
+const lang = langFromPath(Astro.url.pathname),
+  hi = lang === "hi";
+const t = (en: string, hindi: string) => (hi ? hindi : en);
+const year = Number(rawYear);
+const data = response.data;
+const root = editionPath(lang, year);
+const pathname = Astro.url.pathname;
+const heading =
+  mode === "planet"
+    ? (planetNames[lang][slug ?? ""] ?? t("Planet", "ग्रह")) +
+      " " +
+      t("Transit", "गोचर") +
+      " " +
+      year
+    : mode === "sign"
+      ? (signNames[lang][slug ?? ""] ?? t("Moon sign", "चंद्र राशि")) +
+        " " +
+        t("Moon Sign Transit", "चंद्र राशि गोचर") +
+        " " +
+        year
+      : mode === "sade-sati"
+        ? t("Sade Sati & Dhaiya", "साढ़ेसाती और ढैया") + " " + year
+        : mode === "eclipses"
+          ? t("Eclipses", "ग्रहण") + " " + year
+          : mode === "print"
+            ? t("Transit calendar", "गोचर पंचांग") + " " + year
+            : t("Planetary Transit", "ग्रह गोचर") + " " + year;
+const title = data ? heading : t("Gochar edition unavailable", "गोचर संस्करण उपलब्ध नहीं");
+const description = hi
+  ? "भारतीय मानक समय में ग्रहों के राशि परिवर्तन, वक्री गति, चंद्र राशि और शनि के गोचर का वार्षिक मार्गदर्शन।"
+  : "Explore planetary sign changes, retrograde periods, Moon-sign guidance and Saturn cycles for the year with dates in Indian Standard Time.";
+const c = (key: string, fallback: string) => data?.edition_copy[key] ?? data?.copy[key] ?? fallback;
+const months = Array.from({ length: 12 }, (_, i) => i + 1);
+const wheelPoints = months.map((_, i) => {
+  const a = ((i * 30 - 90) * Math.PI) / 180;
+  return {
+    i,
+    x1: 120 + 80 * Math.cos(a),
+    y1: 120 + 80 * Math.sin(a),
+    x2: 120 + 103 * Math.cos(a),
+    y2: 120 + 103 * Math.sin(a),
+    tx: 120 + 91 * Math.cos(a + 0.25),
+    ty: 124 + 91 * Math.sin(a + 0.25),
+  };
+});
+const requested = Number(Astro.url.searchParams.get("month") ?? 0);
+const moon = mode === "planet" && slug === "moon";
+const month =
+  requested >= 1 && requested <= 12 && Number.isInteger(requested)
+    ? requested
+    : moon || mode === "sign"
+      ? 1
+      : 0;
+const events = data?.events ?? [];
+const filtered = eventsInMonth(events, year, month);
+const counts = months.map((m) => ({
+  month: m,
+  count: events.filter((e) => Number(e.start_ist.slice(5, 7)) === m).length,
+}));
+const max = Math.max(1, ...counts.map((x) => x.count));
+const next = events.find((e) => Date.parse(e.start_utc) > Date.now() && !e.facts.clipped_start);
+const major = ["jupiter", "saturn", "rahu", "ketu"];
+const planetMarks: Record<string, string> = {
+  jupiter: "♃",
+  saturn: "♄",
+  rahu: "☊",
+  ketu: "☋",
+};
+const reading = data?.reading;
+const currentSignIndex = signs.indexOf(slug as (typeof signs)[number]);
+const signSaturn =
+  data?.saturn?.flatMap((segment) =>
+    segment.signs
+      .filter((s) => s.moon_sign_index === currentSignIndex)
+      .map((s) => ({ ...s, start: segment.start_utc, end: segment.end_utc })),
+  ) ?? [];
+const signPeriods =
+  reading?.periods.filter(
+    (p) => Number(new Date(Date.parse(p.start_utc) + 19800000).toISOString().slice(5, 7)) === month,
+  ) ?? [];
+const planetName = (p: string) => data?.planet_labels[p] ?? planetNames[lang][p] ?? p;
+const signName = (p: string) => data?.sign_labels[p] ?? signNames[lang][p] ?? p;
+const routeFor = (y: number) =>
+  editionPath(
+    lang,
+    y,
+    mode === "planet" ? slug : mode === "sign" ? "moon-sign/" + slug : mode === "year" ? "" : mode,
+  );
+const faqKeys =
+  mode === "eclipses"
+    ? ["eclipse_visibility"]
+    : mode === "sade-sati"
+      ? ["sade_sati", "dhaiya"]
+      : mode === "sign"
+        ? ["house_from_moon", "moon_sign_vs_birth_chart"]
+        : mode === "planet"
+          ? moon
+            ? ["moon_cycle", "house_from_moon"]
+            : ["retrograde", "combustion", "nakshatra_transit"]
+          : ["what_is_gochar", "why_dates_differ", "house_from_moon"];
+const links = [
+  { href: "/kundli/", label: t("Kundli", "कुंडली") },
+  {
+    href: "/calculators/transits/",
+    label: t("Current Transit Chart", "वर्तमान गोचर कुंडली"),
+  },
+  {
+    href: "/panchang/",
+    label: t("Panchang and festivals", "पंचांग और त्योहार"),
+  },
+  { href: "/muhurat/", label: t("Muhurat Finder", "मुहूर्त खोजें") },
+  { href: "/poojan/", label: t("Poojan", "पूजन") },
+];
+const cal =
+  API_BASE +
+  "/api/v1/transit/editions/" +
+  year +
+  "/calendar.ics?lang=" +
+  lang +
+  (moon ? "&planet=moon" : "");
+const eventMeaning = (event: GocharEvent) =>
+  event.kind === "sign_ingress" && event.facts.to_index !== undefined
+    ? c("lib.planet_sign." + event.planet + "." + signs[event.facts.to_index], "")
+    : "";
+const hero = c(
+  "hero",
+  mode === "year"
+    ? c("lib.template.year_hero", description).replaceAll("{year}", String(year))
+    : mode === "planet"
+      ? c("lib.practical." + slug, description)
+      : mode === "sign"
+        ? c("lib.practical.moon_sign", description)
+        : mode === "eclipses"
+          ? c("lib.faq.eclipse_visibility", description)
+          : c("lib.faq.sade_sati", description),
+);
+---
+
+<Base
+  title={title + " | Vyotish"}
+  description={description}
+  noindex={!data || mode === "print"}
+>
+  <main class="gochar">
+    <nav class="gc-breadcrumb" aria-label={t("Breadcrumb", "पृष्ठ क्रम")}>
+      <a href={editionPath(lang)}
+        >{t("Planetary Transit Centre", "ग्रह गोचर केंद्र")}</a
+      >
+      {
+        data && mode !== "year" && (
+          <>
+            <>
+              <span aria-hidden="true">›</span>
+              <a href={root}>{year}</a>
+            </>
+          </>
+        )
+      }
+      {data && mode === "year" && <span aria-current="page">{year}</span>}
+    </nav>
+    {
+      !data ? (
+        <section class="gc-hero">
+          <>
+            <h1>{title}</h1>
+            <p>
+              {response.status === 404
+                ? t(
+                    "This edition or page is unavailable. Explore the available editions.",
+                    "यह संस्करण या पृष्ठ उपलब्ध नहीं है। उपलब्ध संस्करण देखें।",
+                  )
+                : t(
+                    "Transit data is temporarily unavailable. Please try again shortly.",
+                    "गोचर डेटा अभी उपलब्ध नहीं है। कृपया कुछ समय बाद पुनः प्रयास करें।",
+                  )}
+            </p>
+            <a class="gc-button" href={editionPath(lang)}>
+              {t("View current edition", "वर्तमान संस्करण देखें")}
+            </a>
+          </>
+        </section>
+      ) : (
+        <>
+          <section class="gc-hero">
+            <div class="gc-hero-text">
+              <span class="gc-kicker">
+                {mode === "print"
+                  ? t("Print edition", "मुद्रण संस्करण")
+                  : data.edition.archive
+                    ? t("Archive edition", "संग्रह संस्करण")
+                    : t("Annual sidereal almanac", "वार्षिक निरयण पंचांग")}{" "}
+                · {year}
+              </span>
+              <>
+                <h1>{heading}</h1>
+                <p>{hero}</p>
+              </>
+              {data.edition.is_fallback && (
+                <p class="gc-notice">
+                  {t(
+                    "Showing the latest available edition.",
+                    "नवीनतम उपलब्ध संस्करण दिखाया जा रहा है।",
+                  )}
+                </p>
+              )}
+              <div class="gc-actions">
+                <a class="gc-button" href={cal}>
+                  {t("Download calendar", "पंचांग डाउनलोड करें")}
+                </a>
+                {mode !== "print" && (
+                  <a class="gc-secondary" href={root + "print/"}>
+                    {t("Print summary", "सारांश मुद्रित करें")}
+                  </a>
+                )}
+              </div>
+            </div>
+            <svg
+              class="gc-wheel"
+              viewBox="0 0 240 240"
+              role="img"
+              aria-label={t(
+                "Twelve-sign orbital diagram",
+                "बारह राशि का गोचर चक्र",
+              )}
+            >
+              <circle
+                cx="120"
+                cy="120"
+                r="103"
+                fill="none"
+                stroke="currentColor"
+                opacity=".26"
+              />
+              <circle
+                cx="120"
+                cy="120"
+                r="74"
+                fill="none"
+                stroke="currentColor"
+                stroke-dasharray="3 5"
+                opacity=".45"
+              />
+              {wheelPoints.map((p) => (
+                <g>
+                  <line
+                    x1={p.x1}
+                    y1={p.y1}
+                    x2={p.x2}
+                    y2={p.y2}
+                    stroke="currentColor"
+                    opacity=".6"
+                  />
+                  <text
+                    x={p.tx}
+                    y={p.ty}
+                    text-anchor="middle"
+                    font-size="9"
+                    fill="currentColor"
+                  >
+                    {p.i + 1}
+                  </text>
+                </g>
+              ))}
+              <circle
+                cx="120"
+                cy="120"
+                r="44"
+                fill="currentColor"
+                opacity=".10"
+              />
+              <circle
+                cx="120"
+                cy="120"
+                r="23"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+              />
+              <circle cx="120" cy="120" r="10" fill="currentColor" />
+              <ellipse
+                cx="120"
+                cy="120"
+                rx="58"
+                ry="24"
+                fill="none"
+                stroke="currentColor"
+                transform="rotate(-28 120 120)"
+              />
+              <circle
+                cx="169"
+                cy="92"
+                r="6"
+                fill="var(--color-light-secondary,#1e3a5f)"
+                stroke="var(--color-light-surface,#fff)"
+                stroke-width="2"
+              />
+            </svg>
+          </section>
+          <div class="gc-toolbar">
+            <>
+              <nav class="gc-tabs" aria-label={t("Gochar views", "गोचर दृश्य")}>
+                <a
+                  href={root}
+                  aria-current={mode === "year" ? "page" : undefined}
+                >
+                  {t("Overview", "अवलोकन")}
+                </a>
+                <a
+                  href={root + "sade-sati/"}
+                  aria-current={mode === "sade-sati" ? "page" : undefined}
+                >
+                  {t("Sade Sati", "साढ़ेसाती")}
+                </a>
+                <a
+                  href={root + "eclipses/"}
+                  aria-current={mode === "eclipses" ? "page" : undefined}
+                >
+                  {t("Eclipses", "ग्रहण")}
+                </a>
+                <a href={editionPath(lang) + "archive/"}>
+                  {t("Archive", "संग्रह")}
+                </a>
+              </nav>
+              <nav
+                class="gc-years"
+                aria-label={t("Edition year", "संस्करण वर्ष")}
+              >
+                {data.publishedYears.map((y) => (
+                  <a
+                    href={routeFor(y)}
+                    aria-current={year === y ? "page" : undefined}
+                  >
+                    {y}
+                  </a>
+                ))}
+              </nav>
+            </>
+          </div>
+          {(mode === "year" || mode === "print") && (
+            <>
+              {mode === "year" && next && (
+                <section class="gc-next">
+                  <div>
+                    <p class="gc-kicker">{t("Next transit", "अगला गोचर")}</p>
+                    <h2>{next.label}</h2>
+                    <p>{next.date_label} IST</p>
+                  </div>
+                  <strong
+                    data-gochar-countdown={next.start_utc}
+                    data-lang={lang}
+                  >
+                    {t("Upcoming", "आगामी")}
+                  </strong>
+                </section>
+              )}
+              <section>
+                <h2>
+                  {t("Major planetary movements", "प्रमुख ग्रह परिवर्तन")}
+                </h2>
+                <div class="gc-grid major">
+                  {major.map((p) => (
+                    <a class="gc-card" href={root + p + "/"}>
+                      <div class="gc-planet-mark" aria-hidden="true">
+                        {planetMarks[p]}
+                      </div>
+                      <h3>{planetName(p)}</h3>
+                      {events
+                        .filter(
+                          (e) => e.planet === p && e.kind === "sign_ingress",
+                        )
+                        .slice(0, 3)
+                        .map((e) => (
+                          <p>
+                            <strong>{e.date_label}</strong>
+                            <br />
+                            {e.label}
+                          </p>
+                        ))}
+                      {!events.some(
+                        (e) => e.planet === p && e.kind === "sign_ingress",
+                      ) && (
+                        <p>
+                          {t(
+                            "Continues in its sign this year",
+                            "इस वर्ष अपनी राशि में बना रहता है",
+                          )}
+                        </p>
+                      )}
+                      <span class="gc-link">
+                        {t("Full transit guide", "पूरा गोचर देखें")} →
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <h2>{t("Month-by-month activity", "महीने के अनुसार गोचर")}</h2>
+                <figure class="gc-chart">
+                  <svg
+                    viewBox="0 0 720 235"
+                    role="img"
+                    aria-label={t(
+                      "Count of annual events by month",
+                      "महीने के अनुसार वार्षिक गोचर की संख्या",
+                    )}
+                  >
+                    {[0, 1, 2, 3].map((i) => (
+                      <line
+                        x1="18"
+                        y1={195 - i * 50}
+                        x2="704"
+                        y2={195 - i * 50}
+                        stroke="currentColor"
+                        opacity=".12"
+                      />
+                    ))}
+                    {counts.map((entry, i) => (
+                      <g>
+                        <rect
+                          x={27 + i * 57}
+                          y={195 - (entry.count / max) * 150}
+                          width="33"
+                          height={(entry.count / max) * 150}
+                          rx="4"
+                          fill={i % 2 ? "#b58b54" : "#8b2e05"}
+                        />
+                        <text
+                          x={43 + i * 57}
+                          y={185 - (entry.count / max) * 150}
+                          text-anchor="middle"
+                          fill="currentColor"
+                          font-size="12"
+                        >
+                          {entry.count}
+                        </text>
+                        <text
+                          x={43 + i * 57}
+                          y="215"
+                          text-anchor="middle"
+                          fill="currentColor"
+                          font-size="11"
+                        >
+                          {monthName(i + 1, lang).slice(0, 3)}
+                        </text>
+                      </g>
+                    ))}
+                  </svg>
+                  <figcaption>
+                    {t(
+                      "Each bar counts annual events beginning in that month. The full dated list is below.",
+                      "प्रत्येक स्तंभ उस महीने शुरू होने वाले वार्षिक गोचर दिखाता है। पूरी तिथि सूची नीचे है।",
+                    )}
+                  </figcaption>
+                  <ul class="gc-chart-counts">
+                    {counts.map((e) => (
+                      <li>
+                        {monthName(e.month, lang)} <strong>{e.count}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </figure>
+              </section>
+            </>
+          )}
+          {mode === "planet" && (
+            <section>
+              <h2>{t("Sign movement", "राशि परिवर्तन")}</h2>
+              <div class="gc-grid signs">
+                {signs.map((s, i) => (
+                  <div
+                    class:list={[
+                      "gc-sign",
+                      {
+                        "gc-sign-active": filtered.some(
+                          (e) =>
+                            e.kind === "sign_ingress" && e.facts.to_index === i,
+                        ),
+                      },
+                    ]}
+                  >
+                    <span>{i + 1}</span>
+                    {signName(s)}
+                  </div>
+                ))}
+              </div>
+              <p class="gc-muted">
+                {t(
+                  "Highlighted signs receive a sign ingress in the selected period.",
+                  "चुनी अवधि में जिन राशियों में ग्रह प्रवेश करता है, वे चिह्नित हैं।",
+                )}
+              </p>
+              <p>{c("lib.practical." + slug, "")}</p>
+            </section>
+          )}
+          {mode === "sign" && reading && (
+            <>
+              <section>
+                <h2>
+                  {t(
+                    "Life areas · Annual overview",
+                    "जीवन के क्षेत्र · वार्षिक अवलोकन",
+                  )}
+                </h2>
+                <div class="gc-grid areas">
+                  {reading.annual.map((a) => (
+                    <article class="gc-card">
+                      <h3>{a.label}</h3>
+                      <span class:list={["gc-badge", a.rating]}>
+                        {a.rating_label}
+                      </span>
+                      <p>{a.meaning}</p>
+                      {a.driver_label && (
+                        <p class="gc-driver">
+                          <strong>{a.driver_label}</strong>
+                          <br />
+                          {a.driver_meaning}
+                        </p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <h2>
+                  {t(
+                    "Yearly life-area chart",
+                    "जीवन के क्षेत्रों का वार्षिक चार्ट",
+                  )}
+                </h2>
+                <p class="gc-muted">
+                  {t(
+                    "Compare traditional monthly rating bands across life areas.",
+                    "जीवन के विभिन्न क्षेत्रों में पारंपरिक मासिक स्तरों की तुलना करें।",
+                  )}
+                </p>
+                <div
+                  class="gc-table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label={t(
+                    "Monthly life-area chart",
+                    "मासिक जीवन क्षेत्र चार्ट",
+                  )}
+                >
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("Month", "महीना")}</th>
+                        {reading.annual.map((area) => (
+                          <th scope="col">{area.label}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {reading.monthly.map((item) => (
+                        <tr>
+                          <th scope="row">
+                            <a href={`?month=${item.month}`}>
+                              {monthName(item.month, lang)}
+                            </a>
+                          </th>
+                          {item.areas.map((area) => (
+                            <td>
+                              <span class:list={["gc-badge", area.rating]}>
+                                {area.rating_label}
+                              </span>
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+              <section>
+                <h2>
+                  {t("Monthly outlook", "मासिक मार्गदर्शन")} ·{" "}
+                  {monthName(month, lang)}
+                </h2>
+                <div
+                  class="gc-months"
+                  aria-label={t("Select month", "महीना चुनें")}
+                >
+                  {months.map((m) => (
+                    <a
+                      href={"?month=" + m}
+                      aria-current={month === m ? "page" : undefined}
+                    >
+                      {monthName(m, lang)}
+                    </a>
+                  ))}
+                </div>
+                <div class="gc-grid areas">
+                  {reading.monthly[month - 1]?.areas.map((a) => (
+                    <article class="gc-card">
+                      <h3>{a.label}</h3>
+                      <span class:list={["gc-badge", a.rating]}>
+                        {a.rating_label}
+                      </span>
+                      <p>{a.meaning}</p>
+                      {a.driver_label && (
+                        <p class="gc-driver">
+                          <strong>{a.driver_label}</strong>
+                          <br />
+                          {a.driver_meaning}
+                        </p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <h2>
+                  {t(
+                    "Planetary houses from your Moon sign",
+                    "आपकी चंद्र राशि से ग्रहों के भाव",
+                  )}
+                </h2>
+                <p>
+                  {c(
+                    "ui.gochar.note.tone",
+                    t(
+                      "Traditional interpretation of the selected period.",
+                      "चुनी अवधि का पारंपरिक अर्थ।",
+                    ),
+                  )}
+                </p>
+                {signPeriods.map((p) => (
+                  <details class="gc-period">
+                    <summary>
+                      {displayDate(p.start_utc, lang)} –{" "}
+                      {displayDate(p.end_utc, lang)}
+                    </summary>
+                    <div class="gc-grid areas">
+                      {p.positions.map(([planet, house, quality]) => (
+                        <div class="gc-card">
+                          <h3>
+                            {planetName(planet)} · {t("House", "भाव")} {house}
+                          </h3>
+                          <span class:list={["gc-badge", quality]}>
+                            {c("ui.gochar.badge." + quality, quality)}
+                          </span>
+                          <p>
+                            {c("lib.planet_house." + planet + "." + house, "")}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </section>
+              <section>
+                <h2>
+                  {t("Saturn cycle for your sign", "आपकी राशि का शनि चक्र")}
+                </h2>
+                {signSaturn.map((s) => (
+                  <article class="gc-card">
+                    <h3>{s.phase_label}</h3>
+                    <p>
+                      {displayDate(s.start, lang)} – {displayDate(s.end, lang)}{" "}
+                      IST
+                    </p>
+                    <p>{s.meaning}</p>
+                  </article>
+                ))}
+              </section>
+            </>
+          )}
+          {mode === "sade-sati" && (
+            <section>
+              <h2>
+                {t(
+                  "Saturn phases and twelve Moon signs",
+                  "शनि की अवस्थाएँ और बारह चंद्र राशियाँ",
+                )}
+              </h2>
+              <figure class="gc-chart">
+                <svg
+                  viewBox="0 0 600 140"
+                  role="img"
+                  aria-label={t(
+                    "Three traditional Sade Sati phases",
+                    "साढ़ेसाती की तीन पारंपरिक अवस्थाएँ",
+                  )}
+                >
+                  <path d="M40 100H560" stroke="currentColor" opacity=".3" />
+                  {[0, 1, 2].map((i) => (
+                    <g>
+                      <rect
+                        x={45 + i * 180}
+                        y="40"
+                        width="150"
+                        height="50"
+                        rx="10"
+                        fill={["#b58b54", "#8b2e05", "#627b83"][i]}
+                      />
+                      <text
+                        x={120 + i * 180}
+                        y="70"
+                        fill="white"
+                        text-anchor="middle"
+                        font-size="15"
+                      >
+                        {c(
+                          "ui.gochar.phase." + ["rising", "peak", "setting"][i],
+                          String(i + 1),
+                        )}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+                <figcaption>{c("lib.faq.sade_sati", "")}</figcaption>
+              </figure>
+              {data.saturn?.map((segment) => (
+                <div class="gc-segment">
+                  <h3>
+                    {displayDate(segment.start_utc, lang)} –{" "}
+                    {displayDate(segment.end_utc, lang)} IST
+                  </h3>
+                  <div class="gc-grid signs">
+                    {segment.signs.map((s) => (
+                      <a
+                        class="gc-card"
+                        href={
+                          root + "moon-sign/" + signs[s.moon_sign_index] + "/"
+                        }
+                      >
+                        <h3>{s.moon_sign}</h3>
+                        <span class="gc-badge">{s.phase_label}</span>
+                        {s.meaning && <p>{s.meaning}</p>}
+                        {s.retrograde_gap && (
+                          <p>
+                            {t(
+                              "Retrograde gap within the cycle",
+                              "चक्र में वक्री अंतराल",
+                            )}
+                          </p>
+                        )}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+          {mode === "eclipses" && (
+            <section>
+              <h2>
+                {t(
+                  "Eclipse geometry and local visibility",
+                  "ग्रहण की ज्यामिति और स्थानीय दृश्यता",
+                )}
+              </h2>
+              <figure class="gc-chart">
+                <svg
+                  viewBox="0 0 580 165"
+                  role="img"
+                  aria-label={t(
+                    "Solar eclipse alignment (Sun, Moon and Earth)",
+                    "सूर्य ग्रहण में सूर्य, चंद्र और पृथ्वी का संरेखण",
+                  )}
+                >
+                  <path
+                    d="M100 22L490 76L490 90L100 143Z"
+                    fill="#c08443"
+                    opacity=".19"
+                  />
+                  <circle cx="95" cy="82" r="58" fill="#dda03e" />
+                  <circle cx="285" cy="82" r="16" fill="#79716d" />
+                  <circle cx="490" cy="82" r="37" fill="#305b76" />
+                  <text x="95" y="154" text-anchor="middle" fill="currentColor">
+                    {t("Sun", "सूर्य")}
+                  </text>
+                  <text
+                    x="285"
+                    y="125"
+                    text-anchor="middle"
+                    fill="currentColor"
+                  >
+                    {t("Moon", "चंद्र")}
+                  </text>
+                  <text
+                    x="490"
+                    y="138"
+                    text-anchor="middle"
+                    fill="currentColor"
+                  >
+                    {t("Earth", "पृथ्वी")}
+                  </text>
+                </svg>
+                <figcaption>
+                  {t(
+                    "A solar eclipse is visible only within the Moon's shadow. Lunar eclipse visibility depends on the Moon being above the local horizon.",
+                    "सूर्य ग्रहण चंद्रमा की छाया में ही दिखता है। चंद्र ग्रहण की दृश्यता स्थानीय क्षितिज से चंद्रमा की ऊँचाई पर निर्भर है।",
+                  )}
+                </figcaption>
+              </figure>
+              <p class="gc-notice">
+                {c(
+                  "lib.eclipse.safety",
+                  t(
+                    "Use certified solar viewing protection for partial and annular solar viewing. Lunar eclipses are safe to view without solar filters.",
+                    "आंशिक और वलयाकार सूर्य ग्रहण के लिए प्रमाणित सूर्य-दर्शन सुरक्षा का प्रयोग करें। चंद्र ग्रहण बिना सूर्य फ़िल्टर देखा जा सकता है।",
+                  ),
+                )}
+              </p>
+              {events.map((e) => (
+                <article class="gc-card gc-eclipse">
+                  <h3>{e.label}</h3>
+                  <p>
+                    <strong>{e.date_label} IST</strong> · {e.detail}
+                  </p>
+                  <p>
+                    {c(
+                      "lib.eclipse." +
+                        e.facts.eclipse +
+                        "_" +
+                        e.facts.global_kind,
+                      "",
+                    )}
+                  </p>
+                  {e.facts.penumbral_begin_utc && (
+                    <p>
+                      {t("Penumbral phase", "उपछाया अवधि")}:{" "}
+                      {displayDate(e.facts.penumbral_begin_utc, lang)} –{" "}
+                      {displayDate(e.facts.penumbral_end_utc!, lang)} IST
+                    </p>
+                  )}
+                  {e.facts.partial_begin_utc && (
+                    <p>
+                      {t("Partial phase", "आंशिक अवधि")}:{" "}
+                      {displayDate(e.facts.partial_begin_utc, lang)} –{" "}
+                      {displayDate(e.facts.partial_end_utc!, lang)} IST
+                    </p>
+                  )}
+                  <div
+                    class="gc-table-wrap"
+                    tabindex="0"
+                    role="region"
+                    aria-label={t(
+                      "Reference city visibility",
+                      "संदर्भ शहरों की दृश्यता",
+                    )}
+                  >
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>{t("City", "शहर")}</th>
+                          <th>{t("Visibility", "दृश्यता")}</th>
+                          <th>
+                            {t(
+                              "Local partial start / peak / end",
+                              "स्थानीय आंशिक आरंभ / शिखर / अंत",
+                            )}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {e.facts.reference_cities?.map((city) => (
+                          <tr>
+                            <th scope="row">{city.label}</th>
+                            <td>{city.visibility}</td>
+                            <td>
+                              {[
+                                city.partial_begin_utc,
+                                city.peak_utc,
+                                city.partial_end_utc,
+                              ]
+                                .filter(Boolean)
+                                .map((value) => displayDate(value!, lang))
+                                .join(" · ") || "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+          {(mode === "year" || mode === "planet" || mode === "print") && (
+            <section>
+              <h2>
+                {mode === "planet" && slug === "moon"
+                  ? t("Monthly Moon calendar", "मासिक चंद्र गोचर पंचांग")
+                  : t("Dated transit timeline", "तिथि अनुसार गोचर")}
+              </h2>
+              {mode !== "print" && (
+                <nav
+                  class="gc-months"
+                  aria-label={t("Select month", "महीना चुनें")}
+                >
+                  {!moon && (
+                    <a
+                      href="?month=0"
+                      aria-current={month === 0 ? "page" : undefined}
+                    >
+                      {t("All months", "सभी महीने")}
+                    </a>
+                  )}
+                  {months.map((m) => (
+                    <a
+                      href={"?month=" + m}
+                      aria-current={month === m ? "page" : undefined}
+                    >
+                      {monthName(m, lang)}
+                    </a>
+                  ))}
+                </nav>
+              )}
+              <div
+                class="gc-table-wrap"
+                tabindex="0"
+                role="region"
+                aria-label={t("Transit dates", "गोचर तिथियाँ")}
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        {t("Date & time (IST)", "तिथि और समय (IST)")}
+                      </th>
+                      <th scope="col">{t("Transit", "गोचर")}</th>
+                      <th scope="col">{t("Details", "विवरण")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((e) => (
+                      <tr>
+                        <td>
+                          <time datetime={e.start_utc}>{e.date_label}</time>
+                          {e.end_label && (
+                            <>
+                              <br />
+                              <span>
+                                {t("until", "तक")} {e.end_label}
+                              </span>
+                            </>
+                          )}
+                        </td>
+                        <td>
+                          <strong>{e.label}</strong>
+                        </td>
+                        <td>
+                          {e.detail}
+                          {mode === "planet" && eventMeaning(e) && (
+                            <p>{eventMeaning(e)}</p>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!filtered.length && (
+                  <p>
+                    {t(
+                      "No applicable transitions during this period.",
+                      "इस अवधि में संबंधित परिवर्तन नहीं हैं।",
+                    )}
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+          {(mode === "year" || mode === "print") && (
+            <section>
+              <h2>
+                {t("Retrograde and direct calendar", "वक्री और मार्गी पंचांग")}
+              </h2>
+              <div class="gc-grid areas">
+                {events
+                  .filter((e) => e.kind === "station")
+                  .map((e) => (
+                    <article class="gc-card">
+                      <h3>{e.label}</h3>
+                      <p>{e.date_label} IST</p>
+                    </article>
+                  ))}
+              </div>
+            </section>
+          )}
+          {mode !== "print" && (
+            <>
+              <section>
+                <h2>{t("Explore every planet", "सभी ग्रहों का गोचर")}</h2>
+                <div class="gc-grid signs">
+                  {planets.map((p) => (
+                    <a class="gc-directory" href={root + p + "/"}>
+                      {planetName(p)} <span aria-hidden="true">→</span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <h2>{t("My Moon sign", "मेरी चंद्र राशि")}</h2>
+                <p>
+                  {t(
+                    "Choose your natal Moon sign to see planet-by-planet guidance and life-area readings.",
+                    "ग्रहों का मार्गदर्शन और जीवन के क्षेत्रों का विवरण देखने के लिए अपनी जन्म चंद्र राशि चुनें।",
+                  )}
+                </p>
+                <div class="gc-grid signs">
+                  {signs.map((s, i) => (
+                    <a
+                      class="gc-directory"
+                      data-gochar-sign={s}
+                      href={root + "moon-sign/" + s + "/"}
+                      aria-current={
+                        mode === "sign" && slug === s ? "page" : undefined
+                      }
+                    >
+                      <span>{i + 1}</span>
+                      {signName(s)} <span aria-hidden="true">→</span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <h2>
+                  {t(
+                    "Frequently asked questions",
+                    "अक्सर पूछे जाने वाले प्रश्न",
+                  )}
+                </h2>
+                {faqKeys.map((key) => (
+                  <details class="gc-period">
+                    <summary>
+                      {c("ui.gochar.faq." + key, key.replaceAll("_", " "))}
+                    </summary>
+                    <p>{c("lib.faq." + key, "")}</p>
+                  </details>
+                ))}
+              </section>
+              <section>
+                <h2>
+                  {t("Related tools and services", "संबंधित उपकरण और सेवाएँ")}
+                </h2>
+                <div class="gc-grid related">
+                  {links.map((link) => (
+                    <a
+                      class="gc-directory"
+                      href={withLang(link.href, pathname)}
+                    >
+                      {link.label} →
+                    </a>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+          {mode === "year" &&
+            Object.entries(data.edition_copy)
+              .filter(([key]) => key.startsWith("annotation."))
+              .map(([key, note]) => <p class="gc-notice">{note}</p>)}
+          <p class="gc-method">
+            {c(
+              "ui.gochar.note.method",
+              t(
+                "Calculated using the shared sidereal engine and Indian Standard Time.",
+                "साझा निरयण गणना और भारतीय मानक समय के अनुसार गणना।",
+              ),
+            )}{" "}
+            {t(
+              "Traditional interpretations are general guidance.",
+              "पारंपरिक व्याख्याएँ सामान्य मार्गदर्शन हैं।",
+            )}
+          </p>
+        </>
+      )
+    }
+  </main>
+</Base>
+<style>
+  .gochar {
+    max-width: 1180px;
+    margin: auto;
+    padding: 28px clamp(14px, 4vw, 42px) 64px;
+    color: var(--color-light-on-surface, #271e16);
+    font-family: inherit;
+    line-height: 1.65;
+  }
+  :global(.dark) .gochar {
+    color: var(--color-dark-on-surface, #ece3d6);
+  }
+  .gc-breadcrumb,
+  .gc-tabs,
+  .gc-years,
+  .gc-actions,
+  .gc-months {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .gc-breadcrumb {
+    font-size: 0.85rem;
+    margin: 0 0 20px;
+  }
+  .gc-breadcrumb [aria-current="page"] {
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+  }
+  .gc-breadcrumb a,
+  .gc-link {
+    color: var(--color-light-primary, #8b2e05);
+    font-weight: 600;
+  }
+  .gc-hero {
+    background: linear-gradient(120deg, #f7efe4, #fdfbf7);
+    border: 1px solid #ddcbb6;
+    border-radius: 22px;
+    padding: clamp(20px, 5vw, 48px);
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    overflow-wrap: break-word;
+  }
+  .gc-hero-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .gc-hero h1 {
+    font-size: clamp(1.8rem, 4vw, 3.4rem);
+    font-weight: 700;
+    margin: 8px 0 14px;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .gc-hero p {
+    max-width: 760px;
+    margin: 0 0 20px;
+  }
+  .gc-kicker {
+    font-size: 0.82rem;
+    letter-spacing: 0.045em;
+    color: #8b2e05;
+    font-weight: 700;
+  }
+  .gc-wheel {
+    width: clamp(130px, 24vw, 245px);
+    flex: none;
+    color: #a36d37;
+  }
+  .gc-actions a,
+  .gc-button,
+  .gc-secondary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid #b79c7d;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .gc-button {
+    background: #8b2e05;
+    color: #fff;
+  }
+  .gc-secondary {
+    color: inherit;
+  }
+  .gc-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px 0;
+    border-bottom: 1px solid #d9cec0;
+  }
+  .gc-tabs a,
+  .gc-years a,
+  .gc-months a {
+    padding: 8px 12px;
+    border: 1px solid #d8cbbb;
+    border-radius: 8px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  .gochar [aria-current="page"] {
+    background: #8b2e05;
+    color: #fff;
+    border-color: #8b2e05;
+  }
+  .gochar section {
+    margin-block: 28px;
+  }
+  .gochar h2 {
+    font-size: clamp(1.3rem, 2.3vw, 1.9rem);
+    font-weight: 650;
+    margin: 0 0 16px;
+  }
+  .gochar h3 {
+    font-size: 1.05rem;
+    font-weight: 650;
+    margin: 0 0 10px;
+  }
+  .gc-grid {
+    display: grid;
+    gap: 14px;
+  }
+  .major {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  }
+  .areas,
+  .related {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  }
+  .signs {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  }
+  .gc-card,
+  .gc-directory,
+  .gc-chart,
+  .gc-next,
+  .gc-period,
+  .gc-sign {
+    border: 1px solid #ded2c2;
+    border-radius: 14px;
+    background: #fcfaf6;
+    padding: 16px;
+    min-width: 0;
+  }
+  .gc-card p {
+    margin: 8px 0;
+    overflow-wrap: break-word;
+  }
+  .gc-card strong {
+    font-size: 0.9rem;
+  }
+  .gc-card a,
+  .gc-directory {
+    color: inherit;
+    text-decoration: none;
+  }
+  .gc-card:hover,
+  .gc-directory:hover {
+    border-color: #bd8d52;
+  }
+  .gc-planet-mark {
+    font-size: 1.6rem;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: #f3e8d8;
+    color: #8b2e05;
+    border-radius: 50%;
+    margin-bottom: 10px;
+  }
+  .gc-directory {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 54px;
+    font-weight: 600;
+  }
+  .gc-next {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    background: #f1e8d9;
+  }
+  .gc-next h2 {
+    margin: 0;
+  }
+  .gc-next strong {
+    font-size: 1.4rem;
+    color: #8b2e05;
+  }
+  .gc-chart svg {
+    display: block;
+    width: 100%;
+    max-height: 300px;
+  }
+  .gc-chart figcaption,
+  .gc-muted,
+  .gc-method {
+    font-size: 0.88rem;
+    color: #6c5b49;
+  }
+  .gc-chart-counts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    list-style: none;
+    gap: 6px;
+    padding: 0;
+    font-size: 0.85rem;
+  }
+  .gc-chart-counts li {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+    background: #f0e9dc;
+    border-radius: 4px;
+  }
+  .gc-months {
+    margin-bottom: 18px;
+  }
+  .gc-table-wrap {
+    overflow: auto;
+    max-width: 100%;
+    border: 1px solid #ded2c2;
+    border-radius: 12px;
+  }
+  .gochar table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.9rem;
+  }
+  .gochar th,
+  .gochar td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #ded2c2;
+    vertical-align: top;
+    min-width: 120px;
+  }
+  .gochar thead {
+    background: #eee4d5;
+  }
+  .gochar td p {
+    margin: 8px 0;
+  }
+  .gc-sign {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gc-sign-active {
+    border: 2px solid #8b2e05;
+    background: #f2e5d4;
+  }
+  .gc-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #eae1d4;
+    font-size: 0.83rem;
+    font-weight: 600;
+  }
+  .gc-badge.supportive,
+  .gc-badge.excellent,
+  .gc-badge.good {
+    background: #e5f1e6;
+    color: #146932;
+  }
+  .gc-badge.challenging {
+    background: #fae6e2;
+    color: #a52b27;
+  }
+  .gc-badge.neutral,
+  .gc-badge.moderate {
+    background: #eee7de;
+    color: #5f5750;
+  }
+  .gc-period {
+    margin-block: 10px;
+  }
+  .gc-period summary {
+    cursor: pointer;
+    min-height: 32px;
+    font-weight: 600;
+  }
+  .gc-period[open] summary {
+    margin-bottom: 12px;
+  }
+  .gc-eclipse,
+  .gc-segment {
+    margin-block: 16px;
+  }
+  .gc-notice {
+    padding: 12px 16px;
+    border-left: 3px solid #b47b2d;
+    border-radius: 5px;
+    background: #f5ead7;
+  }
+  .gochar a:focus-visible,
+  .gochar summary:focus-visible,
+  .gochar [tabindex]:focus-visible {
+    outline: 3px solid #b58b54;
+    outline-offset: 3px;
+  }
+  .gc-method {
+    border-top: 1px solid #ded2c2;
+    padding-top: 16px;
+  }
+  .gc-card,
+  .gc-sign {
+    overflow-wrap: break-word;
+  }
+  :global(.dark) .gc-hero,
+  :global(.dark) .gc-card,
+  :global(.dark) .gc-chart,
+  :global(.dark) .gc-next,
+  :global(.dark) .gc-directory,
+  :global(.dark) .gc-period,
+  :global(.dark) .gc-sign,
+  :global(.dark) .gc-notice {
+    background: #282522;
+    border-color: #51443a;
+  }
+  :global(.dark) .gc-kicker,
+  :global(.dark) .gc-link,
+  :global(.dark) .gc-next strong,
+  :global(.dark) .gc-method,
+  :global(.dark) .gc-muted,
+  :global(.dark) .gc-chart figcaption {
+    color: #e4be8f;
+  }
+  :global(.dark) .gochar thead,
+  :global(.dark) .gc-chart-counts li {
+    background: #3a3129;
+  }
+  @media (max-width: 650px) {
+    .gc-hero {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .gc-wheel {
+      width: 135px;
+      align-self: center;
+    }
+    .gc-next {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .gc-toolbar {
+      flex-direction: column;
+    }
+    .gochar th,
+    .gochar td {
+      padding: 9px;
+    }
+    .gc-chart {
+      padding: 10px;
+    }
+    .signs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media print {
+    .gc-breadcrumb,
+    .gc-actions,
+    .gc-toolbar,
+    .gc-wheel,
+    .gc-months,
+    .gc-next {
+      display: none;
+    }
+    .gochar {
+      padding: 0;
+      color: #111;
+      max-width: none;
+    }
+    .gc-hero,
+    .gc-card,
+    .gc-chart {
+      background: white;
+      border-color: #bbb;
+    }
+    .gochar section {
+      break-inside: avoid;
+    }
+    .gochar table {
+      font-size: 10pt;
+    }
+  }
+</style>
+<script>
+  const month = new URLSearchParams(location.search).get("month");
+  if (month)
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      "[data-lang-switcher] a",
+    )) {
+      const url = new URL(link.href);
+      url.searchParams.set("month", month);
+      link.href = url.href;
+    }
+  const countdown = document.querySelector<HTMLElement>(
+    "[data-gochar-countdown]",
+  );
+  if (countdown) {
+    const update = () => {
+      const minutes = Math.max(
+        0,
+        Math.floor(
+          (Date.parse(countdown.dataset.gocharCountdown ?? "") - Date.now()) /
+            60000,
+        ),
+      );
+      countdown.textContent =
+        countdown.dataset.lang === "hi"
+          ? Math.floor(minutes / 1440) +
+            " दिन " +
+            Math.floor((minutes % 1440) / 60) +
+            " घंटे " +
+            (minutes % 60) +
+            " मिनट"
+          : Math.floor(minutes / 1440) +
+            "d " +
+            Math.floor((minutes % 1440) / 60) +
+            "h " +
+            (minutes % 60) +
+            "m";
+    };
+    update();
+    setInterval(update, 30000);
+  }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    "[data-gochar-sign]",
+  )) {
+    link.addEventListener("click", () => {
+      try {
+        localStorage.setItem(
+          "vyotish.gochar.sign",
+          link.dataset.gocharSign ?? "",
+        );
+      } catch {}
+    });
+    try {
+      if (
+        localStorage.getItem("vyotish.gochar.sign") === link.dataset.gocharSign
+      )
+        link.setAttribute("data-selected-sign", "true");
+    } catch {}
+  }
+</script>

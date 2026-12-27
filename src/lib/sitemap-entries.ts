@@ -46,6 +46,13 @@ import {
   fetchSettings,
   type LearnArticleSummary,
 } from "./content";
+import {
+  fetchEditions,
+  planets as gocharPlanets,
+  signs as gocharSigns,
+  planetNames,
+  signNames,
+} from "./gochar";
 import { PERIOD_LABEL } from "./horoscope-l10n";
 import { hiPathOf, type Lang } from "./i18n";
 import { SITEMAP_PATH_LABELS, SITEMAP_TOOL_LABELS } from "./i18n/sitemap-page";
@@ -237,6 +244,59 @@ export async function buildSitemapEntries(now: Date = new Date()): Promise<Sitem
     const meta = SITEMAP_PATH_LABELS[path] ?? { en: path || "Home", hi: path || "होम" };
     const lm = changesDaily ? buildDay : undefined;
     pushPair(path, group, meta.en, meta.hi, lm, lm);
+  }
+
+  const gochar = await fetchEditions();
+  if (gochar.data?.editions?.length) {
+    pushPair("/gochar/archive", "horoscope", "Planetary Transit Archive", "ग्रह गोचर संग्रह");
+    for (const edition of gochar.data.editions) {
+      const root = `/gochar/${edition.year}`;
+      const lastmod = edition.updatedAt?.slice(0, 10);
+      pushPair(
+        root,
+        "horoscope",
+        `Planetary Transit ${edition.year}`,
+        `ग्रह गोचर ${edition.year}`,
+        lastmod,
+        lastmod,
+      );
+      for (const planet of gocharPlanets) {
+        pushPair(
+          `${root}/${planet}`,
+          "horoscope",
+          `${planetNames.en[planet]} Transit ${edition.year}`,
+          `${planetNames.hi[planet]} गोचर ${edition.year}`,
+          lastmod,
+          lastmod,
+        );
+      }
+      for (const sign of gocharSigns) {
+        pushPair(
+          `${root}/moon-sign/${sign}`,
+          "horoscope",
+          `${signNames.en[sign]} Moon Sign Transit ${edition.year}`,
+          `${signNames.hi[sign]} चंद्र राशि गोचर ${edition.year}`,
+          lastmod,
+          lastmod,
+        );
+      }
+      pushPair(
+        `${root}/sade-sati`,
+        "horoscope",
+        `Sade Sati ${edition.year}`,
+        `साढ़ेसाती ${edition.year}`,
+        lastmod,
+        lastmod,
+      );
+      pushPair(
+        `${root}/eclipses`,
+        "horoscope",
+        `Eclipses ${edition.year}`,
+        `ग्रहण ${edition.year}`,
+        lastmod,
+        lastmod,
+      );
+    }
   }
 
   if (VASTU_ENABLED) {

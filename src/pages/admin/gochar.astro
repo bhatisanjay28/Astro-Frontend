@@ -1,0 +1,651 @@
+---
+import Admin from "../../layouts/Admin.astro";
+---
+
+<Admin title="Gochar editions | Vyotish Admin" active="gochar">
+  <h1>Gochar / ग्रह गोचर</h1>
+  <p class="sub">
+    Manage calculated editions, English and Hindi editorial copy, review,
+    publication and generation health.
+  </p>
+  <p id="gochar-status" role="status" aria-live="polite"></p>
+  <section class="card">
+    <h2>Edition status</h2>
+    <button class="btn ghost" id="gochar-refresh" type="button">Refresh</button>
+    <div class="gochar-scroll">
+      <table>
+        <thead
+          ><tr
+            ><th>Year</th><th>Published revision</th><th>Candidate</th><th
+              >Status</th
+            ></tr
+          ></thead
+        ><tbody id="gochar-editions"></tbody>
+      </table>
+    </div>
+    <label for="gochar-year">Edition year</label><input
+      id="gochar-year"
+      type="number"
+      min="1900"
+      max="2100"
+      required
+      value="2027"
+    />
+    <div class="toolbar">
+      <button
+        id="gochar-dry"
+        class="btn ghost"
+        type="button"
+        data-cap="transit.generate">Preview generation plan</button
+      >
+      <button
+        id="gochar-generate"
+        class="btn"
+        type="button"
+        data-cap="transit.generate">Generate candidate</button
+      >
+      <button id="gochar-load-edition" class="btn ghost" type="button"
+        >Load edition details</button
+      >
+    </div>
+    <label for="gochar-revisions">Prepared / historical revisions</label><select
+      id="gochar-revisions"></select>
+    <div class="toolbar">
+      <button id="gochar-preview-en" class="btn ghost" type="button"
+        >Preview English</button
+      >
+      <button id="gochar-preview-hi" class="btn ghost" type="button"
+        >पूर्वावलोकन हिन्दी</button
+      >
+      <button
+        id="gochar-publish"
+        class="btn"
+        type="button"
+        data-cap="transit.publish">Publish selected revision</button
+      >
+      <button
+        id="gochar-restore"
+        class="btn ghost"
+        type="button"
+        data-cap="transit.publish">Restore selected revision</button
+      >
+    </div>
+    <div id="gochar-preview" class="gochar-preview" hidden></div>
+  </section>
+  <section class="card">
+    <h2>Reusable bilingual interpretation library</h2>
+    <label for="gochar-key">Copy key</label><select id="gochar-key"></select>
+    <button id="gochar-load-copy" type="button" class="btn ghost"
+      >Load pair</button
+    >
+    <div class="gochar-pair">
+      {
+        ["en", "hi"].map((lang) => (
+          <fieldset>
+            <>
+              <legend>{lang === "en" ? "English" : "हिन्दी"}</legend>
+              <label for={"gochar-copy-" + lang}>Body</label>
+              <textarea
+                id={"gochar-copy-" + lang}
+                rows="8"
+                maxlength="12000"
+                lang={lang}
+              />
+              <p id={"gochar-copy-state-" + lang} class="sub" />
+              <button
+                type="button"
+                class="btn"
+                data-action={"save-" + lang}
+                data-cap="transit.review"
+              >
+                Save draft
+              </button>
+              <button
+                type="button"
+                class="btn ghost"
+                data-action={"review-" + lang}
+                data-cap="transit.review"
+              >
+                Approve saved text
+              </button>
+            </>
+          </fieldset>
+        ))
+      }
+    </div>
+    <button
+      type="button"
+      class="btn"
+      id="gochar-freeze"
+      data-cap="transit.review"
+      >Approve complete bilingual library revision</button
+    >
+  </section>
+  <section class="card">
+    <h2>Edition-specific introduction</h2>
+    <p class="sub">
+      Edit the same section in both languages. Review saved texts before
+      generating a new preview.
+    </p>
+    <div class="gochar-pair">
+      {
+        ["en", "hi"].map((lang) => (
+          <fieldset>
+            <>
+              <legend>
+                {lang === "en" ? "English introduction" : "हिन्दी परिचय"}
+              </legend>
+              <textarea
+                id={"gochar-hero-" + lang}
+                aria-label={
+                  lang === "en" ? "English introduction" : "हिन्दी परिचय"
+                }
+                rows="6"
+                maxlength="12000"
+                lang={lang}
+              />
+              <p id={"gochar-hero-state-" + lang} class="sub" />
+              <button
+                type="button"
+                class="btn"
+                data-action={"hero-save-" + lang}
+                data-cap="transit.review"
+              >
+                Save draft
+              </button>
+              <button
+                type="button"
+                class="btn ghost"
+                data-action={"hero-review-" + lang}
+                data-cap="transit.review"
+              >
+                Approve saved text
+              </button>
+            </>
+          </fieldset>
+        ))
+      }
+    </div>
+  </section>
+  <section class="card">
+    <h2>Generation runs</h2><div class="gochar-scroll">
+      <table>
+        <thead
+          ><tr
+            ><th>Started</th><th>Years</th><th>Trigger</th><th>Status</th><th
+              >Message</th
+            ></tr
+          ></thead
+        ><tbody id="gochar-runs"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Edition annotations</h2><p class="sub">
+      Add an editorial note in both languages. Approved annotations appear in
+      the next published revision.
+    </p>
+    <div class="gochar-pair">
+      <label
+        >English note<textarea id="gochar-annotation-en" rows="4" lang="en"
+        ></textarea></label
+      ><label
+        >हिन्दी टिप्पणी<textarea id="gochar-annotation-hi" rows="4" lang="hi"
+        ></textarea></label>
+    </div>
+    <label for="gochar-annotation-reason">Internal reason</label><input
+      id="gochar-annotation-reason"
+      maxlength="1000"
+    />
+    <div class="toolbar">
+      <button
+        id="gochar-annotation-create"
+        class="btn"
+        type="button"
+        data-cap="transit.override">Save annotation draft</button
+      ><button id="gochar-annotation-list" class="btn ghost" type="button"
+        >Load annotations</button>
+    </div>
+    <div class="gochar-scroll">
+      <table>
+        <thead
+          ><tr><th>English</th><th>Hindi</th><th>Status</th><th>Actions</th></tr
+          ></thead
+        ><tbody id="gochar-annotations"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Operational alerts</h2><div class="gochar-scroll">
+      <table>
+        <thead
+          ><tr
+            ><th>Created</th><th>Severity</th><th>Message</th><th
+              >Email / resolved</th
+            ><th>Action</th></tr
+          ></thead
+        ><tbody id="gochar-alerts"></tbody>
+      </table>
+    </div>
+  </section>
+</Admin>
+<style>
+  .gochar-scroll {
+    overflow: auto;
+    max-width: 100%;
+  }
+  .gochar-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .gochar-pair fieldset {
+    min-width: 0;
+    border: 1px solid var(--a-border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .gochar-pair textarea {
+    width: 100%;
+    min-height: 100px;
+    box-sizing: border-box;
+  }
+  .gochar-pair button {
+    margin: 5px 5px 0 0;
+  }
+  .gochar-preview {
+    border: 1px solid var(--a-border);
+    padding: 16px;
+    max-height: 600px;
+    overflow: auto;
+    margin-top: 12px;
+  }
+  .gochar-preview p {
+    white-space: pre-line;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .gochar-scroll td {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 700px) {
+    .gochar-pair {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+<script>
+  import { api, requireSession } from "../../scripts/admin/api";
+  type Row = Record<string, unknown>;
+  const prefix = "/api/v1/admin/transit";
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
+    document.getElementById(id) as T;
+  const value = (id: string) =>
+    $<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(id).value;
+  const report = (message: string) => {
+    $("gochar-status").textContent = message;
+  };
+  const language = ["en", "hi"] as const;
+  let edition: Row | undefined;
+  let translations: Row[] = [];
+  let introductions: Row[] = [];
+  const capabilities = () =>
+    (window as unknown as { __vyotishAdmin?: { capabilities: string[] } })
+      .__vyotishAdmin?.capabilities ?? [];
+  const can = (cap: string) => capabilities().includes(cap);
+  async function request<T>(path: string, method = "GET", body?: Row) {
+    const result = await api<{ data: T }>(prefix + path, {
+      method,
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    if (!result.ok)
+      throw new Error(result.body.error?.message ?? "Request failed");
+    return result.body.data;
+  }
+  function row(cells: unknown[]) {
+    const tr = document.createElement("tr");
+    for (const value of cells) {
+      const td = document.createElement("td");
+      if (value instanceof HTMLElement) td.append(value);
+      else td.textContent = String(value ?? "—");
+      tr.append(td);
+    }
+    return tr;
+  }
+  function options(
+    select: HTMLSelectElement,
+    items: Array<{ value: string; label: string }>,
+  ) {
+    select.replaceChildren(
+      ...items.map((item) => {
+        const el = document.createElement("option");
+        el.value = item.value;
+        el.textContent = item.label;
+        return el;
+      }),
+    );
+  }
+  function action(id: string, fn: () => Promise<void>) {
+    $(id).addEventListener("click", () => {
+      void fn().catch((e) =>
+        report(e instanceof Error ? e.message : "Request failed"),
+      );
+    });
+  }
+  async function refresh() {
+    const data = await request<{
+      editions: Row[];
+      runs: Row[];
+      alerts: Row[];
+      requiredYears: number[];
+    }>("/overview");
+    $("gochar-editions").replaceChildren(
+      ...data.editions.map((e) =>
+        row([e.year, e.published_revision, e.candidate_id, e.status]),
+      ),
+    );
+    $("gochar-runs").replaceChildren(
+      ...data.runs.map((r) =>
+        row([r.started_at, r.years, r.trigger, r.status, r.message]),
+      ),
+    );
+    $("gochar-alerts").replaceChildren(
+      ...data.alerts.map((a) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn ghost";
+        button.textContent = "Resolve";
+        button.disabled = !!a.resolved_at || !can("transit.manage");
+        button.addEventListener(
+          "click",
+          () =>
+            void request("/alerts/" + a.id + "/resolve", "POST", {})
+              .then(refresh)
+              .catch((e) => report(e.message)),
+        );
+        return row([
+          a.created_at,
+          a.severity,
+          a.message,
+          a.resolved_at ?? a.emailed_at,
+          button,
+        ]);
+      }),
+    );
+    if (!edition && data.requiredYears[0])
+      $<HTMLInputElement>("gochar-year").value = String(data.requiredYears[0]);
+  }
+  const year = () => Number(value("gochar-year"));
+  async function loadEdition() {
+    const data = await request<{ edition: Row; snapshots: Row[]; copy: Row[] }>(
+      "/editions/" + year(),
+    );
+    edition = data.edition;
+    introductions = data.copy.filter((c) => c.section_key === "hero");
+    const revisions = [
+      ...new Set(
+        data.snapshots
+          .filter((s) => s.payload_hash)
+          .map((s) => String(s.revision)),
+      ),
+    ];
+    options(
+      $<HTMLSelectElement>("gochar-revisions"),
+      revisions.map((revision) => ({
+        value: revision,
+        label:
+          revision.slice(0, 16) +
+          (revision === edition?.published_revision ? " (published)" : ""),
+      })),
+    );
+    for (const lang of language) {
+      const item = introductions.find((i) => i.lang === lang);
+      $<HTMLTextAreaElement>("gochar-hero-" + lang).value = String(
+        (item?.body as Row | undefined)?.text ?? "",
+      );
+      $("gochar-hero-state-" + lang).textContent = String(
+        item?.review_status ?? "New section",
+      );
+    }
+    report("Edition loaded.");
+  }
+  async function loadCopy() {
+    translations = await request<Row[]>(
+      "/library/" + encodeURIComponent(value("gochar-key")),
+    );
+    for (const lang of language) {
+      const item = translations.find((t) => t.lang === lang);
+      $<HTMLTextAreaElement>("gochar-copy-" + lang).value = String(
+        item?.body ?? "",
+      );
+      $("gochar-copy-state-" + lang).textContent = String(
+        item?.status ?? "Unavailable",
+      );
+    }
+  }
+  async function preview(lang: string) {
+    const revision = value("gochar-revisions");
+    const result = await request<{ revision: string; payload: Row }>(
+      "/editions/" +
+        year() +
+        "/preview?lang=" +
+        lang +
+        "&revision=" +
+        encodeURIComponent(revision),
+    );
+    const node = $("gochar-preview");
+    node.hidden = false;
+    node.replaceChildren();
+    const title = document.createElement("h3");
+    title.textContent =
+      (lang === "hi" ? "हिन्दी पूर्वावलोकन " : "English preview ") + year();
+    node.append(title);
+    const copy = result.payload.copy as Row,
+      hero =
+        (result.payload.edition_copy as Row)?.hero ??
+        String(copy?.["lib.template.year_hero"] ?? "").replaceAll(
+          "{year}",
+          String(year()),
+        );
+    const intro = document.createElement("p");
+    intro.textContent = String(hero);
+    node.append(intro);
+    const list = document.createElement("ul");
+    for (const event of (result.payload.events as Row[]).filter(
+      (e) => e.annual,
+    )) {
+      const li = document.createElement("li");
+      li.textContent = String(event.date_label) + " · " + String(event.label);
+      list.append(li);
+    }
+    node.append(list);
+    report("Preview " + result.revision.slice(0, 16));
+  }
+  action("gochar-refresh", refresh);
+  action("gochar-load-edition", loadEdition);
+  action("gochar-load-copy", loadCopy);
+  action("gochar-dry", async () => {
+    const result = await request<Row>("/runs", "POST", {
+      year: year(),
+      dry_run: true,
+    });
+    report("Planned years: " + result.years);
+  });
+  action("gochar-generate", async () => {
+    const result = await request<Row>("/runs", "POST", { year: year() });
+    report("Generation queued: " + result.runId);
+    await refresh();
+  });
+  action("gochar-preview-en", () => preview("en"));
+  action("gochar-preview-hi", () => preview("hi"));
+  action("gochar-publish", async () => {
+    if (!edition || Number(edition.year) !== year())
+      throw new Error("Load the edition first.");
+    const revision = value("gochar-revisions");
+    if (
+      !revision ||
+      !confirm("Publish the reviewed English and Hindi edition together?")
+    )
+      return;
+    const result = await request<Row>(
+      "/editions/" + year() + "/publish",
+      "POST",
+      { revision, lock_version: edition.lock_version },
+    );
+    report("Publication queued: " + result.runId);
+    await refresh();
+  });
+  action("gochar-restore", async () => {
+    const revision = value("gochar-revisions");
+    if (
+      !revision ||
+      !confirm("Restore the selected complete historical revision?")
+    )
+      return;
+    await request("/editions/" + year() + "/restore", "POST", { revision });
+    report("Edition restored.");
+    await refresh();
+    await loadEdition();
+  });
+  action("gochar-freeze", async () => {
+    const result = await request<Row>("/library/review", "POST", {
+      freeze: true,
+    });
+    report("Approved library revision: " + result.revision);
+  });
+  async function annotations() {
+    const items = await request<Row[]>("/editions/" + year() + "/overrides");
+    $("gochar-annotations").replaceChildren(
+      ...items.map((item) => {
+        const actions = document.createElement("div");
+        const approve = document.createElement("button"),
+          revoke = document.createElement("button");
+        approve.type = revoke.type = "button";
+        approve.className = revoke.className = "btn ghost";
+        approve.textContent = "Approve";
+        revoke.textContent = "Revoke";
+        approve.disabled =
+          !can("transit.review") || !!item.reviewed_at || !!item.revoked_at;
+        revoke.disabled = !can("transit.override") || !!item.revoked_at;
+        approve.addEventListener(
+          "click",
+          () =>
+            void request("/overrides/" + item.id + "/review", "POST", {
+              content_hash: item.content_hash,
+            })
+              .then(annotations)
+              .catch((e) => report(e.message)),
+        );
+        revoke.addEventListener("click", () => {
+          const reason = prompt("Reason for revoking this annotation?");
+          if (reason)
+            void request("/overrides/" + item.id + "/revoke", "POST", {
+              reason,
+            })
+              .then(annotations)
+              .catch((e) => report(e.message));
+        });
+        actions.append(approve, revoke);
+        const body = item.override_value as Row;
+        return row([
+          body?.en,
+          body?.hi,
+          item.revoked_at ? "Revoked" : item.reviewed_at ? "Approved" : "Draft",
+          actions,
+        ]);
+      }),
+    );
+  }
+  action("gochar-annotation-list", annotations);
+  action("gochar-annotation-create", async () => {
+    await request("/editions/" + year() + "/overrides", "POST", {
+      field: "annotation",
+      en: value("gochar-annotation-en"),
+      hi: value("gochar-annotation-hi"),
+      reason: value("gochar-annotation-reason"),
+    });
+    await annotations();
+    report("Annotation draft saved.");
+  });
+  for (const lang of language) {
+    const key = () => encodeURIComponent(value("gochar-key"));
+    const button = (name: string, fn: () => Promise<void>) =>
+      document
+        .querySelector<HTMLButtonElement>('[data-action="' + name + '"]')
+        ?.addEventListener(
+          "click",
+          () => void fn().catch((e) => report(e.message)),
+        );
+    button("save-" + lang, async () => {
+      const item = translations.find((t) => t.lang === lang);
+      if (!item) throw new Error("Load a copy pair.");
+      await request("/library/" + key() + "/" + lang, "PATCH", {
+        body: value("gochar-copy-" + lang),
+        lock_version: item.lock_version,
+      });
+      await loadCopy();
+      report("Draft saved.");
+    });
+    button("review-" + lang, async () => {
+      const item = translations.find((t) => t.lang === lang);
+      if (!item || item.body !== value("gochar-copy-" + lang))
+        throw new Error("Save the text before approval.");
+      await request("/library/review", "POST", {
+        key: value("gochar-key"),
+        lang,
+        lock_version: item.lock_version,
+        body_hash: item.body_hash,
+      });
+      await loadCopy();
+      report("Text approved.");
+    });
+    button("hero-save-" + lang, async () => {
+      const item = introductions.find((i) => i.lang === lang);
+      await request("/editions/" + year() + "/copy/hero/" + lang, "PATCH", {
+        text: value("gochar-hero-" + lang),
+        lock_version: item?.lock_version,
+      });
+      await loadEdition();
+      report("Introduction draft saved.");
+    });
+    button("hero-review-" + lang, async () => {
+      const item = introductions.find((i) => i.lang === lang);
+      if (!item || (item.body as Row)?.text !== value("gochar-hero-" + lang))
+        throw new Error("Save the introduction before approval.");
+      await request("/editions/" + year() + "/review", "POST", {
+        section: "hero",
+        lang,
+        content_hash: item.content_hash,
+        lock_version: item.lock_version,
+      });
+      await loadEdition();
+      report("Introduction approved.");
+    });
+  }
+  if (await requireSession()) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>(
+      "[data-cap]",
+    ))
+      button.hidden = !can(button.dataset.cap ?? "");
+    if (can("transit.read")) {
+      try {
+        await refresh();
+        const keys = await request<Row[]>("/library");
+        options(
+          $<HTMLSelectElement>("gochar-key"),
+          keys.map((k) => ({
+            value: String(k.copy_key),
+            label: String(k.copy_key),
+          })),
+        );
+        if (keys.length) await loadCopy();
+      } catch (e) {
+        report(e instanceof Error ? e.message : "Unable to load");
+      }
+    } else report("Your role cannot access Gochar administration.");
+  }
+</script>

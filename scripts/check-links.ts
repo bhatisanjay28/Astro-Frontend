@@ -20,7 +20,9 @@ for (const url of paths) {
 }
 
 if (buildOnly) {
-  const runtimePage = /^(?:\/(?:hi\/)?|\/(?:hi\/)?horoscope\/[^/]+\/[^/]+\/)$/;
+  // Gochar editions are server-rendered from published snapshots; their
+  // public sitemap paths are checked live alongside other runtime pages.
+  const runtimePage = /^(?:\/(?:hi\/)?|\/(?:hi\/)?horoscope\/[^/]+\/[^/]+\/|\/(?:hi\/)?gochar\/(?:archive\/|\d{4}\/(?:[a-z-]+\/|moon-sign\/[a-z-]+\/)?))$/;
   for (const path of seen) {
     if (runtimePage.test(path)) continue;
     const file = Bun.file(`dist${decodeURIComponent(path)}index.html`);

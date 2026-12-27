@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/taxonomy/", key: "taxonomy", label: "Categories & tags" },
   { href: "/admin/media/", key: "media", label: "Media" },
   { href: "/admin/horoscopes/", key: "horoscopes", label: "Horoscope content" },
+  { href: "/admin/gochar/", key: "gochar", label: "Gochar editions" },
   { href: "/admin/blocks/", key: "blocks", label: "Content blocks" },
   { href: "/admin/legal/", key: "legal", label: "Trust & Legal" },
   { href: "/admin/nav/", key: "nav", label: "Navigation" },
@@ -44,7 +45,7 @@ const NAV = [
       <nav aria-label="Admin sections">
         {
           NAV.map((n) => (
-            <a class={active === n.key ? "on" : undefined} href={n.href}>
+            <a class={active === n.key ? "on" : undefined} href={n.href} hidden={n.key === "gochar" || undefined} data-admin-capability={n.key === "gochar" ? "transit.read" : undefined}>
               {n.label}
               {n.key === "inbox" && (
                 <span id="inbox-badge" class="nav-badge" hidden aria-label="new inbox items" />
