@@ -35,6 +35,10 @@ const notes = Object.keys(blocks)
       <p class="kl-lede">{t.lede}</p>
       <form data-k-form method="post" autocomplete="off">
         <RequiredNote lang={lang} />
+        <label class="kl-select" for="k-name">
+          {report.fullName}
+          <input id="k-name" name="full_name" type="text" maxlength="120" autocomplete="name" />
+        </label>
         <div class="kl-fields">
           <DateField id="k-date" name="date" label={t.birthDate} required />
           <DateField mode="time" id="k-time" name="time" label={t.birthTime} hint={report.timeHint} required />
@@ -70,7 +74,10 @@ const notes = Object.keys(blocks)
     <section class="k-out" data-k-out hidden aria-labelledby="kundli-report">
       <div class="kl-report-header">
         <h2 id="kundli-report" tabindex="-1">{report.title}</h2>
-        <button type="button" class="kl-button kl-print" data-k-print>{report.print}</button>
+        <div class="kl-actions kl-report-actions">
+          <a class="kl-button kl-consult" href={withLang("/consultations", Astro.url.pathname)}>{report.consult}</a>
+          <button type="button" class="kl-button kl-print" data-k-print>{report.print}</button>
+        </div>
       </div>
       <dl class="kl-facts" data-summary></dl>
 

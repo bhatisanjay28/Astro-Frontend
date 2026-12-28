@@ -15,7 +15,7 @@ import { CALCULATOR_CATALOG, isCatalogCalculator } from "../../lib/calculator-ca
 import { fetchHomeContent } from "../../lib/content";
 import { langFromPath, withLang } from "../../lib/i18n";
 import { CALCULATORS_HUB } from "../../lib/i18n/hubs";
-import { formatSectionCount, SECTION_SEARCH_UI } from "../../lib/i18n/section-search";
+import { SECTION_SEARCH_UI } from "../../lib/i18n/section-search";
 import {
   CALCULATOR_CATEGORY_ORDER,
   calculatorCategory,
@@ -96,8 +96,6 @@ const chips = [
     label: `${ss.calculators.categoryLabels[cat]} (${categoryCounts.get(cat) ?? 0})`,
   })),
 ];
-const countTemplate = ss.statusTemplates.calculators;
-const initialCount = formatSectionCount(countTemplate, allCount, allCount);
 ---
 
 <Base title={t.title} description={t.description}>
@@ -122,14 +120,6 @@ const initialCount = formatSectionCount(countTemplate, allCount, allCount);
           {t.lede}
         </p>
       </div>
-      {allCount > 0 && (
-        <span
-          class="font-data text-data-mono text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0"
-          data-section-count="calculators"
-        >
-          {initialCount}
-        </span>
-      )}
     </div>
 
     <HubIntro hub="calculators" lang={lang} />

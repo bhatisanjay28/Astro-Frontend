@@ -82,7 +82,7 @@
   font-size: 0.88rem;
   color: var(--text-body);
 }
-.kl-select select {
+.kl-select :is(select, input) {
   min-height: var(--target-min);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-card);
@@ -100,6 +100,13 @@
 }
 .kl-report-header {
   justify-content: space-between;
+}
+.kl-report-header h2 { overflow-wrap: anywhere; }
+.kl-consult {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 .kl-actions [role="status"] {
   color: var(--text-body);
@@ -315,10 +322,12 @@
 }
 
 @media print {
+  body:has(.kundli-page) > :not(#main-content) { display: none !important; }
+  body:has(.kundli-page) { background: white; color: black; }
   .kundli-page {
     padding: 0;
   }
-  .kundli-page :is(.kl, .kl-print, .kl-matching) {
+  .kundli-page :is(.kl, .kl-report-actions, .kl-matching) {
     display: none;
   }
   .k-out {

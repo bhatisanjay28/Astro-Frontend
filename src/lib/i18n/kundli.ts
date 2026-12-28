@@ -248,6 +248,9 @@ export const KUNDLI: Record<
 export const KUNDLI_REPORT = {
   en: {
     title: "Your Janam Kundli",
+    namedTitle: "{name} Janam Kundli",
+    fullName: "Full name (optional)",
+    consult: "Consult astrologer",
     loading: "Calculating your Kundli…",
     ready: "Your Kundli is ready.",
     east: "East Indian",
@@ -301,6 +304,9 @@ export const KUNDLI_REPORT = {
   },
   hi: {
     title: "आपकी जन्म कुंडली",
+    namedTitle: "{name} की जन्म कुंडली",
+    fullName: "पूरा नाम (वैकल्पिक)",
+    consult: "ज्योतिषी से परामर्श लें",
     loading: "कुंडली की गणना हो रही है…",
     ready: "आपकी कुंडली तैयार है।",
     east: "पूर्व भारतीय",

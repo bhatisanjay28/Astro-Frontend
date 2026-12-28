@@ -39,6 +39,7 @@ export function installKundliReport(page: HTMLElement, form: HTMLFormElement) {
   const copy = KUNDLI_REPORT[lang];
   const api = page.dataset.api!;
   const select = form.querySelector<HTMLSelectElement>("#k-style")!;
+  const nameInput = form.querySelector<HTMLInputElement>("#k-name")!;
   const occurrence = form.querySelector<HTMLSelectElement>("#k-occurrence")!;
   const occurrenceLabel = form.querySelector<HTMLElement>("[data-k-occurrence]")!;
   const button = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
@@ -239,7 +240,7 @@ export function installKundliReport(page: HTMLElement, form: HTMLFormElement) {
     if (last) renderCharts(last);
   });
   form.addEventListener("input", (event) => {
-    if (event.target !== occurrence && event.target !== select) {
+    if (event.target !== occurrence && event.target !== select && event.target !== nameInput) {
       occurrence.value = "";
       occurrence.disabled = true;
       occurrenceLabel.hidden = true;
@@ -256,6 +257,7 @@ export function installKundliReport(page: HTMLElement, form: HTMLFormElement) {
       return;
     }
     if (!birth.date || !birth.time) return;
+    const fullName = nameInput.value.trim();
     if (!occurrence.disabled && !birth.time_disambiguation) {
       error.textContent = copy.timeFold;
       occurrence.focus();
@@ -283,6 +285,9 @@ export function installKundliReport(page: HTMLElement, form: HTMLFormElement) {
         return;
       }
       render(response.data, response.meta);
+      output.querySelector<HTMLElement>("#kundli-report")!.textContent = fullName
+        ? copy.namedTitle.replace("{name}", () => fullName)
+        : copy.title;
       last = response.data;
       output.hidden = false;
       status.textContent = copy.ready;

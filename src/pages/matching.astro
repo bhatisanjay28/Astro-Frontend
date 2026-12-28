@@ -10,7 +10,7 @@ import PlaceField from "../components/PlaceField.astro";
  * the JS-injected result lines follow the page language (MATCHING dict).
  */
 import Base from "../layouts/Base.astro";
-import { langFromPath } from "../lib/i18n";
+import { langFromPath, withLang } from "../lib/i18n";
 import { KUNDLI_REPORT } from "../lib/i18n/kundli";
 import { MATCH_RESULT, MATCHING } from "../lib/i18n/matching";
 
@@ -56,6 +56,10 @@ const GIRL = {
           [BOY, GIRL].map((p) => (
             <fieldset class="person">
               <legend>{p.label}</legend>
+              <div class="match-name">
+                <label class={labelClass} for={`${p.prefix}-name`}>{report.fullName}</label>
+                <input id={`${p.prefix}-name`} name={`${p.prefix}-name`} type="text" maxlength="120" autocomplete={`section-${p.prefix} name`} />
+              </div>
               {p.fields.map((f) => (
                 <div>
                   {/* S18: birth chart times drive the moon-based koota scores —
@@ -96,8 +100,15 @@ const GIRL = {
       </button>
     </form>
 
-    <section id="match-result" class={`result ${hi ? "hi-text" : ""}`} aria-live="polite">
-      <p class="hint">{t.hint}</p>
+    <section class={`result ${hi ? "hi-text" : ""}`} aria-label={t.h1}>
+      <div class="match-report-header" id="match-report-header" hidden>
+        <h2 id="match-report-title" tabindex="-1">{hi ? "कुंडली मिलान रिपोर्ट" : "Kundli Matching Report"}</h2>
+        <div class="match-report-actions">
+          <a href={withLang("/consultations", Astro.url.pathname)}>{report.consult}</a>
+          <button type="button" id="match-print">{report.print}</button>
+        </div>
+      </div>
+      <div id="match-result" aria-live="polite"><p class="hint">{t.hint}</p></div>
     </section>
 
     <p class={`fine ${hi ? "hi-text" : ""}`}>
@@ -120,11 +131,16 @@ const GIRL = {
   rowBoyManglik: t.rowBoyManglik, rowGirlManglik: t.rowGirlManglik,
   rowReading: t.rowReading, rowBoyProfile: t.rowBoyProfile, rowGirlProfile: t.rowGirlProfile,
   moonLbl: t.moonLbl, padaLbl: t.padaLbl, errBackend: t.errBackend,
+  reportTitle: hi ? "कुंडली मिलान रिपोर्ट" : "Kundli Matching Report",
 }}>
   (function () {
     var form = document.getElementById("match-form");
     var box = document.getElementById("match-result");
     if (!form || !box) return;
+    var header = document.getElementById("match-report-header");
+    var title = document.getElementById("match-report-title");
+    var submit = form.querySelector('button[type="submit"]');
+    document.getElementById("match-print").addEventListener("click", function () { window.print(); });
 
     function esc(s) {
       return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) {
@@ -135,7 +151,7 @@ const GIRL = {
     form.querySelectorAll("[data-match-occurrence]").forEach(function (wrapper) {
       var occurrence = wrapper.querySelector("select");
       wrapper.closest("fieldset").addEventListener("input", function (event) {
-        if (event.target === occurrence) return;
+        if (event.target === occurrence || event.target.matches('.match-name input')) return;
         occurrence.value = "";
         occurrence.disabled = true;
         wrapper.hidden = true;
@@ -144,6 +160,8 @@ const GIRL = {
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (submit.disabled) return;
+      header.hidden = true;
       var get = function (id) { var el = document.getElementById(id); return el ? String(el.value).trim() : ""; };
       function person(prefix) {
         return {
@@ -157,11 +175,14 @@ const GIRL = {
       }
       var boy = person("boy");
       var girl = person("girl");
+      var boyName = get("boy-name");
+      var girlName = get("girl-name");
       if (!boy.date || !girl.date || !boy.time || !girl.time || !boy.tz || !girl.tz || isNaN(boy.lat) || isNaN(girl.lat)) {
         box.innerHTML = "<p class='hint err'>" + esc(errFields) + "</p>";
         return;
       }
       box.innerHTML = "<p class='hint'>" + esc(matchingMsg) + "</p>";
+      submit.disabled = true;
       fetch(apiBase + "/api/v1/kundli/match?lang=" + lang, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -249,6 +270,8 @@ const GIRL = {
             return "<th scope='col'>" + esc(heading) + "</th>";
           }).join("");
           box.innerHTML =
+            (boyName ? detailRow(boyLabel, boyName) : "") +
+            (girlName ? detailRow(girlLabel, girlName) : "") +
             "<div class='verdict' id='match-score'><strong>" + esc(scoreLabel) + " · " + esc(a.total) + " / " + esc(a.max) +
             "</strong><div>" + esc(resultText.bands[a.score_band]) + "</div></div>" +
             detailRow(rowBoyProfile, moonProfile(a.boy)) +
@@ -260,13 +283,16 @@ const GIRL = {
             detailRow(rowGirlManglik, manglikProfile(m.girl)) +
             detailRow(rowReading, resultText.manglik.compare[m.active_count]) +
             "<p class='flagline'>" + esc(resultText.guidance) + "</p>";
+          title.textContent = [boyName || boyLabel, girlName || girlLabel].join(" & ") + " · " + reportTitle;
+          header.hidden = false;
+          title.focus();
 
           // consent-gated analytics; no-op unless GA4 is loaded
           if (window.vyTrack) window.vyTrack("calculator_used", { tool: "match" });
         })
         .catch(function () {
           box.innerHTML = "<p class='hint err'>" + esc(errBackend) + "</p>";
-        });
+        }).finally(function () { submit.disabled = false; });
     });
   })();
 </script>
@@ -286,7 +312,14 @@ const GIRL = {
   .panel { margin-top: var(--space-5); background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-5); }
   fieldset.person { border: 1px solid var(--color-border); border-radius: 10px; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
   fieldset.person legend { color: var(--gold); font-family: var(--font-display); font-weight: 600; padding: 0 var(--space-2); font-size: 15px; }
+  .match-name input { width: 100%; min-height: var(--target-min); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); background: var(--bg-raised); color: var(--text-body); padding-inline: var(--space-3); }
   .result { margin-top: var(--space-5); background: var(--bg-raised); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-5); min-height: 80px; }
+  .match-report-header:not([hidden]), .match-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .match-report-header { justify-content: space-between; margin-bottom: var(--space-4); }
+  .match-report-header h2 { font-family: var(--font-display); color: var(--ivory); font-size: 1.25rem; overflow-wrap: anywhere; }
+  .match-report-actions :is(a, button) { display: inline-flex; align-items: center; justify-content: center; min-height: var(--target-min); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); padding-inline: 1.2rem; font-weight: 650; text-decoration: none; cursor: pointer; }
+  .match-report-actions a { background: var(--color-accent); color: var(--ink-on-gold); }
+  .match-report-actions button { color: var(--text-body); background: transparent; }
   .result :global(.hint) { color: var(--text-dim); font-size: 13.5px; }
   .result :global(.hint.err) { color: var(--color-error-text); }
   .result :global(.verdict) { font-size: 16px; color: var(--ivory); margin-bottom: var(--space-4); }
@@ -306,6 +339,7 @@ const GIRL = {
   }
   .result :global(.k) { color: var(--text-dim); font-size: 13px; }
   .result :global(.v) { color: var(--ivory); font-size: 13.5px; }
+  .result :global(.v) { overflow-wrap: anywhere; }
   .result :global(.flagline) { margin-top: var(--space-4); font-size: 12px; color: var(--text-dim); }
   [data-match-occurrence] { color: var(--text-body); }
   [data-match-occurrence] label { display: block; margin-bottom: var(--space-1); }
@@ -320,4 +354,16 @@ const GIRL = {
   .match-method summary { cursor: pointer; color: var(--text-body); }
   .match-method p { margin-top: var(--space-2); }
   .fine { margin-top: var(--space-4); font-size: 12.5px; color: var(--text-faint); line-height: 1.6; }
+  @media print {
+    :global(body:has(.mx) > :not(#main-content)) { display: none !important; }
+    :global(body:has(.mx)) { background: white; color: black; }
+    .mx { max-width: none; padding: 0; }
+    .mx > :is(h1, .lede, .panel, .match-method), .match-report-actions { display: none; }
+    .result { border: 0; margin: 0; padding: 0; background: white; --bg-raised: white; --ivory: black; --gold: black; --text-body: black; --text-muted: #333; --text-dim: #333; --color-border: #aaa; --color-border-strong: #888; }
+    .result :global(.match-table) { overflow: visible; }
+    .result :global(table) { min-width: 0; font-size: 11px; }
+    .result :global(th), .result :global(td) { white-space: normal; overflow-wrap: anywhere; padding: 4px; }
+    .result :global(th[scope="row"]) { position: static; white-space: normal; }
+    .result :global(tr), .result :global(.row) { break-inside: avoid; }
+  }
 </style>
