@@ -155,7 +155,7 @@ function printHtml(summary: ReturnType<typeof buildPrintSummary>, lang: Lang, fo
     .map(
       (
         section,
-      ) => `<section><h2>${escape(section.heading)}</h2>${section.intro ? `<p>${escape(section.intro)}</p>` : ""}<table class="${["Area","क्षेत्र"].includes(section.columns[0]??"") ? "life-areas" : section.columns.length===3 ? "three-col" : ""}"><thead><tr>${section.columns.map((column) => "<th>" + escape(column) + "</th>").join("")}</tr></thead>
+      ) => `<section><h2>${escape(section.heading)}</h2>${section.intro ? `<p>${escape(section.intro)}</p>` : ""}<table class="${["Area", "क्षेत्र"].includes(section.columns[0] ?? "") ? "life-areas" : section.columns.length === 3 ? "three-col" : ""}"><thead><tr>${section.columns.map((column) => "<th>" + escape(column) + "</th>").join("")}</tr></thead>
   <tbody>${section.rows.map((row) => "<tr>" + row.map((cell) => "<td>" + escape(cell) + "</td>").join("") + "</tr>").join("")}</tbody></table></section>`,
     )
     .join("")}
@@ -254,76 +254,69 @@ async function build() {
     return;
   }
   let count = 0;
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 630 },
+    deviceScaleFactor: 1,
+  });
   try {
-    // Limit independent pages to bound memory and production API request rate.
-    for (let index = 0; index < jobs.length; index += 3) {
-      await Promise.all(
-        jobs.slice(index, index + 3).map(async (job) => {
-          const key = gocharAssetKey(job);
-          const cached = previous[key];
-          if (
-            process.env.GOCHAR_FORCE_ASSETS !== "1" &&
-            cached?.image &&
-            existsSync("public" + cached.image) &&
-            (job.mode === "archive" || (cached.pdf && existsSync("public" + cached.pdf)))
-          ) {
-            manifest[key] = cached;
-            count++;
-            return;
-          }
-          const page = await browser.newPage({
-            viewport: { width: 1200, height: 630 },
-            deviceScaleFactor: 1,
+    // The packaged Linux Chromium uses single-process mode. Reuse one context
+    // and one page to avoid concurrent context shutdowns in Pages builds.
+    for (const job of jobs) {
+      const key = gocharAssetKey(job);
+      const cached = previous[key];
+      if (
+        process.env.GOCHAR_FORCE_ASSETS !== "1" &&
+        cached?.image &&
+        existsSync("public" + cached.image) &&
+        (job.mode === "archive" || (cached.pdf && existsSync("public" + cached.pdf)))
+      ) {
+        manifest[key] = cached;
+        count++;
+        continue;
+      }
+      try {
+        const data = job.endpoint ? await request<GocharData>(job.endpoint, job.lang) : undefined;
+        if (data && data.revision !== job.revision)
+          throw new Error("Edition revision changed during generation");
+        const meta = gocharMetadata({ ...job, data });
+        const slug = [job.year ?? "archive", job.mode, job.slug, job.lang]
+          .filter(Boolean)
+          .join("-");
+        const digest = hash("2" + key + JSON.stringify(meta));
+        const image = `/images/gochar/${slug}-${digest}.png`;
+        await page.setContent(cardHtml(meta, job, fonts), { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: "public" + image, animations: "disabled" });
+        const info = await sharp("public" + image).metadata();
+        if (info.width !== 1200 || info.height !== 630)
+          throw new Error("Invalid share image dimensions");
+        const result: GocharAssetEntry = { image };
+        if (data && job.mode !== "archive") {
+          const scope = { mode: job.mode, slug: job.slug } as PrintScope;
+          const summary = buildPrintSummary(data, scope, await scopeEvents(job));
+          const pdf = `/downloads/gochar/${slug}-${hash(digest + JSON.stringify(summary))}.pdf`;
+          await page.setContent(printHtml(summary, job.lang, fonts), { waitUntil: "load" });
+          await page.evaluate(() => document.fonts.ready);
+          await page.pdf({
+            path: "public" + pdf,
+            preferCSSPageSize: true,
+            displayHeaderFooter: true,
+            printBackground: true,
+            headerTemplate: "<span></span>",
+            footerTemplate:
+              '<div style="font-size:9px;width:100%;text-align:center"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
           });
-          try {
-            const data = job.endpoint
-              ? await request<GocharData>(job.endpoint, job.lang)
-              : undefined;
-            if (data && data.revision !== job.revision)
-              throw new Error("Edition revision changed during generation");
-            const meta = gocharMetadata({ ...job, data });
-            const slug = [job.year ?? "archive", job.mode, job.slug, job.lang]
-              .filter(Boolean)
-              .join("-");
-            const digest = hash("2" + key + JSON.stringify(meta));
-            const image = `/images/gochar/${slug}-${digest}.png`;
-            await page.setContent(cardHtml(meta, job, fonts), { waitUntil: "load" });
-            await page.evaluate(() => document.fonts.ready);
-            await page.screenshot({ path: "public" + image, animations: "disabled" });
-            const info = await sharp("public" + image).metadata();
-            if (info.width !== 1200 || info.height !== 630)
-              throw new Error("Invalid share image dimensions");
-            const result: GocharAssetEntry = { image };
-            if (data && job.mode !== "archive") {
-              const scope = { mode: job.mode, slug: job.slug } as PrintScope;
-              const summary = buildPrintSummary(data, scope, await scopeEvents(job));
-              const pdf = `/downloads/gochar/${slug}-${hash(digest + JSON.stringify(summary))}.pdf`;
-              await page.setContent(printHtml(summary, job.lang, fonts), { waitUntil: "load" });
-              await page.evaluate(() => document.fonts.ready);
-              await page.pdf({
-                path: "public" + pdf,
-                preferCSSPageSize: true,
-                displayHeaderFooter: true,
-                printBackground: true,
-                headerTemplate: "<span></span>",
-                footerTemplate:
-                  '<div style="font-size:9px;width:100%;text-align:center"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
-              });
-              const bytes = await readFile("public" + pdf);
-              if (bytes.subarray(0, 5).toString() !== "%PDF-" || bytes.length < 5000)
-                throw new Error("Invalid PDF");
-              result.pdf = pdf;
-            }
-            manifest[key] = result;
-            count++;
-          } catch (error) {
-            console.warn("Gochar assets skipped for " + key + ": " + String(error));
-            if (cached?.image && existsSync("public" + cached.image)) manifest[key] = cached;
-          } finally {
-            await page.close();
-          }
-        }),
-      );
+          const bytes = await readFile("public" + pdf);
+          if (bytes.subarray(0, 5).toString() !== "%PDF-" || bytes.length < 5000)
+            throw new Error("Invalid PDF");
+          result.pdf = pdf;
+        }
+        manifest[key] = result;
+        count++;
+      } catch (error) {
+        console.warn("Gochar assets skipped for " + key + ": " + String(error));
+        if (cached?.image && existsSync("public" + cached.image)) manifest[key] = cached;
+      }
     }
   } finally {
     await browser.close();
@@ -334,7 +327,9 @@ async function build() {
     JSON.stringify({
       version: 1,
       editions: editions.map(({ year, revision }) => ({ year, revision })),
-      complete: count === jobs.length && Object.values(manifest).filter(entry => entry.pdf).length === jobs.length - 2,
+      complete:
+        count === jobs.length &&
+        Object.values(manifest).filter((entry) => entry.pdf).length === jobs.length - 2,
     }),
   );
   console.log(
