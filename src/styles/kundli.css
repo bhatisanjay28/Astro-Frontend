@@ -101,7 +101,9 @@
 .kl-report-header {
   justify-content: space-between;
 }
-.kl-report-header h2 { overflow-wrap: anywhere; }
+.kl-report-header h2 {
+  overflow-wrap: anywhere;
+}
 .kl-consult {
   display: inline-flex;
   align-items: center;
@@ -322,8 +324,13 @@
 }
 
 @media print {
-  body:has(.kundli-page) > :not(#main-content) { display: none !important; }
-  body:has(.kundli-page) { background: white; color: black; }
+  body:has(.kundli-page) > :not(#main-content) {
+    display: none !important;
+  }
+  body:has(.kundli-page) {
+    background: white;
+    color: black;
+  }
   .kundli-page {
     padding: 0;
   }
