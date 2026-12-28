@@ -1,0 +1,177 @@
+---
+import Base from "../../layouts/Base.astro";
+import type { GocharData, GocharEvent } from "../../lib/gochar";
+import { editionPath } from "../../lib/gochar";
+import { gocharAsset } from "../../lib/gochar-metadata";
+import {
+  buildPrintSummary,
+  type PrintScope,
+  printBackUrl,
+  printScopeUrl,
+} from "../../lib/gochar-print";
+import type { Lang } from "../../lib/i18n";
+
+interface Props {
+  year: number;
+  lang: Lang;
+  scope: PrintScope | null;
+  data: GocharData | null;
+  scopedEvents?: GocharEvent[];
+  autoPrint?: boolean;
+}
+
+const { year, lang, scope, data, scopedEvents, autoPrint = false } = Astro.props;
+const t = (en: string, hi: string) => (lang === "hi" ? hi : en);
+const summary = data && scope ? buildPrintSummary(data, scope, scopedEvents) : null;
+const title = summary?.title ?? t("Transit summary unavailable", "गोचर सारांश उपलब्ध नहीं");
+const pdf =
+  data && scope
+    ? gocharAsset({ mode: scope.mode, year, slug: scope.slug, lang, revision: data.revision }).pdf
+    : undefined;
+const back = scope && Number.isInteger(year) ? printBackUrl(lang, year, scope) : editionPath(lang);
+const alternate =
+  scope && Number.isInteger(year) ? printScopeUrl(lang === "hi" ? "en" : "hi", year, scope) : null;
+const archive = editionPath(lang) + "archive/";
+---
+
+<Base title={`${title} | Vyotish`} description={summary?.intro ?? title} chrome={false} noindex>
+  <article class="print-sheet" lang={lang} data-auto-print={summary && autoPrint ? "true" : undefined}>
+    <div class="print-tools" aria-label={t("Print options", "मुद्रण विकल्प")}>
+      <div class="tool-links">
+        <a href={back}>← {t("Back to Gochar", "गोचर पर वापस जाएँ")}</a>
+        {alternate && <a href={alternate} lang={lang === "hi" ? "en" : "hi"}>{t("हिंदी", "English")}</a>}
+        {summary && scope?.mode !== "year" && <a href={printScopeUrl(lang, year, { mode: "year" })}>{t("Full year", "पूरा वर्ष")}</a>}
+      </div>
+      {summary && (
+        <div class="tool-actions">
+          <button type="button" data-print-action>{t("Print / Save as PDF", "प्रिंट करें / पीडीएफ़ सहेजें")}</button>
+          {pdf && <a class="download" href={pdf} download>{t("Download PDF", "पीडीएफ़ डाउनलोड करें")}</a>}
+        </div>
+      )}
+      {summary && <noscript><p>{t("Use your browser’s Print menu to print or save a PDF.", "प्रिंट करने या पीडीएफ़ सहेजने के लिए अपने ब्राउज़र का प्रिंट मेनू उपयोग करें।")}</p></noscript>}
+    </div>
+
+    <header class="sheet-heading">
+      <p class="brand">{t("VYOTISH · GOCHAR", "व्योतिष · गोचर")}</p>
+      <h1>{title}</h1>
+      {summary && <p>{summary.intro}</p>}
+    </header>
+
+    {summary ? (
+      <>
+        {summary.sections.map((section, index) => (
+          <section aria-labelledby={`print-section-${index}`}>
+            <h2 id={`print-section-${index}`}>{section.heading}</h2>
+            {section.intro && <p class="section-intro">{section.intro}</p>}
+            {section.rows.length ? (
+              <table role="table" class:list={[{"life-areas":["Area","क्षेत्र"].includes(section.columns[0]??""),"three-col":section.columns.length===3}]} aria-labelledby={`print-section-${index}`}>
+                <thead role="rowgroup">
+                  <tr role="row">
+                    {section.columns.map((column) => <th scope="col" role="columnheader">{column}</th>)}
+                  </tr>
+                </thead>
+                <tbody role="rowgroup">
+                  {section.rows.map((row) => (
+                    <tr role="row">
+                      {row.map((value, cell) => <td role="cell" data-label={section.columns[cell]}>{value || "—"}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <p>{t("No events for this section.", "इस अनुभाग में कोई घटना नहीं है।")}</p>}
+          </section>
+        ))}
+        <footer class="sheet-footer">
+          <p>{summary.sourceNote}</p>
+          <p>{t("Source: Vyotish Gochar · vyotish.com", "स्रोत: व्योतिष गोचर · vyotish.com")}</p>
+        </footer>
+      </>
+    ) : (
+      <div class="unavailable">
+        <p>{t("Select a published Gochar edition and a valid summary scope.", "प्रकाशित गोचर संस्करण और सही सारांश क्षेत्र चुनें।")}</p>
+        <a href={archive}>{t("View available editions", "उपलब्ध संस्करण देखें")}</a>
+      </div>
+    )}
+  </article>
+</Base>
+
+<style>
+  .print-sheet {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 52rem);
+    margin: 1.5rem auto;
+    padding: clamp(1rem, 4vw, 2.75rem);
+    color: #24201c;
+    background: #fff;
+    border: 1px solid #d9d3c9;
+    border-radius: 8px;
+    font-family: "Poppins", Arial, sans-serif;
+    line-height: 1.65;
+    font-size: .92rem;
+    overflow-wrap: anywhere;
+  }
+  .print-sheet:lang(hi) { font-family: "Noto Sans Devanagari", Arial, sans-serif; }
+  .print-tools { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; padding-bottom: 1.25rem; border-bottom: 1px solid #d9d3c9; }
+  .tool-links, .tool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  .tool-links a, .unavailable a { min-height: 44px; display: inline-flex; align-items: center; color: #78451d; text-decoration: underline; text-underline-offset: .16em; }
+  .tool-actions button, .download { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .45rem .85rem; font: inherit; font-weight: 600; border: 1px solid #75431c; border-radius: 6px; cursor: pointer; }
+  .tool-actions button { color: #fff; background: #75431c; }
+  .download { color: #75431c; background: #fff; text-decoration: none; }
+  .print-sheet :is(a, button):focus-visible { outline: 3px solid #176a80; outline-offset: 3px; }
+  .sheet-heading { margin: 1.6rem 0 1.25rem; }
+  .brand { margin: 0; color: #75431c; font-weight: 600; letter-spacing: .06em; }
+  h1 { margin: .3rem 0 .65rem; line-height: 1.25; font-size: clamp(1.7rem, 5vw, 2.45rem); font-weight: 600; }
+  h2 { margin: 0 0 .55rem; font-size: 1.2rem; line-height: 1.45; font-weight: 600; color: #473422; }
+  section { margin: 1.6rem 0; }
+  section p, .sheet-heading p { margin-top: .35rem; margin-bottom: .8rem; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: start; font-size: inherit; }
+  th, td { color: #24201c; padding: .55rem .65rem; border: 1px solid #d9d3c9; vertical-align: top; text-align: start; overflow-wrap: anywhere; white-space: pre-line; }
+  th { background: #f4efe7; font-weight: 600; }
+  th:first-child { width: 28%; }
+  table.life-areas th:nth-child(1), table.life-areas th:nth-child(2) { width: 20%; }
+  table.life-areas th:nth-child(3) { width: 60%; }
+  table.three-col:not(.life-areas) th:nth-child(1) { width:30%; }
+  table.three-col:not(.life-areas) th:nth-child(2) { width:28%; }
+  table:has(th:nth-child(4)) th:nth-child(4) { width: 38%; }
+  .sheet-footer { border-top: 1px solid #d9d3c9; margin-top: 1.4rem; padding-top: .65rem; font-size: .85em; }
+  .sheet-footer p { margin: .35rem 0; }
+  @media screen and (max-width: 640px) {
+    .print-sheet { width: min(100% - 1rem, 52rem); margin-block: .5rem; }
+    .tool-actions { width: 100%; }
+    .tool-actions > * { flex: 1 1 10rem; }
+    table, tbody, tr, td { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+    tbody tr { padding: .35rem .6rem; border: 1px solid #d9d3c9; border-radius: 6px; margin-block: .6rem; }
+    td { border: 0; padding: .3rem 0; }
+    td::before { content: attr(data-label); display: block; font-size: .79rem; font-weight: 600; color: #75431c; }
+  }
+  @page { size: A4; margin: 14mm 13mm 17mm; @bottom-right { content: counter(page); } }
+  @media print {
+    :global(html), :global(body), :global(#main-content) { margin: 0 !important; background: white !important; color: #111 !important; padding: 0 !important; }
+    :global(.skip-link), .print-tools { display: none !important; }
+    .print-sheet { width: 100%; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; font-size: 9pt; line-height: 1.5; color: #111; }
+    .sheet-heading { margin: 0 0 8mm; }
+    h1 { font-size: 19pt; }
+    h2 { font-size: 12pt; break-after: avoid; page-break-after: avoid; }
+    section { margin: 5mm 0; break-inside: auto; }
+    thead { display: table-header-group; }
+    tr, .sheet-footer { break-inside: avoid; page-break-inside: avoid; }
+    th, td { padding: 2.2mm; }
+    th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet-footer { margin-top: 5mm; }
+  }
+</style>
+
+<script>
+  const sheet = document.querySelector<HTMLElement>(".print-sheet");
+  async function print() {
+    // Font loading completes before invoking the browser so Devanagari is shaped in PDF output.
+    await document.fonts?.ready;
+    window.print();
+  }
+  sheet?.querySelector("[data-print-action]")?.addEventListener("click", () => void print());
+  if (sheet?.dataset.autoPrint === "true") {
+    if (document.readyState === "complete") void print();
+    else window.addEventListener("load", () => void print(), { once: true });
+  }
+</script>

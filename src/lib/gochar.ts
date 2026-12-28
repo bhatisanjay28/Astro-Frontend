@@ -78,6 +78,7 @@ export interface GocharEvent {
     from_index?: number;
     to_index?: number;
     direction?: string;
+    station_type?: string;
     global_kind?: string;
     eclipse?: string;
     reference_cities?: Array<{
@@ -145,6 +146,18 @@ export interface GocharData {
   sign_labels: Record<string, string>;
   reading?: Reading;
   saturn?: SaturnSegment[];
+  initial_state?: { sign_index: number; retrograde: boolean };
+  initial_states?: Record<string, { sign_index: number; retrograde: boolean }>;
+  sign_effects?: Array<{
+    sign: string;
+    periods: Array<{
+      start_utc: string;
+      end_utc: string;
+      house: number;
+      quality: string;
+      retrograde: boolean;
+    }>;
+  }>;
 }
 export interface EditionList {
   year: number | null;
@@ -160,6 +173,8 @@ export async function loadGocharPage(
   slug: string | undefined,
   lang: Lang,
   response: { status?: number; headers: Headers },
+  pageMonth?: number,
+  compact = true,
 ) {
   const valid =
     /^\d{4}$/.test(year ?? "") &&
@@ -174,7 +189,10 @@ export async function loadGocharPage(
           ? `/${mode}`
           : "";
   const result = valid
-    ? await fetchGochar<GocharData>(`editions/${year}${suffix}`, lang)
+    ? await fetchGochar<GocharData>(
+        `editions/${year}${suffix}${compact ? "?view=compact" + (pageMonth === undefined ? "" : "&page_month=" + pageMonth) : ""}`,
+        lang,
+      )
     : { data: null, status: 404 };
   if (
     result.data &&
@@ -226,18 +244,27 @@ export function editionPath(lang: Lang, year?: number, suffix = "") {
     (year === undefined ? "" : year + "/" + (suffix ? suffix.replace(/^\/+|\/+$/g, "") + "/" : ""))
   );
 }
-export function displayDate(utc: string, lang: Lang) {
-  return new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", {
+const dateFormats = {
+  en: new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(utc));
+  }),
+  hi: new Intl.DateTimeFormat("hi-IN", {
+    timeZone: "Asia/Kolkata",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }),
+};
+const monthFormats = {
+  en: new Intl.DateTimeFormat("en-IN", { month: "long", timeZone: "UTC" }),
+  hi: new Intl.DateTimeFormat("hi-IN", { month: "long", timeZone: "UTC" }),
+};
+export function displayDate(utc: string, lang: Lang) {
+  return dateFormats[lang].format(new Date(utc));
 }
 export function monthName(month: number, lang: Lang) {
-  return new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", {
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2027, month - 1, 1)));
+  return monthFormats[lang].format(new Date(Date.UTC(2027, month - 1, 1)));
 }
 export function eventsInMonth(events: GocharEvent[], year: number, month: number) {
   if (!month) return events;

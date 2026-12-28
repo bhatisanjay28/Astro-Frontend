@@ -1,0 +1,69 @@
+---
+import { editionPath, signNames, signs } from "../../lib/gochar";
+import type { Lang } from "../../lib/i18n";
+
+interface Props {
+  lang: Lang;
+  year?: number;
+  mode?: string;
+  slug?: string;
+}
+const { lang, year, mode = "year", slug = "" } = Astro.props;
+const hi = lang === "hi",
+  t = (en: string, hindi: string) => (hi ? hindi : en);
+---
+<section class="moon-picker" aria-label={t("Your Moon sign","आपकी चंद्र राशि")} data-moon-picker data-year={year} data-mode={mode} data-planet={mode==="planet"?slug:""} data-lang={lang}>
+  <div class="moon-picker-row">
+    <strong>{t("Your Moon sign","आपकी चंद्र राशि")}</strong>
+    <label class="sr-only" for="gochar-personal-sign">{t("Choose your Moon sign","अपनी चंद्र राशि चुनें")}</label>
+    <select id="gochar-personal-sign" data-moon-select>
+      <option value="">{t("Choose Moon sign","चंद्र राशि चुनें")}</option>
+      {signs.map(s=><option value={s}>{signNames[lang][s]}</option>)}
+    </select>
+    <button type="button" data-moon-clear hidden>{t("Clear","हटाएँ")}</button>
+    <a class="moon-calculator" href={(hi?"/hi":"")+"/calculators/rashi/"}>{t("Don't know your Moon sign?","अपनी चंद्र राशि नहीं जानते?")}</a>
+  </div>
+  <div class="moon-personal" data-moon-result aria-live="polite" hidden>
+    <h2 data-moon-heading></h2><ul data-moon-list></ul>
+    <a data-moon-link href={editionPath(lang,year)}>{t("Open your Moon-sign guide","अपनी चंद्र राशि का मार्गदर्शन देखें")}</a>
+  </div>
+  <noscript><p>{t("Choose your sign from the Moon-sign directory below.","नीचे दी गई चंद्र राशि सूची से अपनी राशि चुनें।")}</p></noscript>
+</section>
+<style>
+.moon-picker{border:1px solid #cbb596;border-radius:12px;padding:11px 14px;margin:14px 0;background:var(--color-light-surface,#fff)}
+.moon-picker-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.moon-picker strong{font-weight:700}
+.moon-picker select,.moon-picker button{border:1px solid #b79c7d;border-radius:8px;min-height:44px;padding:8px 10px;background:transparent;color:inherit}
+.moon-picker button{cursor:pointer}
+.moon-calculator{margin-inline-start:auto;text-decoration:underline;font-size:.9rem}
+.moon-personal{border-top:1px solid #d8cbbb;margin-top:10px;padding-top:10px}
+.moon-personal h2{font-size:1.15rem;margin:0 0 7px}
+.moon-personal ul{padding-inline-start:22px;margin:6px 0;list-style:disc}
+.moon-personal li{margin-block:5px;overflow-wrap:anywhere}
+.moon-picker :is(a,button,select):focus-visible{outline:3px solid #b58b54;outline-offset:3px}
+:global(.dark) .moon-picker{background:#282522;border-color:#51443a}
+@media(max-width:600px){.moon-picker-row{display:grid;grid-template-columns:1fr auto}.moon-picker-row strong,.moon-calculator{grid-column:1/-1}.moon-calculator{margin:0}.moon-picker select{width:100%;min-width:0}}
+</style>
+<script>
+const key="vyotish.gochar.sign";
+const allowed=["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"];
+for(const picker of document.querySelectorAll<HTMLElement>("[data-moon-picker]")){
+ const select=picker.querySelector<HTMLSelectElement>("[data-moon-select]")!,clear=picker.querySelector<HTMLButtonElement>("[data-moon-clear]")!,panel=picker.querySelector<HTMLElement>("[data-moon-result]")!,heading=picker.querySelector<HTMLElement>("[data-moon-heading]")!,list=picker.querySelector<HTMLElement>("[data-moon-list]")!,link=picker.querySelector<HTMLAnchorElement>("[data-moon-link]")!;
+ const hi=picker.dataset.lang==="hi",lang=picker.dataset.lang??"en",year=picker.dataset.year;
+ let generation=0;
+ function highlight(sign:string){for(const item of document.querySelectorAll<HTMLElement>("[data-gochar-sign],[data-saturn-sign],[data-effect-sign]")){const selected=item.dataset.gocharSign===sign||item.dataset.saturnSign===sign||item.dataset.effectSign===sign;item.toggleAttribute("data-selected-sign",!!sign&&selected);}}
+ function save(sign:string){try{if(sign)localStorage.setItem(key,sign);else localStorage.removeItem(key);}catch{}}
+ async function set(sign:string,persist=false){const version=++generation;if(!allowed.includes(sign))sign="";if(persist)save(sign);select.value=sign;clear.hidden=!sign;highlight(sign);document.dispatchEvent(new Event("gochar:updated"));list.replaceChildren();panel.hidden=!sign;if(!sign)return;
+ const label=select.selectedOptions[0]?.textContent??sign;
+ heading.textContent=hi?label+" · आपका "+(year??"")+" एक नज़र में":"Your "+(year??"")+" at a glance · "+label;
+ link.href=(hi?"/hi":"")+"/gochar/"+(year?year+"/moon-sign/"+sign+"/":"");
+ if(!year)return;
+ const line=document.createElement("li");line.textContent=hi?"मार्गदर्शन लोड हो रहा है…":"Loading your guidance…";list.append(line);
+ try{const query=new URLSearchParams({lang,sign,mode:picker.dataset.mode??"year",planet:picker.dataset.planet??""});const res=await fetch("/gochar/"+year+"/personal.json/?"+query);const payload=await res.json();if(!res.ok||!Array.isArray(payload.lines))throw Error("personal");if(version!==generation)return;list.replaceChildren();for(const text of payload.lines){const item=document.createElement("li");item.textContent=text;list.append(item);}}catch{if(version===generation)line.textContent=hi?"मार्गदर्शन देखने के लिए राशि पृष्ठ खोलें।":"Open your sign guide to see the full guidance.";}
+ }
+ select.addEventListener("change",()=>void set(select.value,true));clear.addEventListener("click",()=>void set("",true));
+ let saved="";try{saved=localStorage.getItem(key)??"";}catch{}void set(saved);
+ document.addEventListener("gochar:updated",()=>highlight(select.value));
+ for(const item of document.querySelectorAll<HTMLAnchorElement>("[data-gochar-sign]"))item.addEventListener("click",()=>save(item.dataset.gocharSign??""));
+}
+</script>

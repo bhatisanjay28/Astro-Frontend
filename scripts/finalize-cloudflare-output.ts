@@ -108,6 +108,7 @@ await Bun.write(`${root}/_routes.json`, JSON.stringify({
   exclude: [
     "/_astro/*",
     "/images/*",
+    "/downloads/gochar/*",
     "/fonts/*",
     "/icons/*",
     "/favicon.svg",
@@ -138,6 +139,8 @@ await Bun.write(`${root}/_headers`, [
   `/*/\n${staticHtml}`,
   `/_astro/*\n${immutable}`,
   `/images/blog/optimized/*\n${immutable}`,
+  `/images/gochar/*\n${immutable}`,
+  `/downloads/gochar/manifest.json\n${format({ "Cache-Control": "no-cache" })}`,
   `/fonts/*\n${immutable}`,
   `/icons/*\n${brandAsset}`,
   `/images/og/*\n${brandAsset}`,
