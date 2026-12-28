@@ -25,8 +25,6 @@ export const GET: APIRoute = async ({ params, url }) => {
       start: string;
       end: string;
       house: number;
-      quality: string;
-      retrograde: boolean;
     }> = [];
     for (const item of data!.reading!.periods) {
       const position = item.positions.find((x) => x[0] === p);
@@ -35,8 +33,6 @@ export const GET: APIRoute = async ({ params, url }) => {
       if (
         previous &&
         previous.house === position[1] &&
-        previous.quality === position[2] &&
-        previous.retrograde === position[3] &&
         previous.end === item.start_utc
       ) {
         previous.end = item.end_utc;
@@ -46,8 +42,6 @@ export const GET: APIRoute = async ({ params, url }) => {
         start: item.start_utc,
         end: item.end_utc,
         house: position[1],
-        quality: position[2],
-        retrograde: position[3],
       });
     }
     return periods;
@@ -73,8 +67,10 @@ export const GET: APIRoute = async ({ params, url }) => {
         : ["jupiter", "saturn", "rahu", "ketu"];
     for (const p of subjects) {
       const periods = periodsFor(p);
-      const selected = mode === "planet" ? periods : periods.slice(0, 2);
+      const selected = periods.slice(0, mode === "planet" ? 3 : 2);
       for (const period of selected) {
+        const guidance = data.copy["lib.planet_house." + p + "." + period.house] ?? "";
+        const concise = guidance.match(/^.*?[.!?।](?:\s|$)/u)?.[0].trim() ?? guidance;
         lines.push(
           planetNames[lang][p] +
             " · " +
@@ -85,7 +81,7 @@ export const GET: APIRoute = async ({ params, url }) => {
             " – " +
             displayDate(period.end, lang) +
             " IST · " +
-            (data.copy["lib.planet_house." + p + "." + period.house] ?? ""),
+            concise,
         );
       }
     }

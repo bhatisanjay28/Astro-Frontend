@@ -239,7 +239,7 @@ const hero = c(
               <div class="gc-actions">
                 <CalendarControl lang={lang} year={year} scope={scope} slug={slug}/>
                 {mode !== "print" && <div class="gc-print-actions">
-                  <a class="gc-secondary" href={printLink}>{t("Print summary", "सारांश मुद्रित करें")} · {scopeLabel(lang,year,scope,slug)}</a>
+                  <a class="gc-secondary" href={printLink+"&autoprint=1"}>{t("Print summary", "सारांश मुद्रित करें")} · {scopeLabel(lang,year,scope,slug)}</a>
                   {asset.pdf && <a class="gc-secondary" href={asset.pdf} download>{t("Download PDF","PDF डाउनलोड करें")} · {scopeLabel(lang,year,scope,slug)}</a>}
                   {scope !== "all" && <a class="gc-link" href={printHref(lang,year,"all")}>{t("Full-year summary","पूरे वर्ष का सारांश")}</a>}
                 </div>}
