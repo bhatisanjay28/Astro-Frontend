@@ -1,11 +1,15 @@
 ---
 import Base from "../../layouts/Base.astro";
-import type { GocharData } from "../../lib/gochar";
+import type { GocharData, GocharEvent } from "../../lib/gochar";
 import { editionPath } from "../../lib/gochar";
 import { gocharAsset } from "../../lib/gochar-metadata";
-import { buildPrintSummary, printBackUrl, printScopeUrl, type PrintScope } from "../../lib/gochar-print";
+import {
+  buildPrintSummary,
+  type PrintScope,
+  printBackUrl,
+  printScopeUrl,
+} from "../../lib/gochar-print";
 import type { Lang } from "../../lib/i18n";
-import type { GocharEvent } from "../../lib/gochar";
 
 interface Props {
   year: number;
@@ -17,12 +21,16 @@ interface Props {
 }
 
 const { year, lang, scope, data, scopedEvents, autoPrint = false } = Astro.props;
-const t = (en: string, hi: string) => lang === "hi" ? hi : en;
+const t = (en: string, hi: string) => (lang === "hi" ? hi : en);
 const summary = data && scope ? buildPrintSummary(data, scope, scopedEvents) : null;
 const title = summary?.title ?? t("Transit summary unavailable", "गोचर सारांश उपलब्ध नहीं");
-const pdf = data && scope ? gocharAsset({ mode: scope.mode, year, slug: scope.slug, lang, revision: data.revision }).pdf : undefined;
+const pdf =
+  data && scope
+    ? gocharAsset({ mode: scope.mode, year, slug: scope.slug, lang, revision: data.revision }).pdf
+    : undefined;
 const back = scope && Number.isInteger(year) ? printBackUrl(lang, year, scope) : editionPath(lang);
-const alternate = scope && Number.isInteger(year) ? printScopeUrl(lang === "hi" ? "en" : "hi", year, scope) : null;
+const alternate =
+  scope && Number.isInteger(year) ? printScopeUrl(lang === "hi" ? "en" : "hi", year, scope) : null;
 const archive = editionPath(lang) + "archive/";
 ---
 

@@ -1,10 +1,25 @@
 ---
-import { monthHref, localizedMonth, istMonth, istYear } from "../../lib/gochar-controls";
+import { istMonth, istYear, localizedMonth, monthHref } from "../../lib/gochar-controls";
 import type { Lang } from "../../lib/i18n";
-interface Props { lang:Lang; year:number; month:number; counts:number[]; anchor?:string; allCount?:number; }
-const {lang,year,month,counts,anchor="timeline",allCount=counts.reduce((a,b)=>a+b,0)}=Astro.props;
-const hi=lang==="hi";
-const nowMonth=year===istYear()?istMonth():0;
+
+interface Props {
+  lang: Lang;
+  year: number;
+  month: number;
+  counts: number[];
+  anchor?: string;
+  allCount?: number;
+}
+const {
+  lang,
+  year,
+  month,
+  counts,
+  anchor = "timeline",
+  allCount = counts.reduce((a, b) => a + b, 0),
+} = Astro.props;
+const hi = lang === "hi";
+const nowMonth = year === istYear() ? istMonth() : 0;
 ---
 <nav class="gc-month-control" aria-label={hi?"महीना चुनें":"Select month"} data-month-controls>
   {[0,...Array.from({length:12},(_,i)=>i+1)].map(m=><a data-month-link data-month={m} href={monthHref(Astro.url,m,anchor)} aria-current={m===month?"page":undefined} class:list={[{"current":m===nowMonth&&m!==0}]}>

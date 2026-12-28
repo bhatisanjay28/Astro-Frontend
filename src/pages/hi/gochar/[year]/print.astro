@@ -4,7 +4,12 @@ export const prerender = false;
 import PrintSummary from "../../../../components/gochar/PrintSummary.astro";
 import { loadPrintSummary } from "../../../../lib/gochar-print";
 
-const props = await loadPrintSummary(Astro.params.year, "hi", Astro.url.searchParams, Astro.response);
+const props = await loadPrintSummary(
+  Astro.params.year,
+  "hi",
+  Astro.url.searchParams,
+  Astro.response,
+);
 ---
 
 <PrintSummary {...props} />

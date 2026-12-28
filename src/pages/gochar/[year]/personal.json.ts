@@ -30,11 +30,7 @@ export const GET: APIRoute = async ({ params, url }) => {
       const position = item.positions.find((x) => x[0] === p);
       if (!position) continue;
       const previous = periods.at(-1);
-      if (
-        previous &&
-        previous.house === position[1] &&
-        previous.end === item.start_utc
-      ) {
+      if (previous && previous.house === position[1] && previous.end === item.start_utc) {
         previous.end = item.end_utc;
         continue;
       }

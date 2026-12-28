@@ -1,10 +1,5 @@
 ---
 import Base from "../../layouts/Base.astro";
-import MonthControl from "./MonthControl.astro";
-import CalendarControl from "./CalendarControl.astro";
-import MoonPicker from "./MoonPicker.astro";
-import { gocharMetadata, gocharAsset } from "../../lib/gochar-metadata";
-import { eclipseVisibility, filterTimeline, istMonth, istYear, localizedMonth, monthCounts, monthHref, periodInMonth, printHref, retrogradeRanges, scopeFor, scopeLabel, selectedMonth, timelineKinds } from "../../lib/gochar-controls";
 import {
   displayDate,
   editionPath,
@@ -17,7 +12,27 @@ import {
   signNames,
   signs,
 } from "../../lib/gochar";
+import {
+  eclipseVisibility,
+  filterTimeline,
+  istMonth,
+  istYear,
+  localizedMonth,
+  monthCounts,
+  monthHref,
+  periodInMonth,
+  printHref,
+  retrogradeRanges,
+  scopeFor,
+  scopeLabel,
+  selectedMonth,
+  timelineKinds,
+} from "../../lib/gochar-controls";
+import { gocharAsset, gocharMetadata } from "../../lib/gochar-metadata";
 import { langFromPath, withLang } from "../../lib/i18n";
+import CalendarControl from "./CalendarControl.astro";
+import MonthControl from "./MonthControl.astro";
+import MoonPicker from "./MoonPicker.astro";
 
 interface Props {
   mode: "year" | "planet" | "sign" | "sade-sati" | "eclipses" | "print";
@@ -58,7 +73,7 @@ const description = hi
   ? "भारतीय मानक समय में ग्रहों के राशि परिवर्तन, वक्री गति, चंद्र राशि और शनि के गोचर का वार्षिक मार्गदर्शन।"
   : "Explore planetary sign changes, retrograde periods, Moon-sign guidance and Saturn cycles for the year with dates in Indian Standard Time.";
 const c = (key: string, fallback: string) => data?.edition_copy[key] ?? data?.copy[key] ?? fallback;
-const shortGuidance = (text:string)=>text.match(/^.*?[.!?।](?:\s|$)/u)?.[0].trim()??text;
+const shortGuidance = (text: string) => text.match(/^.*?[.!?।](?:\s|$)/u)?.[0].trim() ?? text;
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
 const wheelPoints = months.map((_, i) => {
   const a = ((i * 30 - 90) * Math.PI) / 180;
@@ -73,31 +88,67 @@ const wheelPoints = months.map((_, i) => {
   };
 });
 const moon = mode === "planet" && slug === "moon";
-const month = selectedMonth(Astro.url.searchParams, moon || mode === "sign" ? (year === istYear() ? istMonth() : 1) : 0);
+const month = selectedMonth(
+  Astro.url.searchParams,
+  moon || mode === "sign" ? (year === istYear() ? istMonth() : 1) : 0,
+);
 const events = data?.events ?? [];
-const rangeList = data ? retrogradeRanges(data,mode === "planet" ? slug : undefined) : [];
-const presentationRanges: GocharEvent[] = rangeList.map(range => ({
+const rangeList = data ? retrogradeRanges(data, mode === "planet" ? slug : undefined) : [];
+const presentationRanges: GocharEvent[] = rangeList.map((range) => ({
   id: "range-" + range.planet + "-" + range.start,
-  kind: "station", planet: range.planet, annual: true,
-  start_utc: range.start, end_utc: range.end,
-  start_ist: new Date(Date.parse(range.start)+19_800_000).toISOString().slice(0,10).split("-").reverse().join("-"),
-  end_ist: null, date_label: displayDate(range.start,lang), end_label: displayDate(range.end,lang),
-  label: (planetNames[lang][range.planet]??range.planet)+" · "+t("Retrograde interval","वक्री अवधि"),
-  detail: range.clippedStart||range.clippedEnd ? t("Continues across the edition boundary","वर्ष की सीमा के पार जारी") : t("Between retrograde and direct stations","वक्री और मार्गी बिंदुओं के बीच"),
-  planet_label: planetNames[lang][range.planet]??range.planet,
-  facts:{clipped_start:range.clippedStart},
+  kind: "station",
+  planet: range.planet,
+  annual: true,
+  start_utc: range.start,
+  end_utc: range.end,
+  start_ist: new Date(Date.parse(range.start) + 19_800_000)
+    .toISOString()
+    .slice(0, 10)
+    .split("-")
+    .reverse()
+    .join("-"),
+  end_ist: null,
+  date_label: displayDate(range.start, lang),
+  end_label: displayDate(range.end, lang),
+  label:
+    (planetNames[lang][range.planet] ?? range.planet) +
+    " · " +
+    t("Retrograde interval", "वक्री अवधि"),
+  detail:
+    range.clippedStart || range.clippedEnd
+      ? t("Continues across the edition boundary", "वर्ष की सीमा के पार जारी")
+      : t("Between retrograde and direct stations", "वक्री और मार्गी बिंदुओं के बीच"),
+  planet_label: planetNames[lang][range.planet] ?? range.planet,
+  facts: { clipped_start: range.clippedStart },
 }));
-const planetFilter = planets.some(p => p === Astro.url.searchParams.get("planet")) ? Astro.url.searchParams.get("planet")! : "";
-const kindFilter = timelineKinds.some(k => k === Astro.url.searchParams.get("kind")) ? Astro.url.searchParams.get("kind")! : "";
-const timelineEvents = filterTimeline([...events,...presentationRanges].sort((a,b)=>Date.parse(a.start_utc)-Date.parse(b.start_utc)), planetFilter, kindFilter);
+const planetFilter = planets.some((p) => p === Astro.url.searchParams.get("planet"))
+  ? Astro.url.searchParams.get("planet")!
+  : "";
+const kindFilter = timelineKinds.some((k) => k === Astro.url.searchParams.get("kind"))
+  ? Astro.url.searchParams.get("kind")!
+  : "";
+const timelineEvents = filterTimeline(
+  [...events, ...presentationRanges].sort(
+    (a, b) => Date.parse(a.start_utc) - Date.parse(b.start_utc),
+  ),
+  planetFilter,
+  kindFilter,
+);
 const filtered = eventsInMonth(timelineEvents, year, month);
 const filterCounts = monthCounts(timelineEvents, year);
 const scope = scopeFor(mode);
 const printLink = printHref(lang, year, scope, slug);
 const asset = data ? gocharAsset({ mode, year, slug, lang, revision: data.revision }) : {};
-const metadata = gocharMetadata({mode,year,slug,lang,data});
-const daysNow = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const currentEventId = events.find(e => Date.parse(e.start_utc) > Date.now() && !e.facts.clipped_start)?.id;
+const metadata = gocharMetadata({ mode, year, slug, lang, data });
+const daysNow = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format(new Date());
+const currentEventId = events.find(
+  (e) => Date.parse(e.start_utc) > Date.now() && !e.facts.clipped_start,
+)?.id;
 const counts = months.map((m) => ({
   month: m,
   count: events.filter((e) => Number(e.start_ist.slice(5, 7)) === m).length,
@@ -120,35 +171,62 @@ const signSaturn =
       .map((s) => ({ ...s, start: segment.start_utc, end: segment.end_utc })),
   ) ?? [];
 const signPeriods =
-  reading?.periods.filter(
-    (p) => periodInMonth(p.start_utc,p.end_utc,year,month),
-  ) ?? [];
-const dateCache = new Map<string,string>();
-function formatDate(value:string){
-  let label=dateCache.get(value);
-  if(!label){label=displayDate(value,lang);dateCache.set(value,label);}
+  reading?.periods.filter((p) => periodInMonth(p.start_utc, p.end_utc, year, month)) ?? [];
+const dateCache = new Map<string, string>();
+function formatDate(value: string) {
+  let label = dateCache.get(value);
+  if (!label) {
+    label = displayDate(value, lang);
+    dateCache.set(value, label);
+  }
   return label;
 }
-const formatRange=(start:string,end:string)=>formatDate(start)+" – "+formatDate(end)+" IST";
-const effectPeriods=(periods:NonNullable<GocharData["sign_effects"]>[number]["periods"])=>{
-  const compact:Array<{start_utc:string;end_utc:string;house:number;quality:string;retrograde:boolean}>=[];
-  for(const period of periods){
-    if(!periodInMonth(period.start_utc,period.end_utc,year,month))continue;
-    const prior=compact.at(-1);
-    if(prior&&prior.house===period.house&&prior.end_utc===period.start_utc){prior.end_utc=period.end_utc;continue;}
-    compact.push({...period});
+const formatRange = (start: string, end: string) =>
+  formatDate(start) + " – " + formatDate(end) + " IST";
+const effectPeriods = (periods: NonNullable<GocharData["sign_effects"]>[number]["periods"]) => {
+  const compact: Array<{
+    start_utc: string;
+    end_utc: string;
+    house: number;
+    quality: string;
+    retrograde: boolean;
+  }> = [];
+  for (const period of periods) {
+    if (!periodInMonth(period.start_utc, period.end_utc, year, month)) continue;
+    const prior = compact.at(-1);
+    if (prior && prior.house === period.house && prior.end_utc === period.start_utc) {
+      prior.end_utc = period.end_utc;
+      continue;
+    }
+    compact.push({ ...period });
   }
   return compact;
 };
-const signHouseGroups=planets.map(planet=>{
-  const periods:Array<{start_utc:string;end_utc:string;house:number;quality:string;retrograde:boolean}>=[];
-  for(const period of signPeriods){
-    const position=period.positions.find(item=>item[0]===planet);if(!position)continue;
-    const prior=periods.at(-1);
-    if(prior&&prior.house===position[1]&&prior.end_utc===period.start_utc){prior.end_utc=period.end_utc;continue;}
-    periods.push({start_utc:period.start_utc,end_utc:period.end_utc,house:position[1],quality:position[2],retrograde:position[3]});
+const signHouseGroups = planets.map((planet) => {
+  const periods: Array<{
+    start_utc: string;
+    end_utc: string;
+    house: number;
+    quality: string;
+    retrograde: boolean;
+  }> = [];
+  for (const period of signPeriods) {
+    const position = period.positions.find((item) => item[0] === planet);
+    if (!position) continue;
+    const prior = periods.at(-1);
+    if (prior && prior.house === position[1] && prior.end_utc === period.start_utc) {
+      prior.end_utc = period.end_utc;
+      continue;
+    }
+    periods.push({
+      start_utc: period.start_utc,
+      end_utc: period.end_utc,
+      house: position[1],
+      quality: position[2],
+      retrograde: position[3],
+    });
   }
-  return {planet,periods};
+  return { planet, periods };
 });
 const planetName = (p: string) => data?.planet_labels[p] ?? planetNames[lang][p] ?? p;
 const signName = (p: string) => data?.sign_labels[p] ?? signNames[lang][p] ?? p;
@@ -196,8 +274,14 @@ const hero = c(
       : mode === "sign"
         ? c("lib.practical.moon_sign", description)
         : mode === "eclipses"
-          ? t("Explore the year's eclipse timings and the visibility calculations for reference cities in India.","वर्ष के ग्रहण समय और भारत के संदर्भ शहरों की दृश्यता गणना देखें।")
-          : t("Explore Saturn's phases and the dates for each Moon sign throughout the year.","पूरे वर्ष शनि की अवस्थाएँ और प्रत्येक चंद्र राशि की संबंधित तिथियाँ देखें।"),
+          ? t(
+              "Explore the year's eclipse timings and the visibility calculations for reference cities in India.",
+              "वर्ष के ग्रहण समय और भारत के संदर्भ शहरों की दृश्यता गणना देखें।",
+            )
+          : t(
+              "Explore Saturn's phases and the dates for each Moon sign throughout the year.",
+              "पूरे वर्ष शनि की अवस्थाएँ और प्रत्येक चंद्र राशि की संबंधित तिथियाँ देखें।",
+            ),
 );
 ---
 

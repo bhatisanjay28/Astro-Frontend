@@ -1,15 +1,29 @@
 ---
-import { scopeLabel, scopeQuery, type GocharScope } from "../../lib/gochar-controls";
+import { type GocharScope, scopeLabel, scopeQuery } from "../../lib/gochar-controls";
 import type { Lang } from "../../lib/i18n";
-interface Props {year:number;lang:Lang;scope:GocharScope;slug?:string}
-const {year,lang,scope,slug}=Astro.props;
-const hi=lang==="hi";
-const t=(en:string,hindi:string)=>hi?hindi:en;
-const fields=scopeQuery(scope,slug);
-const endpoint="/gochar/"+year+"/calendar.ics/";
-const initial=scope==="all"?"major":"all";
-const label=scopeLabel(lang,year,scope,slug);
-const categories=[["major","Major transits","प्रमुख ग्रह परिवर्तन"],["retrograde","Retrogrades and stations","वक्री और मार्गी गति"],["eclipses","Eclipses","ग्रहण"],["nakshatra","Nakshatra changes","नक्षत्र परिवर्तन"],["combustion","Combustion","अस्त"],["sign","Sign changes","राशि परिवर्तन"],["all","All events","सभी घटनाएँ"]];
+
+interface Props {
+  year: number;
+  lang: Lang;
+  scope: GocharScope;
+  slug?: string;
+}
+const { year, lang, scope, slug } = Astro.props;
+const hi = lang === "hi";
+const t = (en: string, hindi: string) => (hi ? hindi : en);
+const fields = scopeQuery(scope, slug);
+const endpoint = "/gochar/" + year + "/calendar.ics/";
+const initial = scope === "all" ? "major" : "all";
+const label = scopeLabel(lang, year, scope, slug);
+const categories = [
+  ["major", "Major transits", "प्रमुख ग्रह परिवर्तन"],
+  ["retrograde", "Retrogrades and stations", "वक्री और मार्गी गति"],
+  ["eclipses", "Eclipses", "ग्रहण"],
+  ["nakshatra", "Nakshatra changes", "नक्षत्र परिवर्तन"],
+  ["combustion", "Combustion", "अस्त"],
+  ["sign", "Sign changes", "राशि परिवर्तन"],
+  ["all", "All events", "सभी घटनाएँ"],
+];
 ---
 <details class="calendar-control" data-calendar>
   <summary>{t("Add to calendar","कैलेंडर में जोड़ें")} <span>{label}</span></summary>

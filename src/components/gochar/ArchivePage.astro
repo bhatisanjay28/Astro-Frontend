@@ -1,16 +1,29 @@
 ---
 import Base from "../../layouts/Base.astro";
-import MoonPicker from "./MoonPicker.astro";
 import { editionPath, fetchEditions } from "../../lib/gochar";
 import { archiveRevision, gocharMetadata } from "../../lib/gochar-metadata";
 import type { Lang } from "../../lib/i18n";
-interface Props {lang:Lang}
-const {lang}=Astro.props;
-const hi=lang==="hi",t=(en:string,hindi:string)=>hi?hindi:en;
-const result=await fetchEditions(),editions=result.data?.editions??[];
-if(!result.data)Astro.response.status=503;
-Astro.response.headers.set("Cache-Control",result.data?"public,max-age=0,s-maxage=60":"no-store");
-const metadata=gocharMetadata({mode:"archive",lang,publishedYears:editions.map(e=>e.year),revision:archiveRevision(editions)});
+import MoonPicker from "./MoonPicker.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const hi = lang === "hi",
+  t = (en: string, hindi: string) => (hi ? hindi : en);
+const result = await fetchEditions(),
+  editions = result.data?.editions ?? [];
+if (!result.data) Astro.response.status = 503;
+Astro.response.headers.set(
+  "Cache-Control",
+  result.data ? "public,max-age=0,s-maxage=60" : "no-store",
+);
+const metadata = gocharMetadata({
+  mode: "archive",
+  lang,
+  publishedYears: editions.map((e) => e.year),
+  revision: archiveRevision(editions),
+});
 ---
 <Base title={metadata.title} description={metadata.description} ogImage={metadata.image} ogImageAlt={metadata.heading} ogImageWidth={metadata.image?1200:undefined} ogImageHeight={metadata.image?630:undefined} breadcrumbs={metadata.breadcrumbs} noindex={!editions.length}>
   <main class="archive">

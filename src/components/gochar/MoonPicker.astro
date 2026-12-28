@@ -1,9 +1,16 @@
 ---
 import { editionPath, signNames, signs } from "../../lib/gochar";
 import type { Lang } from "../../lib/i18n";
-interface Props {lang:Lang;year?:number;mode?:string;slug?:string}
-const {lang,year,mode="year",slug=""}=Astro.props;
-const hi=lang==="hi",t=(en:string,hindi:string)=>hi?hindi:en;
+
+interface Props {
+  lang: Lang;
+  year?: number;
+  mode?: string;
+  slug?: string;
+}
+const { lang, year, mode = "year", slug = "" } = Astro.props;
+const hi = lang === "hi",
+  t = (en: string, hindi: string) => (hi ? hindi : en);
 ---
 <section class="moon-picker" aria-label={t("Your Moon sign","आपकी चंद्र राशि")} data-moon-picker data-year={year} data-mode={mode} data-planet={mode==="planet"?slug:""} data-lang={lang}>
   <div class="moon-picker-row">
