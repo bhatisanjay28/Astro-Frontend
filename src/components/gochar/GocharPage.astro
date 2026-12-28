@@ -58,6 +58,7 @@ const description = hi
   ? "भारतीय मानक समय में ग्रहों के राशि परिवर्तन, वक्री गति, चंद्र राशि और शनि के गोचर का वार्षिक मार्गदर्शन।"
   : "Explore planetary sign changes, retrograde periods, Moon-sign guidance and Saturn cycles for the year with dates in Indian Standard Time.";
 const c = (key: string, fallback: string) => data?.edition_copy[key] ?? data?.copy[key] ?? fallback;
+const shortGuidance = (text:string)=>text.match(/^.*?[.!?।](?:\s|$)/u)?.[0].trim()??text;
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
 const wheelPoints = months.map((_, i) => {
   const a = ((i * 30 - 90) * Math.PI) / 180;
@@ -947,7 +948,7 @@ const hero = c(
                 {data.sign_effects.map(effect=>{const periods=effectPeriods(effect.periods);const houses=[...new Set(periods.map(p=>p.house))];return <tr data-effect-sign={effect.sign}><th scope="row">{signName(effect.sign)}</th><td data-label={t("House and period","भाव और अवधि")}>
                   {(slug==="moon"&&!month?periods.slice(0,3):periods).map(p=><p>{t("House","भाव")} {p.house} · {formatRange(p.start_utc,p.end_utc)}</p>)}
                   {slug==="moon"&&!month&&periods.length>3&&<p>{t("Choose a month above for every house period.","हर भाव अवधि के लिए ऊपर महीना चुनें।")}</p>}
-                </td><td data-label={t("Guidance","मार्गदर्शन")}>{houses.map(h=><details><summary>{t("House","भाव")} {h}</summary><p>{c("lib.planet_house."+slug+"."+h,"")}</p></details>)}</td></tr>})}
+                </td><td data-label={t("Guidance","मार्गदर्शन")}>{houses.map(h=><p><strong>{t("House","भाव")} {h}</strong> · {shortGuidance(c("lib.planet_house."+slug+"."+h,""))}</p>)}<a class="gc-link" href={root+"moon-sign/"+effect.sign+"/"}>{t("Full sign guide","पूरा राशि मार्गदर्शन")} →</a></td></tr>})}
               </tbody></table>
             </div>
           </section>}          {mode !== "print" && (
@@ -1427,6 +1428,8 @@ const hero = c(
   .gc-toggle{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:600}
   .gc-saturn-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,154px),1fr));align-items:stretch}
   .gc-phase-card{min-width:0;display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:12px;overflow-wrap:anywhere}
+  a.gc-phase-card{color:inherit;text-decoration:none}
+  .gc-phase-card .gc-link{text-decoration:underline}
   .gc-phase-card h3{margin:0}.gc-phase-card .gc-link{margin-top:auto}.gc-phase-card.quiet{background:#f7f3ed;border-color:#e6dfd4}
   .gc-badge.phase-rising{background:#f4e6c7;color:#5f4119}.gc-badge.phase-peak{background:#f5dcd4;color:#7e2d22}.gc-badge.phase-setting{background:#dce8ed;color:#284750}
   .gc-badge.phase-dhaiya_4,.gc-badge.phase-dhaiya_8{background:#eadcf3;color:#543571}.gc-badge.phase-none{background:#eee9df;color:#58524a}
