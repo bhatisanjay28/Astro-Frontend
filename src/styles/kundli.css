@@ -104,10 +104,11 @@
 .kl-report-header h2 {
   overflow-wrap: anywhere;
 }
-.kl-consult {
+.kundli-page .kl-consult {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: var(--ink-on-gold);
   text-decoration: none;
 }
 .kl-actions [role="status"] {
