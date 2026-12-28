@@ -173,6 +173,8 @@ export async function loadGocharPage(
   slug: string | undefined,
   lang: Lang,
   response: { status?: number; headers: Headers },
+  pageMonth?: number,
+  compact = true,
 ) {
   const valid =
     /^\d{4}$/.test(year ?? "") &&
@@ -187,7 +189,10 @@ export async function loadGocharPage(
           ? `/${mode}`
           : "";
   const result = valid
-    ? await fetchGochar<GocharData>(`editions/${year}${suffix}`, lang)
+    ? await fetchGochar<GocharData>(
+        `editions/${year}${suffix}${compact ? "?view=compact" + (pageMonth === undefined ? "" : "&page_month=" + pageMonth) : ""}`,
+        lang,
+      )
     : { data: null, status: 404 };
   if (
     result.data &&

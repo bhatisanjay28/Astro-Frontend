@@ -4,12 +4,15 @@ export const prerender = false;
 import GocharPage from "../../../../components/gochar/GocharPage.astro";
 import { loadGocharPage } from "../../../../lib/gochar";
 
+import { selectedMonth, istMonth, istYear } from "../../../../lib/gochar-controls";
+const fallbackMonth=(Number(Astro.params.year)===istYear()?istMonth():1);
 const response = await loadGocharPage(
   "planet",
   Astro.params.year,
   Astro.params.planet,
   "hi",
   Astro.response,
+  selectedMonth(Astro.url.searchParams,Astro.params.planet==="moon"?fallbackMonth:0),
 );
 ---
 

@@ -90,7 +90,7 @@ export async function loadPrintSummary(
   if (scope.slug && (scope.mode === "planet" || scope.mode === "sign"))
     selection.set(scope.mode, scope.slug);
   const [page, summary] = await Promise.all([
-    loadGocharPage(scope.mode, rawYear, scope.slug, lang, response),
+    loadGocharPage(scope.mode, rawYear, scope.slug, lang, response, undefined, false),
     fetchGochar<{ year: number; revision: string; events: GocharEvent[] }>(
       `editions/${year}/calendar.ics?${selection}`,
       lang,
