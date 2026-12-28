@@ -1,10 +1,10 @@
 ---
 export const prerender = false;
 
-import GocharPage from "../../../components/gochar/GocharPage.astro";
-import { loadGocharPage } from "../../../lib/gochar";
+import PrintSummary from "../../../components/gochar/PrintSummary.astro";
+import { loadPrintSummary } from "../../../lib/gochar-print";
 
-const response = await loadGocharPage("print", Astro.params.year, undefined, "en", Astro.response);
+const props = await loadPrintSummary(Astro.params.year, "en", Astro.url.searchParams, Astro.response);
 ---
 
-<GocharPage mode="print" year={Astro.params.year} response={response} />
+<PrintSummary {...props} />

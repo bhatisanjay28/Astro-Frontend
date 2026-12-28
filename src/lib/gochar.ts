@@ -78,6 +78,7 @@ export interface GocharEvent {
     from_index?: number;
     to_index?: number;
     direction?: string;
+    station_type?: string;
     global_kind?: string;
     eclipse?: string;
     reference_cities?: Array<{
@@ -145,6 +146,18 @@ export interface GocharData {
   sign_labels: Record<string, string>;
   reading?: Reading;
   saturn?: SaturnSegment[];
+  initial_state?: { sign_index: number; retrograde: boolean };
+  initial_states?: Record<string, { sign_index: number; retrograde: boolean }>;
+  sign_effects?: Array<{
+    sign: string;
+    periods: Array<{
+      start_utc: string;
+      end_utc: string;
+      house: number;
+      quality: string;
+      retrograde: boolean;
+    }>;
+  }>;
 }
 export interface EditionList {
   year: number | null;

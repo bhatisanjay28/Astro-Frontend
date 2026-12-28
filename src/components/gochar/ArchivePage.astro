@@ -1,0 +1,32 @@
+---
+import Base from "../../layouts/Base.astro";
+import MoonPicker from "./MoonPicker.astro";
+import { editionPath, fetchEditions } from "../../lib/gochar";
+import { archiveRevision, gocharMetadata } from "../../lib/gochar-metadata";
+import type { Lang } from "../../lib/i18n";
+interface Props {lang:Lang}
+const {lang}=Astro.props;
+const hi=lang==="hi",t=(en:string,hindi:string)=>hi?hindi:en;
+const result=await fetchEditions(),editions=result.data?.editions??[];
+if(!result.data)Astro.response.status=503;
+Astro.response.headers.set("Cache-Control",result.data?"public,max-age=0,s-maxage=60":"no-store");
+const metadata=gocharMetadata({mode:"archive",lang,publishedYears:editions.map(e=>e.year),revision:archiveRevision(editions)});
+---
+<Base title={metadata.title} description={metadata.description} ogImage={metadata.image} ogImageAlt={metadata.heading} ogImageWidth={metadata.image?1200:undefined} ogImageHeight={metadata.image?630:undefined} breadcrumbs={metadata.breadcrumbs} noindex={!editions.length}>
+  <main class="archive">
+    <nav aria-label={t("Breadcrumb","पृष्ठ क्रम")}><a href={editionPath(lang)}>{t("Planetary Transit Centre","ग्रह गोचर केंद्र")}</a> <span aria-hidden="true">›</span> <span aria-current="page">{t("Archive","संग्रह")}</span></nav>
+    {result.data?.year&&<MoonPicker lang={lang} year={result.data.year} mode="archive"/>}
+    <h1>{metadata.heading}</h1>
+    <p>{t("Explore each available edition for planetary movements, Moon signs and eclipse dates.","प्रत्येक उपलब्ध संस्करण में ग्रहों की गति, चंद्र राशियाँ और ग्रहण की तिथियाँ पढ़ें।")}</p>
+    <div class="grid">{editions.map(edition=><a href={editionPath(lang,edition.year)}><strong>{edition.year}</strong><span>{edition.isArchive?t("Archived edition","संग्रह संस्करण"):t("Available edition","उपलब्ध संस्करण")}</span></a>)}</div>
+    {!editions.length&&<p>{t("No editions are currently available.","कोई संस्करण उपलब्ध नहीं है।")}</p>}
+  </main>
+</Base>
+<style>
+.archive{max-width:1000px;margin:auto;padding:40px 20px 70px}
+.archive h1{font-size:clamp(1.8rem,4vw,3rem);font-weight:700}
+.archive p{margin:16px 0}.archive nav{margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.grid a{border:1px solid #cbb596;padding:20px;border-radius:14px;display:grid;gap:4px;text-decoration:none}
+.grid strong{font-size:1.6rem}.archive a:focus-visible{outline:3px solid #b58b54;outline-offset:3px}
+</style>

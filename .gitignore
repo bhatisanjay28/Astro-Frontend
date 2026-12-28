@@ -30,3 +30,7 @@ Thumbs.db
 /public/images/blog/optimized/
 /src/generated/blog-images.json
 /public/images/vastu/social-*.png
+
+/src/generated/gochar-assets.json
+/public/images/gochar/
+/public/downloads/gochar/
