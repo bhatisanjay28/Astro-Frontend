@@ -31,6 +31,10 @@ export interface GocharMetadataOptions {
 export interface GocharAssetEntry {
   image?: string;
   pdf?: string;
+  metadata?: Pick<
+    GocharMetadata,
+    "heading" | "title" | "description" | "highlights" | "breadcrumbs"
+  >;
 }
 export interface GocharMetadata {
   heading: string;
@@ -74,12 +78,19 @@ export function gocharAsset(options: GocharMetadataOptions): GocharAssetEntry {
   return assetManifest[gocharAssetKey({ ...options, revision })] ?? {};
 }
 
-const dateLabel = (date: string, lang: Lang) =>
-  new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", {
+const shortDateFormat = {
+  en: new Intl.DateTimeFormat("en-IN", {
     month: "short",
     day: "numeric",
     timeZone: "Asia/Kolkata",
-  }).format(new Date(date));
+  }),
+  hi: new Intl.DateTimeFormat("hi-IN", {
+    month: "short",
+    day: "numeric",
+    timeZone: "Asia/Kolkata",
+  }),
+};
+const dateLabel = (date: string, lang: Lang) => shortDateFormat[lang].format(new Date(date));
 
 function eventHighlight(event: GocharEvent, lang: Lang, data: GocharData | null | undefined) {
   const date = dateLabel(event.start_utc, lang);
@@ -100,6 +111,8 @@ function localizedName(labels: Record<string, string>, slug: string | undefined,
 }
 
 export function gocharMetadata(options: GocharMetadataOptions): GocharMetadata {
+  const cached = gocharAsset(options);
+  if (cached.metadata) return { ...cached.metadata, image: cached.image, pdf: cached.pdf };
   const { mode, year, slug, lang, data, publishedYears } = options;
   const hi = lang === "hi";
   const center = hi ? "ग्रह गोचर केंद्र" : "Planetary Transit Centre";

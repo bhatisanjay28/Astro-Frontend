@@ -239,18 +239,27 @@ export function editionPath(lang: Lang, year?: number, suffix = "") {
     (year === undefined ? "" : year + "/" + (suffix ? suffix.replace(/^\/+|\/+$/g, "") + "/" : ""))
   );
 }
-export function displayDate(utc: string, lang: Lang) {
-  return new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", {
+const dateFormats = {
+  en: new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(utc));
+  }),
+  hi: new Intl.DateTimeFormat("hi-IN", {
+    timeZone: "Asia/Kolkata",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }),
+};
+const monthFormats = {
+  en: new Intl.DateTimeFormat("en-IN", { month: "long", timeZone: "UTC" }),
+  hi: new Intl.DateTimeFormat("hi-IN", { month: "long", timeZone: "UTC" }),
+};
+export function displayDate(utc: string, lang: Lang) {
+  return dateFormats[lang].format(new Date(utc));
 }
 export function monthName(month: number, lang: Lang) {
-  return new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", {
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2027, month - 1, 1)));
+  return monthFormats[lang].format(new Date(Date.UTC(2027, month - 1, 1)));
 }
 export function eventsInMonth(events: GocharEvent[], year: number, month: number) {
   if (!month) return events;

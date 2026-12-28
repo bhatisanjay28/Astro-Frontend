@@ -4,7 +4,7 @@ import MonthControl from "./MonthControl.astro";
 import CalendarControl from "./CalendarControl.astro";
 import MoonPicker from "./MoonPicker.astro";
 import { gocharMetadata, gocharAsset } from "../../lib/gochar-metadata";
-import { dateRange, eclipseVisibility, filterTimeline, istMonth, istYear, localizedMonth, monthCounts, monthHref, periodInMonth, printHref, retrogradeRanges, scopeFor, scopeLabel, selectedMonth, timelineKinds } from "../../lib/gochar-controls";
+import { eclipseVisibility, filterTimeline, istMonth, istYear, localizedMonth, monthCounts, monthHref, periodInMonth, printHref, retrogradeRanges, scopeFor, scopeLabel, selectedMonth, timelineKinds } from "../../lib/gochar-controls";
 import {
   displayDate,
   editionPath,
@@ -122,6 +122,33 @@ const signPeriods =
   reading?.periods.filter(
     (p) => periodInMonth(p.start_utc,p.end_utc,year,month),
   ) ?? [];
+const dateCache = new Map<string,string>();
+function formatDate(value:string){
+  let label=dateCache.get(value);
+  if(!label){label=displayDate(value,lang);dateCache.set(value,label);}
+  return label;
+}
+const formatRange=(start:string,end:string)=>formatDate(start)+" – "+formatDate(end)+" IST";
+const effectPeriods=(periods:NonNullable<GocharData["sign_effects"]>[number]["periods"])=>{
+  const compact:Array<{start_utc:string;end_utc:string;house:number;quality:string;retrograde:boolean}>=[];
+  for(const period of periods){
+    if(!periodInMonth(period.start_utc,period.end_utc,year,month))continue;
+    const prior=compact.at(-1);
+    if(prior&&prior.house===period.house&&prior.end_utc===period.start_utc){prior.end_utc=period.end_utc;continue;}
+    compact.push({...period});
+  }
+  return compact;
+};
+const signHouseGroups=planets.map(planet=>{
+  const periods:Array<{start_utc:string;end_utc:string;house:number;quality:string;retrograde:boolean}>=[];
+  for(const period of signPeriods){
+    const position=period.positions.find(item=>item[0]===planet);if(!position)continue;
+    const prior=periods.at(-1);
+    if(prior&&prior.house===position[1]&&prior.end_utc===period.start_utc){prior.end_utc=period.end_utc;continue;}
+    periods.push({start_utc:period.start_utc,end_utc:period.end_utc,house:position[1],quality:position[2],retrograde:position[3]});
+  }
+  return {planet,periods};
+});
 const planetName = (p: string) => data?.planet_labels[p] ?? planetNames[lang][p] ?? p;
 const signName = (p: string) => data?.sign_labels[p] ?? signNames[lang][p] ?? p;
 const routeFor = (y: number) =>
@@ -643,30 +670,13 @@ const hero = c(
                     ),
                   )}
                 </p>
-                {signPeriods.map((p) => (
-                  <details class="gc-period">
-                    <summary>
-                      {displayDate(p.start_utc, lang)} –{" "}
-                      {displayDate(p.end_utc, lang)}
-                    </summary>
-                    <div class="gc-grid areas">
-                      {p.positions.map(([planet, house, quality]) => (
-                        <div class="gc-card">
-                          <h3>
-                            {planetName(planet)} · {t("House", "भाव")} {house}
-                          </h3>
-                          <span class:list={["gc-badge", quality]}>
-                            {c("ui.gochar.badge." + quality, quality)}
-                          </span>
-                          <p>
-                            {c("lib.planet_house." + planet + "." + house, "")}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                ))}
-              </section>
+                <div class="gc-grid areas">
+                  {signHouseGroups.map(group=><article class="gc-card"><h3>{planetName(group.planet)}</h3>
+                    {(month?group.periods:group.periods.slice(0,3)).map(period=><p><strong>{t("House","भाव")} {period.house}</strong> · {formatRange(period.start_utc,period.end_utc)}</p>)}
+                    {[...new Set(group.periods.map(period=>period.house))].map(house=><p>{t("House","भाव")} {house}: {c("lib.planet_house."+group.planet+"."+house,"")}</p>)}
+                    {!month&&group.periods.length>3&&<a class="gc-link" href={root+group.planet+"/"}>{t("Full planet timeline","पूरा ग्रह विवरण")} →</a>}
+                  </article>)}
+                </div>              </section>
               <section>
                 <h2>
                   {t("Saturn cycle for your sign", "आपकी राशि का शनि चक्र")}
@@ -675,7 +685,7 @@ const hero = c(
                   <article class="gc-card">
                     <h3>{s.phase_label}</h3>
                     <p>
-                      {displayDate(s.start, lang)} – {displayDate(s.end, lang)}{" "}
+                      {formatDate(s.start)} – {formatDate(s.end)}{" "}
                       IST
                     </p>
                     <p>{s.meaning}</p>
@@ -693,7 +703,7 @@ const hero = c(
               </div>
               <label class="gc-toggle"><input type="checkbox" data-affected-only/>{t("Show only affected signs","केवल प्रभावित राशियाँ दिखाएँ")}</label>
               {(data.saturn??[]).filter(p=>periodInMonth(p.start_utc,p.end_utc,year,month)).map(segment=>{const previous=data.saturn?.[data.saturn.indexOf(segment)-1];const changes=previous?segment.signs.filter(s=>previous.signs.find(p=>p.moon_sign_index===s.moon_sign_index)?.phase!==s.phase).length:0;return <div class="gc-segment">
-                <h3>{dateRange(segment.start_utc,segment.end_utc,lang)}</h3>
+                <h3>{formatRange(segment.start_utc,segment.end_utc)}</h3>
                 <p class="gc-muted">{t("Saturn occupies","शनि की राशि")} {signName(segment.saturn_sign.toLowerCase())}. {previous ? t(`${changes} Moon-sign phases change at this boundary.`,`इस समय ${changes} चंद्र राशियों की अवस्थाएँ बदलती हैं।`) : t("Beginning-of-year status for all Moon signs.","वर्ष के आरंभ में सभी चंद्र राशियों की स्थिति।")}</p>
                 <div class="gc-grid gc-saturn-grid">
                 {segment.signs.map(s=>{
@@ -790,15 +800,15 @@ const hero = c(
                   {e.facts.penumbral_begin_utc && (
                     <p>
                       {t("Penumbral phase", "उपछाया अवधि")}:{" "}
-                      {displayDate(e.facts.penumbral_begin_utc, lang)} –{" "}
-                      {displayDate(e.facts.penumbral_end_utc!, lang)} IST
+                      {formatDate(e.facts.penumbral_begin_utc)} –{" "}
+                      {formatDate(e.facts.penumbral_end_utc!)} IST
                     </p>
                   )}
                   {e.facts.partial_begin_utc && (
                     <p>
                       {t("Partial phase", "आंशिक अवधि")}:{" "}
-                      {displayDate(e.facts.partial_begin_utc, lang)} –{" "}
-                      {displayDate(e.facts.partial_end_utc!, lang)} IST
+                      {formatDate(e.facts.partial_begin_utc)} –{" "}
+                      {formatDate(e.facts.partial_end_utc!)} IST
                     </p>
                   )}
                   <div
@@ -835,7 +845,7 @@ const hero = c(
                                 city.partial_end_utc,
                               ]
                                 .filter(Boolean)
-                                .map((value) => displayDate(value!, lang))
+                                .map((value) => formatDate(value!))
                                 .join(" · ") || "—"}
                             </td>
                           </tr>
@@ -924,21 +934,23 @@ const hero = c(
             <section>
               <h2>{t("Retrograde and direct calendar","वक्री और मार्गी पंचांग")}</h2>
               <div class="gc-grid areas">
-                {rangeList.map(range=><article class="gc-card"><h3>{planetName(range.planet)} · {t("Retrograde","वक्री")}</h3><p>{dateRange(range.start,range.end,lang)}</p>{(range.clippedStart||range.clippedEnd)&&<small>{t("Continues across edition boundary","वर्ष की सीमा के पार जारी")}</small>}</article>)}
+                {rangeList.map(range=><article class="gc-card"><h3>{planetName(range.planet)} · {t("Retrograde","वक्री")}</h3><p>{formatRange(range.start,range.end)}</p>{(range.clippedStart||range.clippedEnd)&&<small>{t("Continues across edition boundary","वर्ष की सीमा के पार जारी")}</small>}</article>)}
                 {events.filter(e=>e.kind==="station").map(e=><article class="gc-card"><h3>{e.label}</h3><p>{e.date_label} IST</p></article>)}
               </div>
               {data.initial_states && mode==="year"&&<details class="gc-period"><summary>{t("State at start of year","वर्ष के आरंभ में ग्रहों की स्थिति")}</summary><ul>{Object.entries(data.initial_states).map(([p,state])=><li>{planetName(p)} · {signName(signs[state.sign_index]??"")} · {state.retrograde?t("Retrograde","वक्री"):t("Direct","मार्गी")}</li>)}</ul></details>}
             </section>
           )}
-          {mode==="planet" && slug && data.sign_effects && <section>
-            <h2>{t("Effect by Moon sign","चंद्र राशि के अनुसार प्रभाव")}</h2>
+          {mode==="planet" && slug && data.sign_effects && <section data-gochar-region="effects">
+            <h2>{t("Effect by Moon sign","चंद्र राशि के अनुसार प्रभाव")} · {localizedMonth(month,lang)}</h2>
             <div class="gc-table-wrap" tabindex="0" role="region" aria-label={t("Effect by Moon sign","चंद्र राशि के अनुसार प्रभाव")}>
               <table class="gc-timeline-table"><thead><tr><th>{t("Moon sign","चंद्र राशि")}</th><th>{t("House and period","भाव और अवधि")}</th><th>{t("Guidance","मार्गदर्शन")}</th></tr></thead><tbody>
-                {data.sign_effects.map(effect=><tr data-effect-sign={effect.sign}><th scope="row">{signName(effect.sign)}</th><td data-label={t("House and period","भाव और अवधि")}>{effect.periods.map(p=><p>{t("House","भाव")} {p.house} · {dateRange(p.start_utc,p.end_utc,lang)} · {c("ui.gochar.badge."+p.quality,p.quality)}</p>)}</td><td data-label={t("Guidance","मार्गदर्शन")}>{[...new Set(effect.periods.map(p=>p.house))].map(h=><p>{t("House","भाव")} {h}: {c("lib.planet_house."+slug+"."+h,"")}</p>)}</td></tr>)}
+                {data.sign_effects.map(effect=>{const periods=effectPeriods(effect.periods);const houses=[...new Set(periods.map(p=>p.house))];return <tr data-effect-sign={effect.sign}><th scope="row">{signName(effect.sign)}</th><td data-label={t("House and period","भाव और अवधि")}>
+                  {(slug==="moon"&&!month?periods.slice(0,3):periods).map(p=><p>{t("House","भाव")} {p.house} · {formatRange(p.start_utc,p.end_utc)}</p>)}
+                  {slug==="moon"&&!month&&periods.length>3&&<p>{t("Choose a month above for every house period.","हर भाव अवधि के लिए ऊपर महीना चुनें।")}</p>}
+                </td><td data-label={t("Guidance","मार्गदर्शन")}>{houses.map(h=><details><summary>{t("House","भाव")} {h}</summary><p>{c("lib.planet_house."+slug+"."+h,"")}</p></details>)}</td></tr>})}
               </tbody></table>
             </div>
-          </section>}
-          {mode !== "print" && (
+          </section>}          {mode !== "print" && (
             <>
               <section>
                 <h2>{t("Explore every planet", "सभी ग्रहों का गोचर")}</h2>

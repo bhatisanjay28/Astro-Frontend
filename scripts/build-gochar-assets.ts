@@ -290,7 +290,16 @@ async function build() {
         const info = await sharp("public" + image).metadata();
         if (info.width !== 1200 || info.height !== 630)
           throw new Error("Invalid share image dimensions");
-        const result: GocharAssetEntry = { image };
+        const result: GocharAssetEntry = {
+          image,
+          metadata: {
+            heading: meta.heading,
+            title: meta.title,
+            description: meta.description,
+            highlights: meta.highlights,
+            breadcrumbs: meta.breadcrumbs,
+          },
+        };
         if (data && job.mode !== "archive") {
           const scope = { mode: job.mode, slug: job.slug } as PrintScope;
           const summary = buildPrintSummary(data, scope, await scopeEvents(job));
